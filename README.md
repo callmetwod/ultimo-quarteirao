@@ -53,10 +53,7 @@ JavaScript puro, [Three.js](https://threejs.org/) r128, Web Audio API e Cloudfla
 
 ## Próximos passos
 
-- [ ] Salvar a partida
-- [ ] Sobreviventes amigáveis e hostis
-- [ ] Armas de fogo
-- [ ] Mapa maior
+Veja o [ROADMAP](ROADMAP.md).
 
 ---
 
