@@ -156,6 +156,14 @@ button:active {
   right: 20px;
   bottom: calc(208px + env(safe-area-inset-bottom));
 }
+#bItem {
+  right: 170px;
+  bottom: calc(100px + env(safe-area-inset-bottom));
+}
+#bStow {
+  right: 166px;
+  bottom: calc(170px + env(safe-area-inset-bottom));
+}
 #bDrag {
   right: 92px;
   bottom: calc(174px + env(safe-area-inset-bottom));
