@@ -43,6 +43,8 @@ function spawnZ(chase) {
     dead: 0,
     ph: rnd(0, 6),
     t: rnd(0, 9),
+    v: 0,
+    pace: rnd(0.78, 1.18),
     rage: 0,
     wait: 0,
     heard: false,
@@ -114,6 +116,10 @@ function breakHit(o, dmg) {
   makeGrid();
 }
 function updateZ(dt, night) {
+  separate(
+    zombies.filter((q) => !(grab && grab.list.includes(q))),
+    dt,
+  );
   for (let i = zombies.length - 1; i >= 0; i--) {
     const q = zombies[i],
       g = q.m.g;
@@ -184,6 +190,7 @@ function updateZ(dt, night) {
           z: clamp(q.z + rnd(-5, 5), 1 - N, N - 1),
         };
       q.path = q.goal && d < 60 ? path(q.x, q.z, q.goal.x, q.goal.z, canBreak(q)) : [];
+      shortcut(q);
       // chegou o mais perto que dava: desiste
       if (q.goal && !q.path.length) q.goal = null;
     }
@@ -210,17 +217,17 @@ function updateZ(dt, night) {
           breakHit(o, 11);
           q.path = path(q.x, q.z, q.goal.x, q.goal.z, true);
         }
-      } else if (Math.hypot(tx - q.x, tz - q.z) < 0.15) {
+      } else if (Math.hypot(tx - q.x, tz - q.z) < 0.3) {
         q.path.shift();
-        tx = null;
+        shortcut(q);
+        [tx, tz] = q.path[0] || [null, null];
       }
     }
     if (tx !== null && q.stun <= 0) {
-      const a = Math.atan2(tx - q.x, tz - q.z);
-      g.rotation.y = a;
-      collide(q, 0.22, Math.sin(a) * sp * dt, Math.cos(a) * sp * dt);
-      q.ph += dt * sp * 5;
-    }
+      // cada um no seu passo, cambaleando quando não está atrás de ninguém
+      const sway = Math.sin(q.t * 0.9 + q.pace * 20) * (q.aware ? 0.12 : 0.4);
+      steer(q, g, Math.atan2(tx - q.x, tz - q.z) + sway, sp * q.pace, dt, q.aware ? 5 : 2.5);
+    } else q.v = 0;
     poseZ(q, dt);
     g.position.set(q.x, 0, q.z);
   }
@@ -233,10 +240,15 @@ function poseZ(q, dt) {
     bang = q.banging && q.cd > 0.75 ? (q.cd - 0.75) / 0.45 : 0,
     s = Math.sin(q.ph),
     flinch = q.stun > 0 ? Math.min(1, q.stun * 2) : 0;
-  walkLegs(m, q.ph, q.down > 0 ? 0 : 0.45, 0.05);
+  const amp = q.down > 0 ? 0 : Math.min(0.6, q.v * 0.42);
+  walkLegs(m, q.ph, amp, 0.05);
   m.legs[1].p.rotation.x *= 0.6; // perna ruim
-  m.hips.position.y = HIP - 0.02 + Math.abs(Math.cos(q.ph)) * 0.025;
-  m.spine.rotation.set(0.26 - flinch * 0.6 + bang * 0.2, 0, Math.sin(q.ph * 0.5) * 0.09);
+  m.hips.position.y = HIP - 0.02 + Math.abs(Math.cos(q.ph)) * 0.05 * amp;
+  m.spine.rotation.set(
+    0.2 + amp * 0.15 - flinch * 0.6 + bang * 0.2,
+    s * amp * 0.2,
+    Math.sin(q.ph * 0.5) * 0.14 * amp + Math.sin(q.t * 1.1) * 0.03,
+  );
   m.neck.rotation.set(-0.12 - flinch * 0.4, 0, 0.22 + Math.sin(q.t * 1.7) * 0.08);
   m.arms.forEach((a, i) => {
     let sh = (i ? -0.9 : -1.2) + Math.sin(q.t * 2 + i * 2) * 0.12 + flinch * 0.5;

@@ -198,6 +198,7 @@ function moveTo(s, tx, tz, dt, speed, smash) {
   if ((s.think -= dt) <= 0) {
     s.think = rnd(0.6, 0.9);
     s.path = path(s.x, s.z, tx, tz, smash);
+    shortcut(s);
   }
   if (!s.path.length) return false;
   const [x, z] = s.path[0],
@@ -212,17 +213,15 @@ function moveTo(s, tx, tz, dt, speed, smash) {
     } else s.path = [];
     return false;
   }
-  if (Math.hypot(x - s.x, z - s.z) < 0.15) {
+  if (Math.hypot(x - s.x, z - s.z) < 0.3) {
     s.path.shift();
+    shortcut(s);
     return true;
   }
-  const a = Math.atan2(x - s.x, z - s.z);
-  s.m.g.rotation.y = a;
-  collide(s, 0.22, Math.sin(a) * speed * dt, Math.cos(a) * speed * dt);
-  s.ph += dt * speed * 5;
+  steer(s, s.m.g, Math.atan2(x - s.x, z - s.z), speed, dt, 6);
   return true;
 }
-const facing = (s, o) => (s.m.g.rotation.y = Math.atan2(o.x - s.x, o.z - s.z));
+const facing = (s, o, dt) => turnTo(s.m.g, Math.atan2(o.x - s.x, o.z - s.z), dt, 8);
 
 function survivorTick(s, dt) {
   const d = Math.hypot(P.x - s.x, P.z - s.z);
@@ -250,7 +249,7 @@ function survivorTick(s, dt) {
     s.seen = 6;
   }
   if (threat) {
-    facing(s, threat);
+    facing(s, threat, dt);
     arm = -1.2;
     if (s.cd <= 0) {
       s.cd = 1.1;
@@ -262,25 +261,25 @@ function survivorTick(s, dt) {
     }
   } else if (s.weapon == 'pistola' && s.mood == 'hostile' && s.seen > 0 && d < 12 && sees(s, P)) {
     // mira por um instante antes de atirar: correr ou sair da linha salva
-    facing(s, P);
+    facing(s, P, dt);
     arm = -1.55;
     if (s.cd <= 0 && s.wind <= 0) s.wind = 0.9;
     if (s.wind > 0 && (s.wind -= dt) <= 0) enemyShot(s, d);
   } else if (s.wind > 0) {
     // levanta a arma antes de bater: dá tempo de se afastar ou empurrar
-    facing(s, P);
+    facing(s, P, dt);
     arm = -2.4;
     if ((s.wind -= dt) <= 0 && d < 1.5 && !grab) strike(s);
   } else if (s.mood == 'hostile' && s.seen > 0) {
     if (d < 1.25) {
-      facing(s, P);
+      facing(s, P, dt);
       if (s.cd <= 0) {
         s.cd = 1.7;
         s.wind = 0.5;
       }
     } else moveTo(s, P.x, P.z, dt, 2.2, true);
   } else if (s.mood == 'friendly' && d < 3.5 && sees(s, P)) {
-    facing(s, P);
+    facing(s, P, dt);
     s.path = [];
     if (!s.met) {
       s.met = true;
@@ -322,7 +321,9 @@ function survivorsTick(dt) {
     const moving = s.ph !== s.lastPh,
       gun = s.weapon == 'pistola';
     s.lastPh = s.ph;
-    walkLegs(s.m, s.ph, moving ? 0.5 : 0, 0);
+    if (!moving) s.v = 0;
+    walkLegs(s.m, s.ph, moving ? Math.min(0.6, 0.15 + s.v * 0.22) : 0, 0);
+    s.m.hips.position.y = HIP + (moving ? Math.abs(Math.cos(s.ph)) * 0.035 - 0.01 : 0);
     // arm = 0 é andando solto; negativo é ombro levantado para bater ou mirar
     setArm(
       arms[0],
