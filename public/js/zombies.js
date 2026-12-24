@@ -199,7 +199,7 @@ function updateZ(dt, night) {
         q.path.shift();
         tx = null;
       }
-    } else q.goal = null;
+    }
     if (tx !== null && q.stun <= 0) {
       const a = Math.atan2(tx - q.x, tz - q.z);
       g.rotation.y = a;
