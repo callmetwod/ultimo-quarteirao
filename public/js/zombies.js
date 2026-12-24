@@ -174,7 +174,7 @@ function updateZ(dt, night) {
     }
     let tx = null,
       tz = null,
-      sp = q.aware ? 2.05 : 0.65;
+      sp = q.aware ? 2.05 : q.heard && siege() ? 1.3 : 0.65;
     if (night) sp *= 1.2;
     if (d < 1 && sees(q, P)) {
       g.rotation.y = Math.atan2(P.x - q.x, P.z - q.z);
