@@ -201,36 +201,25 @@ function roof(h, color) {
 }
 
 function tree(x, z) {
-  const roll = fix(0, 1),
-    name =
-      roll < 0.14
-        ? 'CommonTree_Dead_1'
-        : roll < 0.3
-          ? 'CommonTree_1'
-          : ['PineTree_1', 'PineTree_2', 'PineTree_3'][fix(0, 3) | 0],
-    m = prop(name, fix(3.6, 5));
-  m.position.set(x, 0, z);
-  m.rotation.y = fix(0, 6);
-  S.add(m);
-  aabb(x, z, 0.6, 0.6, { sight: true });
-}
-
-function bushes() {
-  for (const [name, count] of [
-    ['Bush_1', 45],
-    ['BushBerries_1', 15],
-  ])
-    for (let i = 0, tries = 0; i < count && tries < 400; tries++) {
-      const x = fix(-N + 1, N - 1),
-        z = fix(-N + 1, N - 1);
-      if (onRoad(x, z) || indoors(x, z, 0.8)) continue;
-      const m = prop(name, fix(0.5, 1.1));
-      m.position.set(x, 0, z);
-      m.rotation.y = fix(0, 6);
-      m.castShadow = false;
-      S.add(m);
-      i++;
+  const k = fix(0.85, 1.3);
+  cyl(0.14, 0.24, 1.5 * k, 0x4a3626, x, 0.75 * k, z);
+  if (fix(0, 1) < 0.18) {
+    // árvore seca
+    for (let i = 0; i < 4; i++) {
+      const b = cyl(0.03, 0.07, 1.1, 0x4a3626, x, (1.5 + i * 0.3) * k, z);
+      b.rotation.set(fix(-0.9, 0.9), 0, fix(-0.9, 0.9));
     }
+  } else {
+    const green = [0x26382a, 0x2f4230, 0x3a4628][fix(0, 3) | 0];
+    [
+      [1.25, 1.5, 1.9],
+      [0.95, 1.35, 2.65],
+      [0.62, 1.15, 3.35],
+    ].forEach(([r, h, y]) => {
+      cyl(0, r * k, h * k, green, x, y * k, z).rotation.y = fix(0, 6);
+    });
+  }
+  aabb(x, z, 0.6, 0.6, { sight: true });
 }
 
 function car(x, z, color) {
@@ -285,7 +274,6 @@ function buildScenery() {
   seed = 7;
   roofs = [];
   ground();
-  bushes();
   poles();
   const tones = [0x5b3a30, 0x3e454d, 0x4c3d30, 0x45473f, 0x6a3b32, 0x394650, 0x42372f, 0x4d423a];
   HOUSES.forEach((h, i) => roof(h, tones[i % tones.length]));

@@ -16,7 +16,12 @@ function spawnZ(chase) {
       indoor(x, z) ||
       (P.base !== null && Math.hypot(x - baseCenter().x, z - baseCenter().z) < 15))
   );
-  const m = person(pick(['Casual', 'Punk', 'Worker', 'Farmer', 'Woman']), true);
+  const m = person(
+    0x7c8a6c,
+    pick([0x4c4650, 0x5c4c3c, 0x39453f, 0x6a3a34]),
+    pick([0x2b2f38, 0x3a3428]),
+    true,
+  );
   zombies.push({
     x,
     z,
@@ -104,11 +109,10 @@ function updateZ(dt, night) {
   for (let i = zombies.length - 1; i >= 0; i--) {
     const q = zombies[i],
       g = q.m.g;
-    const far = Math.hypot(P.x - q.x, P.z - q.z);
-    g.visible = far < 36;
     if (q.dead) {
       q.dead += dt;
-      if (g.visible && q.dead < 1.5) pose(q.m, 'die', q.dead * 1.4, 0.5, null, true);
+      q.m.body.rotation.x = -Math.min(1.55, q.dead * 5);
+      q.m.body.position.y = 0.12 * Math.min(1, q.dead * 3);
       if (q.dead > 25) {
         S.remove(g);
         zombies.splice(i, 1);
@@ -117,19 +121,16 @@ function updateZ(dt, night) {
     }
     if (q.down > 0) {
       q.down -= dt;
-      q.fall = (q.fall || 0) + dt;
-      // cai e, no fim, levanta voltando a mesma queda
-      if (g.visible)
-        pose(q.m, 'die', Math.min(q.fall * 1.6, Math.max(0, q.down) * 1.2), 0.4, null, true);
+      const up = q.down < 0.5 ? Math.max(0, q.down / 0.5) : 1;
+      q.m.body.rotation.x = -1.5 * up;
+      q.m.body.position.y = 0.14 * up;
       continue;
     }
-    q.fall = 0;
+    q.m.body.rotation.x = 0;
+    q.m.body.position.y = 0;
     if (grab && grab.list.includes(q)) {
       g.rotation.y = Math.atan2(P.x - q.x, P.z - q.z);
-      pose(q.m, 'idle', performance.now() / 300, 0.5);
-      reach(q.m, -1.4);
-      bend(q.m, 'Torso', 0.3 + Math.sin(performance.now() / 60) * 0.12);
-      g.position.set(q.x, 0, q.z);
+      q.m.body.rotation.x = 0.25 + Math.sin(performance.now() / 60) * 0.08;
       continue;
     }
     const d = Math.hypot(P.x - q.x, P.z - q.z);
@@ -210,17 +211,9 @@ function updateZ(dt, night) {
       collide(q, 0.22, Math.sin(a) * sp * dt, Math.cos(a) * sp * dt);
       q.ph += dt * sp * 5;
     }
-    if (g.visible) {
-      const k = Math.min(1, dt * 10),
-        moving = tx !== null && q.stun <= 0;
-      if (q.banging && q.cd > 0.5) pose(q.m, 'punch', 1.2 - q.cd, k, null, true);
-      else if (moving) pose(q.m, 'walk', q.ph / 7, k);
-      else pose(q.m, 'idle', clock + q.ph, k);
-      // andar arrastado: tronco caído e braços esticados quando te veem
-      if (!q.banging) reach(q.m, q.aware ? -1.1 : -0.25);
-      bend(q.m, 'Torso', 0.22);
-      bend(q.m, 'Head', Math.sin(q.ph * 0.4) * 0.15);
-    }
+    q.m.legs[0].p.rotation.x = Math.sin(q.ph) * 0.45;
+    q.m.legs[1].p.rotation.x = -Math.sin(q.ph) * 0.45;
+    q.m.body.rotation.z = Math.sin(q.ph * 0.5) * 0.08;
     g.position.set(q.x, 0, q.z);
   }
 }

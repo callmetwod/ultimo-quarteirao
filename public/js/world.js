@@ -190,7 +190,8 @@ function furniture(kind, x, z, face, must) {
     sight: k.h < 1.3,
   };
   if (kind == 'sofa') {
-    g.add(prop('Couch_Medium1', 1.05));
+    box(0.98, 0.35, 0.8, k.c, 0, 0.22, 0, g);
+    box(0.98, 0.5, 0.2, k.c, 0, 0.6, -0.3, g);
   } else {
     const t = 0.07,
       w = k.w,
@@ -233,47 +234,9 @@ function add2(o, it) {
   return false;
 }
 
-const ITEM_MODEL = {
-  agua: ['WaterBottle_1', 0.32],
-  garrafa: ['WaterBottle_2', 0.3],
-  suja: ['WaterBottle_3', 0.3],
-  refri: ['Can_Red', 0.17],
-  feijao: ['Can_Closed', 0.16],
-  faca: ['Knife', 0.38, true],
-  machado: ['Axe', 0.7, true],
-  pistola: ['Pistol_1', 0.34, true],
-  espingarda: ['Shotgun_1', 0.85, true],
-  kit: ['FirstAidKit_Hard', 0.3],
-  atadura: ['Bandages', 0.17],
-  galao: ['GasCan', 0.4],
-  isqueiro: ['Matchbox', 0.11],
-  escolar: ['Backpack', 0.4],
-  trilha: ['Backpack', 0.52],
-};
 function itemMesh(id) {
   const d = D[id],
-    g = new THREE.Group(),
-    model = ITEM_MODEL[id];
-  if (model) {
-    const [name, size, lay, flip] = model,
-      m = prop(name, size);
-    if (lay) {
-      // armas e ferramentas ficam compridas no eixo x, como o resto do jogo espera
-      const b = PROPS[name].boundingBox,
-        s = b.getSize(new THREE.Vector3()),
-        turn = new THREE.Group(),
-        inner = new THREE.Group();
-      m.position.set(0, (-s.y / 2) * size, 0);
-      inner.add(m);
-      if (s.y >= s.x && s.y >= s.z) inner.rotation.z = -Math.PI / 2;
-      else if (s.z > s.x) inner.rotation.y = Math.PI / 2;
-      turn.add(inner);
-      if (flip) turn.rotation.y = Math.PI;
-      turn.position.y = 0.06;
-      g.add(turn);
-    } else g.add(m);
-    return g;
-  }
+    g = new THREE.Group();
   if (['agua', 'refri', 'feijao'].includes(id)) {
     const h = id == 'agua' ? 0.32 : 0.16;
     cyl(0.075, 0.075, h, d.c, 0, h / 2, 0, g);

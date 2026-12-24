@@ -101,7 +101,6 @@ function update(dt) {
     if (iy > 0.3) sp *= 0.65;
     if (running_) P.st = Math.max(0, P.st - dt * 14);
     const a = camYaw + Math.atan2(-ix, -iy);
-    P.gait = running_ ? 'run' : iy > 0.3 ? 'back' : 'walk';
     collide(P, 0.28, Math.sin(a) * sp * mag * dt, Math.cos(a) * sp * mag * dt);
     walk += dt * sp * 3.4;
     stepT -= dt;
@@ -199,7 +198,29 @@ function draw(dt) {
   const g = pm.g;
   g.position.set(P.x, 0, P.z);
   g.rotation.y = P.yaw;
-  animatePlayer(paused ? 0 : dt);
+  const s = Math.sin(walk) * 0.6;
+  if (P.shove > 0) {
+  }
+  pm.legs[0].p.rotation.x = s;
+  pm.legs[1].p.rotation.x = -s;
+  const carry = (P.hands[0] && P.hands[0].id == 'tabua') || P.drag;
+  pm.arms.forEach(
+    (a, i) =>
+      (a.p.rotation.x =
+        carry || P.shove > 0 || grab
+          ? -1.45
+          : P.swing > 0 && (i == 0 || (P.hands[0] && D[P.hands[0].id].h == 2))
+            ? -2.2 * (P.swing / 0.3)
+            : (i ? s : -s) * 0.5 - (P.hands[i] ? 0.35 : 0)),
+  );
+  const bob = walk ? Math.abs(Math.sin(walk)) * 0.04 : Math.sin(performance.now() / 650) * 0.008;
+  pm.body.position.y = (P.sneak ? -0.22 : 0) + bob;
+  if (gunInHands() && !grab && P.shove <= 0) {
+    const up = reloading ? -0.7 : -1.55;
+    pm.arms[0].p.rotation.x = up;
+    if (D[gunInHands().id].h == 2) pm.arms[1].p.rotation.x = up;
+  }
+  pm.body.rotation.x = P.sneak ? 0.18 : 0;
   /* câmera */
   if (openCont) {
     const o = openCont,
@@ -346,7 +367,8 @@ function reset() {
   drops = [];
   zombies = [];
   furnitureCount = 0;
-  slung = null;
+  held = [];
+  packMesh = null;
   closePanel();
   Object.assign(P, {
     x: -8,
@@ -396,7 +418,7 @@ function reset() {
   build();
   buildScenery();
   buildFx();
-  pm = person('Adventurer');
+  pm = person(0xb08468, 0x6d7269, 0x303b52, false);
   makeGrid();
   refreshLook();
   for (let i = 0; i < 30; i++) spawnZ(false);
@@ -426,25 +448,9 @@ try {
   const b = +localStorage.getItem('uq_best');
   if (b) $('best').textContent = 'Seu recorde: dia ' + b;
 } catch (e) {}
-function boot() {
-  $('go').disabled = true;
-  loadAssets(
-    (n, total) => ($('go').textContent = 'Carregando ' + Math.round((n / total) * 100) + '%'),
-  )
-    .then(() => {
-      $('go').disabled = false;
-      $('go').textContent = 'Começar';
-      reset();
-      setupMenu();
-      requestAnimationFrame(loop);
-    })
-    .catch(() => {
-      $('go').disabled = false;
-      $('go').textContent = 'Falhou ao carregar. Tocar pra tentar de novo';
-      $('go').onclick = () => location.reload();
-    });
-}
-boot();
+reset();
+setupMenu();
+requestAnimationFrame(loop);
 
 if (installable && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('sw.js').catch(() => {});
