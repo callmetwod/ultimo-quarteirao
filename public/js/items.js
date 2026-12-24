@@ -3,12 +3,19 @@
 // s = espaço ocupado (1 cabe no bolso do jeans, 5+ só nas mãos ou nas costas), kg = peso, h = mãos
 
 const D = {
-  agua: { n: "Garrafa d'água", s: 2, kg: 0.6, drink: 35, c: 0x6fb7e0 },
+  agua: { n: "Garrafa d'água", s: 2, kg: 0.6, drink: 35, leaves: 'garrafa', c: 0x6fb7e0 },
+  garrafa: { n: 'Garrafa vazia', s: 2, kg: 0.1, c: 0x9fb8c4 },
+  suja: { n: 'Água suja', s: 2, kg: 0.6, drink: 30, sick: true, leaves: 'garrafa', c: 0x8a7a55 },
+  arroz: { n: 'Arroz cru', s: 2, kg: 0.5, c: 0xe6dfc8 },
+  arrozc: { n: 'Arroz cozido', s: 3, kg: 0.7, food: 55, spoil: 2, c: 0xf0ead6 },
+  feijaoq: { n: 'Feijão quente', s: 2, kg: 0.45, food: 45, spoil: 1, c: 0x6b3b2a },
+  isqueiro: { n: 'Isqueiro', s: 1, kg: 0.05, uses: 15, c: 0xd1482f },
+  galao: { n: 'Galão de gasolina', s: 5, kg: 6, c: 0xb03a2e },
   refri: { n: 'Lata de refri', s: 1, kg: 0.35, drink: 18, c: 0xc0392b },
   feijao: { n: 'Lata de feijão', s: 2, kg: 0.45, food: 30, c: 0x9a9a9a },
   barra: { n: 'Barra de cereal', s: 1, kg: 0.05, food: 12, c: 0xd9a441 },
-  maca: { n: 'Maçã', s: 1, kg: 0.18, food: 10, drink: 4, c: 0x9bbf3a },
-  marmita: { n: 'Marmita', s: 3, kg: 0.7, food: 50, c: 0xd8d0b8 },
+  maca: { n: 'Maçã', s: 1, kg: 0.18, food: 10, drink: 4, spoil: 3, c: 0x9bbf3a },
+  marmita: { n: 'Marmita', s: 3, kg: 0.7, food: 50, spoil: 1.5, c: 0xd8d0b8 },
   atadura: { n: 'Atadura', s: 1, kg: 0.05, heal: 25, c: 0xf1ede2 },
   kit: { n: 'Kit médico', s: 3, kg: 0.9, heal: 70, c: 0xd64b42 },
   faca: {
@@ -16,18 +23,30 @@ const D = {
     s: 2,
     kg: 0.2,
     dmg: 22,
+    dur: 40,
     reach: 1.3,
     cd: 0.45,
     noise: 2,
     c: 0xcfd4d8,
   },
-  martelo: { n: 'Martelo', s: 2, kg: 0.8, dmg: 24, reach: 1.4, cd: 0.7, noise: 5, c: 0x6d5138 },
+  martelo: {
+    n: 'Martelo',
+    s: 2,
+    kg: 0.8,
+    dmg: 24,
+    dur: 90,
+    reach: 1.4,
+    cd: 0.7,
+    noise: 5,
+    c: 0x6d5138,
+  },
   taco: {
     n: 'Taco de beisebol',
     s: 5,
     kg: 1.1,
     h: 2,
     dmg: 34,
+    dur: 60,
     reach: 1.9,
     cd: 0.85,
     noise: 6,
@@ -39,6 +58,7 @@ const D = {
     s: 4,
     kg: 2.2,
     dmg: 36,
+    dur: 150,
     reach: 1.6,
     cd: 0.9,
     noise: 6,
@@ -51,6 +71,7 @@ const D = {
     kg: 2.8,
     h: 2,
     dmg: 70,
+    dur: 80,
     reach: 1.8,
     cd: 1.25,
     noise: 7,
@@ -80,6 +101,7 @@ const D = {
 const mk = (id) => {
   const it = { id };
   if (D[id].uses) it.uses = D[id].uses;
+  if (D[id].dur) it.dur = D[id].dur;
   if (D[id].cap) it.inv = [];
   return it;
 };

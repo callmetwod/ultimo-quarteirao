@@ -41,12 +41,13 @@ button:active {
   left: 8px;
   top: calc(8px + env(safe-area-inset-top));
   pointer-events: none;
-  width: 150px;
+  width: 130px;
+  font-size: 12px;
 }
 .bar {
   height: 6px;
   background: #0008;
-  margin: 3px 0 6px;
+  margin: 1px 0 3px;
   border-radius: 3px;
 }
 .bar i {
@@ -65,7 +66,7 @@ button:active {
   position: fixed;
   left: 10%;
   right: 10%;
-  top: calc(92px + env(safe-area-inset-top));
+  top: calc(150px + env(safe-area-inset-top));
   text-align: center;
   text-shadow: 0 1px 4px #000;
   pointer-events: none;
@@ -177,7 +178,7 @@ button:active {
   position: fixed;
   left: 0;
   right: 0;
-  top: calc(128px + env(safe-area-inset-top));
+  top: calc(190px + env(safe-area-inset-top));
   text-align: center;
   color: #ff7a66;
   font-weight: 700;
@@ -318,6 +319,21 @@ button:active {
 }
 #pause #resume {
   background: #6b3b32;
+}
+#sleep {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #05060acc;
+  font-size: 18px;
+}
+#sleep button {
+  padding: 14px 40px;
 }
 #screen {
   z-index: 4;

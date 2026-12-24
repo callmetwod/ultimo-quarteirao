@@ -28,6 +28,8 @@
       <div class="bar"><i id="fo" style="background: #c08a3e"></i></div>
       Sede
       <div class="bar"><i id="wa" style="background: #4a86b4"></i></div>
+      Sono
+      <div class="bar"><i id="sl" style="background: #8d7bb5"></i></div>
     </div>
     <div id="info"></div>
     <button id="bPause" aria-label="Pausar">❚❚</button>
@@ -91,6 +93,10 @@
       <button id="gbtn">SE SOLTE!</button>
     </div>
     <div id="panel"></div>
+    <div id="sleep">
+      <p id="sleepTxt" aria-live="polite">Dormindo...</p>
+      <button id="wakeBtn">Acordar</button>
+    </div>
     <div id="pause">
       <div>
         <h2>Pausado</h2>
@@ -99,6 +105,7 @@
           >Sensibilidade da câmera <input id="sens" type="range" min="0.4" max="2" step="0.1"
         /></label>
         <button id="resume">Continuar</button>
+        <button id="base" hidden>Marcar esta casa como base</button>
         <button id="restart">Recomeçar do zero</button>
       </div>
     </div>
@@ -119,6 +126,9 @@
             não soltam: te comem vivo.
           </li>
           <li><b>Empurrar</b> derruba. Zumbi no chão apanha muito mais.</li>
+          <li>
+            Durma no sofá, cozinhe no fogão, pegue água no barril e ligue o gerador (faz barulho).
+          </li>
           <li>Correr e martelar fazem barulho. Agachar é silencioso.</li>
         </ul>
         <p id="best"></p>
@@ -140,6 +150,9 @@
     <script src="js/panel.js"></script>
     <script src="js/controls.js"></script>
     <script src="js/save.js"></script>
+    <script src="js/survival.js"></script>
+    <script src="js/shelter.js"></script>
+    <script src="js/ambient.js"></script>
     <script src="js/menu.js"></script>
     <script src="js/main.js"></script>
   </body>

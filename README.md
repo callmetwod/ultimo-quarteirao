@@ -15,6 +15,9 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Ciclo de dia e noite, instalável como app (PWA)
 - Partida salva automaticamente no aparelho; morrer apaga o save
 - Menu de pausa com volume e sensibilidade da câmera
+- Ferimentos (arranhão, corte, pé torcido), sono e som ambiente
+- Armas que quebram, comida que estraga, água da chuva e fogão
+- Casa base, armadilhas, conserto de barricadas e gerador com luz e geladeira
 
 ## Controles
 

@@ -55,7 +55,7 @@ function show() {
   const row = (it, sub) => {
     const r = el('div');
     r.className = 'it';
-    const s = el('span', D[it.id].n + (it.uses ? ' (' + it.uses + ')' : ''), r),
+    const s = el('span', itemName(it), r),
       d = D[it.id];
     el(
       'small',
