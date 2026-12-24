@@ -118,7 +118,7 @@ function show() {
           P.food = Math.min(100, P.food + (d.food || 0));
           P.water = Math.min(100, P.water + (d.drink || 0));
           removeFromMe(it);
-          snd(400, 0.1, 'sine', 0.05);
+          snd('cloth', 0.3, 1.5);
         },
         r,
       );

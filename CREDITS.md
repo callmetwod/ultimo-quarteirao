@@ -1,0 +1,11 @@
+# Créditos
+
+Todos os sons são CC0 (domínio público). Os créditos são voluntários.
+
+| Arquivos | Pacote | Autor |
+| --- | --- | --- |
+| `zombie*` | [Zombie noises and moans](https://opengameart.org/content/zombie-noises-and-moans) | ianzazz |
+| `bang`, `hammer`, `wood-break`, `crack`, `drag` | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck |
+| `step*`, `door-*`, `cloth`, `swing`, `chop`, `knife` | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | [Kenney](https://kenney.nl) |
+
+Motor 3D: [Three.js](https://threejs.org/) (licença MIT).
