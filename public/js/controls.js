@@ -43,8 +43,8 @@ cv.onpointerdown = (e) => {
 cv.onpointermove = (e) => {
   if (!look || e.pointerId != look.id) return;
   const dx = e.clientX - look.x;
-  camYaw -= dx * 0.008;
-  camPitch = clamp(camPitch + (e.clientY - look.y) * 0.004, 0.05, 0.85);
+  camYaw -= dx * 0.008 * opts.sens;
+  camPitch = clamp(camPitch + (e.clientY - look.y) * 0.004 * opts.sens, 0.05, 0.85);
   look.moved += Math.abs(dx) + Math.abs(e.clientY - look.y);
   look.x = e.clientX;
   look.y = e.clientY;
@@ -111,6 +111,8 @@ function marks() {
   $('bSneak').classList.toggle('on', P.sneak);
 }
 addEventListener('keydown', (e) => {
+  if (e.code == 'Escape' || e.code == 'KeyP') paused ? resume() : pause();
+  if (paused) return;
   keys[e.code] = 1;
   if (e.code == 'KeyE') use();
   if (e.code == 'Space') attack();

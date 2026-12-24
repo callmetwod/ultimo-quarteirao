@@ -14,6 +14,7 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Sons de zumbis, passos, portas e madeira
 - Ciclo de dia e noite, instalável como app (PWA)
 - Partida salva automaticamente no aparelho; morrer apaga o save
+- Menu de pausa com volume e sensibilidade da câmera
 
 ## Controles
 
@@ -24,6 +25,7 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 | Atacar / Empurrar | Botões | `Espaço` / `F` |
 | Usar / Largar | Botões | `E` / `G` |
 | Mochila | Botão | `I` |
+| Pausa | Botão | `P` / `Esc` |
 
 ## Rodando localmente
 

@@ -267,7 +267,7 @@ let saveT = 5;
 function loop(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0);
   last = t;
-  if (running) {
+  if (running && !paused) {
     update(dt);
     if ((saveT -= dt) <= 0) {
       saveT = 5;
@@ -310,6 +310,7 @@ function reset() {
     grace: 0,
   });
   grab = null;
+  resume();
   dinTotal = 0;
   dinLast = -99;
   $('grab').style.display = 'none';
