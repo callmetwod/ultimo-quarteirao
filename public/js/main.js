@@ -24,6 +24,7 @@ function update(dt) {
     time -= 1;
     day++;
     say('Dia ' + day + '. Você sobreviveu à noite.');
+    newSurvivor();
   }
   const night = time > 0.78 || time < 0.22;
   const light = clamp(Math.sin(((time - 0.2) * Math.PI) / 0.62) * 1.6, 0, 1);
@@ -120,6 +121,7 @@ function update(dt) {
   survivalTick(dt);
   shelterTick(dt);
   updateZ(dt, night);
+  survivorsTick(dt);
   for (const o of conts)
     if (o.door)
       o.door.rotation.y += ((o.open ? -1.9 : 0) - o.door.rotation.y) * Math.min(1, dt * 9);
@@ -160,7 +162,16 @@ function shoulder() {
   camPos.set(px - fx * d, py + len * Math.sin(camPitch) + (full - d) * 0.35, pz - fz * d);
   camAt.set(px + fx * 3, py - Math.tan(camPitch) * 3, pz + fz * 3);
 }
+let flashT = 0,
+  lastHp = 100;
+const flash = () => (flashT = 0.35);
 function draw(dt) {
+  if (P.hp < lastHp - 3) flash();
+  lastHp = P.hp;
+  flashT = Math.max(0, flashT - dt);
+  // vermelho ao apanhar e um pulso quando a vida está no fim
+  const low = running && P.hp < 30 ? 0.25 + Math.sin(performance.now() / 220) * 0.12 : 0;
+  $('hurt').style.opacity = Math.max(low, flashT * 1.8);
   const g = pm.g;
   g.position.set(P.x, 0, P.z);
   g.rotation.y = P.yaw;
@@ -190,7 +201,7 @@ function draw(dt) {
     offsetView();
   } else {
     shoulder();
-    if (bagOpen) offsetView();
+    if (bagOpen || trading) offsetView();
   }
   C.position.lerp(camPos, Math.min(1, dt * 14));
   C.lookAt(camAt);
@@ -333,6 +344,7 @@ function reset() {
     scratch: 0,
     sprain: 0,
     base: null,
+    rep: 0,
     bleed: false,
     grace: 0,
   });

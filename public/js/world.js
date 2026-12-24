@@ -321,6 +321,7 @@ function build() {
   dropItem(mk('galao'), -10, 12);
   dropItem(mk('galao'), 11, 4);
   buildShelter();
+  spawnSurvivors();
   /* carros e árvores */
   [
     [3, 9, 0x5a2f2a],

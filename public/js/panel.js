@@ -16,6 +16,7 @@ function closePanel() {
   if (openCont) openCont.open = false;
   openCont = null;
   bagOpen = false;
+  trading = null;
   $('panel').style.display = 'none';
   C.clearViewOffset();
 }
