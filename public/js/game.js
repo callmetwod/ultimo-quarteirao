@@ -501,8 +501,12 @@ function reset(){
  for(let i=0;i<14;i++)spawnZ(false);
  pm.g.position.set(P.x,0,P.z);C.position.set(P.x,4.6,P.z+4.4)}
 function restart(){reset();start()}
-function start(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}$('screen').style.display='none';running=true;say('Ache o galpão: lá tem martelo e pregos.')}
+const installable=/\.(workers|pages)\.dev$/.test(location.hostname);
+function start(){
+ if(installable&&matchMedia('(pointer:coarse)').matches)document.documentElement.requestFullscreen?.().catch(()=>{});
+try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}$('screen').style.display='none';running=true;say('Ache o galpão: lá tem martelo e pregos.')}
 try{const b=+localStorage.getItem('uq_best');if(b)$('best').textContent='Seu recorde: dia '+b}catch(e){}
 $('go').onclick=start;
 reset();requestAnimationFrame(loop);
 
+if(installable&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
