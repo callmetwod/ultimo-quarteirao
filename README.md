@@ -1,0 +1,63 @@
+# Último Quarteirão
+
+Jogo de sobrevivência zumbi 3D, em terceira pessoa, feito para o celular. A proposta é ser pé no chão:
+pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
+
+## O que já tem
+
+- Bairro cercado com casas e galpão; geladeira e armários abrem e mostram os itens
+- Inventário por espaço e peso: mãos, bolsos, agasalho, mochila e arma nas costas
+- Zumbis que enxergam, escutam, arrombam portas e agarram
+- Mordida sem cura, fôlego, sangramento, fome e sede
+- Tábuas e móveis para fortificar um abrigo
+- Ciclo de dia e noite, instalável como app (PWA)
+
+## Controles
+
+| Ação | Toque | Teclado |
+| --- | --- | --- |
+| Andar | Joystick | `W` `A` `S` `D` |
+| Câmera | Arrastar a tela | Setas |
+| Atacar / Empurrar | Botões | `Espaço` / `F` |
+| Usar / Largar | Botões | `E` / `G` |
+| Mochila | Botão | `I` |
+
+## Rodando localmente
+
+Não há etapa de build. Sirva a pasta `public`:
+
+```bash
+npx wrangler dev          # ou: python3 -m http.server -d public
+```
+
+## Estrutura
+
+```
+public/
+  index.html
+  css/style.css
+  js/            scripts na ordem em que o index.html carrega
+  icons/
+wrangler.jsonc   deploy no Cloudflare Workers (site estático)
+```
+
+## Tecnologias
+
+JavaScript puro, [Three.js](https://threejs.org/) r128, Web Audio API e Cloudflare Workers.
+
+## Fluxo de trabalho
+
+- `main`: versão estável, publicada automaticamente
+- `dev`: novidades em teste, que só vão para a `main` depois de aprovadas
+- Commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/)
+
+## Próximos passos
+
+- [ ] Salvar a partida
+- [ ] Sobreviventes amigáveis e hostis
+- [ ] Armas de fogo
+- [ ] Mapa maior
+
+---
+
+Desenvolvido com auxílio de IA (Claude).
