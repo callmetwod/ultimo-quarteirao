@@ -14,14 +14,7 @@ function solid(o) {
 }
 const aabb = (x, z, w, d, extra) => solid(Object.assign({ x, z, hw: w / 2, hd: d / 2 }, extra));
 
-function wall(x, z, col) {
-  const m = box(1, 2.2, 1, col, x, 1.1, z);
-  m.scale.set(1, 1, 1);
-  m.material = m.material.clone();
-  m.material.transparent = true;
-  aabb(x, z, 1, 1, { mesh: m, wall: true });
-}
-function opening(x, z, horiz, type) {
+function opening(x, z, horiz, type, col) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   if (!horiz) g.rotation.y = Math.PI / 2;
@@ -39,28 +32,16 @@ function opening(x, z, horiz, type) {
     hp: type == 'door' ? 90 : 35,
     sight: type == 'window',
   };
-  if (type == 'door') {
-    o.leaf = new THREE.Group();
-    o.leaf.position.x = -0.48;
-    g.add(o.leaf);
-    box(0.96, 2, 0.12, 0x5d3f29, 0.48, 1, 0, o.leaf);
-    box(0.08, 0.08, 0.2, 0xc9b26a, 0.82, 1, 0, o.leaf);
-  } else {
-    box(1, 0.9, 0.5, 0x6f675a, 0, 0.45, 0, g);
-    o.glass = box(1, 0.9, 0.06, 0x9fc4d4, 0, 1.35, 0, g);
-    o.glass.material = new THREE.MeshStandardMaterial({
-      color: 0x9fc4d4,
-      transparent: true,
-      opacity: 0.35,
-    });
-    box(1, 0.4, 0.5, 0x6f675a, 0, 2, 0, g);
-  }
+  if (type == 'door') doorModel(o, col);
+  else windowModel(o, col);
   solid(o);
   doors.push(o);
 }
 
-function house(x0, z0, w, d, col, doorAt, windows) {
-  box(w - 1, 0.04, d - 1, 0x5a4634, x0 + (w - 1) / 2, 0.03, z0 + (d - 1) / 2);
+/* style: 'wood' (tábuas), 'brick' (tijolo) ou 'plaster' (reboco) */
+function house(x0, z0, w, d, col, doorAt, windows, style = 'wood', tiles = false) {
+  const shell = new THREE.Group();
+  floorBoards(shell, x0, z0, w, d, tiles);
   for (let i = 0; i < w; i++)
     for (let j = 0; j < d; j++) {
       if (!(i == 0 || j == 0 || i == w - 1 || j == d - 1)) continue;
@@ -68,10 +49,20 @@ function house(x0, z0, w, d, col, doorAt, windows) {
         x = x0 + i,
         z = z0 + j,
         horiz = j == 0 || j == d - 1;
-      if (doorAt.includes(k)) opening(x, z, horiz, 'door');
-      else if (windows.includes(k)) opening(x, z, horiz, 'window');
-      else wall(x, z, col);
+      if (doorAt.includes(k)) opening(x, z, horiz, 'door', col);
+      else if (windows.includes(k)) opening(x, z, horiz, 'window', col);
+      else {
+        const out = [];
+        if (i == 0) out.push([-1, 0]);
+        if (i == w - 1) out.push([1, 0]);
+        if (j == 0) out.push([0, -1]);
+        if (j == d - 1) out.push([0, 1]);
+        wallBlock(shell, x, z, col, out, style);
+        aabb(x, z, 1, 1, { wall: true });
+      }
     }
+  bake(shell);
+  S.add(shell);
 }
 
 /* móveis: face = direção da porta (rotação em y) */
@@ -189,29 +180,9 @@ function furniture(kind, x, z, face, must) {
     hp: 80,
     sight: k.h < 1.3,
   };
-  if (kind == 'sofa') {
-    box(0.98, 0.35, 0.8, k.c, 0, 0.22, 0, g);
-    box(0.98, 0.5, 0.2, k.c, 0, 0.6, -0.3, g);
-  } else {
-    const t = 0.07,
-      w = k.w,
-      h = k.h,
-      dp = 0.6;
-    box(w, h, t, k.c, 0, h / 2, -dp / 2, g);
-    box(t, h, dp, k.c, -w / 2, h / 2, 0, g);
-    box(t, h, dp, k.c, w / 2, h / 2, 0, g);
-    box(w, t, dp, k.c, 0, h, 0, g);
-    box(w, t, dp, k.c, 0, 0.05, 0, g);
-    o.shelves = h > 1.6 ? [0.12, 0.62, 1.12] : h > 1 ? [0.12, 0.62] : [0.12, 0.45];
-    o.shelves.slice(1).forEach((y) => box(w - 0.1, 0.04, dp - 0.1, 0x8a8172, 0, y, 0, g));
-    o.door = new THREE.Group();
-    o.door.position.set(-w / 2, 0, dp / 2 + 0.03);
-    g.add(o.door);
-    box(w, h, 0.06, k.c, w / 2, h / 2, 0, o.door);
-    box(0.05, 0.35, 0.06, 0x17181a, w - 0.12, h * 0.6, 0.05, o.door);
-    o.stock = new THREE.Group();
-    g.add(o.stock);
-  }
+  if (kind == 'sofa') sofaModel(g, k.c);
+  else cabinetModel(o, kind);
+  bake(g);
   solid(o);
   o.id = furnitureCount++;
   conts.push(o);
@@ -305,15 +276,28 @@ function unDrop(d) {
 
 /* zona nova: mercado, farmácia, delegacia e mais uma casa */
 function buildTown() {
-  house(-30, -28, 12, 9, 0x7d7f86, ['5,8', '6,8'], ['2,8', '9,8', '0,4', '11,4', '3,0', '8,0']);
+  house(
+    -30,
+    -28,
+    12,
+    9,
+    0x8a8f96,
+    ['5,8', '6,8'],
+    ['2,8', '9,8', '0,4', '11,4', '3,0', '8,0'],
+    'plaster',
+    true,
+  );
+  signBoard('MERCADO', '#8a3b2f', -24.5, 2.3, -19.42, 0);
   for (const x of [-28, -26, -24, -22]) furniture('prateleira', x, -27, 0);
   furniture('prateleira', -27, -24, 0);
   furniture('geladeira', -21, -27, 0, ['agua', 'agua']);
-  house(20, -28, 8, 7, 0x9aa39a, ['3,6'], ['1,6', '5,6', '0,3', '7,3']);
+  house(20, -28, 8, 7, 0xa9b3a8, ['3,6'], ['1,6', '5,6', '0,3', '7,3'], 'plaster', true);
+  signBoard('FARMÁCIA', '#2f6b45', 23.5, 2.3, -21.42, 0);
   furniture('farmacia', 21, -27, 0, ['atadura', 'kit']);
   furniture('farmacia', 23, -27, 0, ['atadura']);
   furniture('farmacia', 25, -27, 0);
-  house(18, 20, 10, 9, 0x56606e, ['4,0'], ['2,0', '7,0', '0,4', '9,4']);
+  house(18, 20, 10, 9, 0x5d6878, ['4,0'], ['2,0', '7,0', '0,4', '9,4'], 'brick', true);
+  signBoard('DELEGACIA', '#2a3a5a', 22.5, 2.3, 19.42, Math.PI);
   furniture('armario', 20, 27, Math.PI, ['pistola', 'municao']);
   furniture('armario', 23, 27, Math.PI, ['espingarda', 'cartucho']);
   furniture('armario', 26, 27, Math.PI, ['municao']);
@@ -342,22 +326,43 @@ function buildTown() {
     tree(x, z);
 }
 
+/* cerca em volta do mapa, em pedaços pra desenhar só o que está na tela */
+function fence() {
+  for (let side = 0; side < 4; side++)
+    for (let from = -N; from <= N; from += 16) {
+      const g = new THREE.Group();
+      for (let i = from; i < from + 16 && i <= N; i++) {
+        const x = side < 2 ? i : side == 2 ? -N : N,
+          z = side < 2 ? (side ? N : -N) : i,
+          along = side < 2,
+          tall = 1.75 + speck(x, z, 4) * 0.18;
+        put(g, 0.2, tall, 0.2, 0x4a4238, x, tall / 2, z);
+        for (const y of [0.6, 1.4])
+          put(g, along ? 1 : 0.08, 0.13, along ? 0.08 : 1, 0x5c5044, x, y, z);
+        for (const d of [-0.3, 0.02, 0.33])
+          put(
+            g,
+            along ? 0.2 : 0.05,
+            1.45 + speck(x, z, d) * 0.25,
+            along ? 0.05 : 0.2,
+            0x55493b,
+            x + (along ? d : 0),
+            0.82,
+            z + (along ? 0 : d),
+          );
+        aabb(x, z, 1, 1, { sight: true });
+      }
+      bake(g);
+      S.add(g);
+    }
+}
+
 function build() {
   seed = 7;
   box(2 * N + 14, 0.2, 2 * N + 14, 0x3f4a30, 0, -0.11, 0);
   box(4, 0.02, 2 * N, 0x2e3033, 0, 0.005, 0);
   box(2 * N, 0.02, 3, 0x2e3033, 0, 0.008, 2);
-  for (let i = -N; i <= N; i++)
-    for (const [x, z] of [
-      [i, -N],
-      [i, N],
-      [-N, i],
-      [N, i],
-    ]) {
-      box(0.2, 1.8, 0.2, 0x4a4238, x, 0.9, z);
-      box(Math.abs(z) == N ? 1 : 0.08, 0.12, Math.abs(z) == N ? 0.08 : 1, 0x5c5044, x, 1.4, z);
-      aabb(x, z, 1, 1, { sight: true });
-    }
+  fence();
   /* casa 1 (abrigo) */
   house(-12, -11, 9, 7, 0x8a8172, ['4,6'], ['2,6', '6,6', '0,3', '8,3', '4,0']);
   furniture('geladeira', -11, -10, 0, ['agua']);
@@ -367,7 +372,7 @@ function build() {
   furniture('comoda', -11, -6, Math.PI / 2, ['lencol']);
   furniture('estante', -5, -7, -Math.PI / 2);
   /* casa 2 */
-  house(5, -12, 8, 8, 0x7a6f66, ['0,4'], ['0,2', '3,7', '5,7', '7,4', '3,0']);
+  house(5, -12, 8, 8, 0x7a6f66, ['0,4'], ['0,2', '3,7', '5,7', '7,4', '3,0'], 'brick');
   furniture('geladeira', 6, -11, 0);
   furniture('cozinha', 7, -11, 0);
   furniture('banheiro', 11, -11, 0);
@@ -394,10 +399,10 @@ function build() {
   buildTown();
   /* carros e árvores */
   [
-    [3, 9, 0x5a2f2a],
-    [-3, -15, 0x39455a],
-    [13, 3, 0x4a4632],
-  ].forEach(([x, z, c]) => car(x, z, c));
+    [3, 9, 0x6a2f2a, 'sedan'],
+    [-3, -15, 0x39506a, 'picape'],
+    [13, 3, 0x6a6640, 'van'],
+  ].forEach(([x, z, c, t]) => car(x, z, c, t));
   [
     [-17, -16],
     [-18, 2],

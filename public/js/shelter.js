@@ -43,8 +43,15 @@ function buildShelter() {
     [11, 13],
   ]) {
     const g = fixture('stove', x, z, 0.8).g;
-    box(0.8, 0.9, 0.6, 0xd8d8d2, 0, 0.45, 0, g);
+    box(0.8, 0.86, 0.6, 0xd2d2ca, 0, 0.43, 0, g);
+    box(0.84, 0.06, 0.64, 0x8d8a80, 0, 0.89, 0, g);
+    box(0.84, 0.28, 0.08, 0xd2d2ca, 0, 1.04, -0.28, g);
+    box(0.6, 0.4, 0.02, 0x2a2d31, 0, 0.38, 0.31, g);
+    box(0.5, 0.04, 0.05, 0xb8bec4, 0, 0.63, 0.33, g);
+    for (let i = 0; i < 4; i++) box(0.05, 0.05, 0.04, 0x17181a, -0.24 + i * 0.16, 0.76, 0.32, g);
     for (const a of [-0.2, 0.2]) cyl(0.12, 0.12, 0.05, 0x22262a, a, 0.93, 0, g, 8);
+    box(0.24, 0.14, 0.24, 0x55595e, 0.2, 1.02, 0, g);
+    bake(g);
   }
   for (const [x, z] of [
     [-14, -10],
@@ -54,10 +61,19 @@ function buildShelter() {
     const g = fixture('barrel', x, z, 0.8).g;
     cyl(0.38, 0.34, 0.95, 0x35586b, 0, 0.48, 0, g, 10);
     cyl(0.33, 0.33, 0.02, 0x6fb7e0, 0, 0.95, 0, g, 10);
+    for (const y of [0.14, 0.5, 0.86]) cyl(0.39, 0.39, 0.05, 0x23343f, 0, y, 0, g, 10);
+    box(0.06, 0.06, 0.14, 0xb8bec4, 0, 0.22, 0.4, g);
+    bake(g);
   }
   gen = Object.assign(fixture('gen', -14, -6, 0.9), { fuel: 0, on: false });
   box(0.9, 0.5, 0.55, 0xb9862f, 0, 0.35, 0, gen.g);
   box(0.4, 0.2, 0.4, 0x22262a, -0.15, 0.7, 0, gen.g);
+  for (const x of [-0.5, 0.5]) box(0.05, 0.8, 0.6, 0x2e3236, x, 0.45, 0, gen.g);
+  box(1.05, 0.05, 0.05, 0x2e3236, 0, 0.86, -0.28, gen.g);
+  box(0.24, 0.2, 0.03, 0x2a2d31, 0.22, 0.38, 0.29, gen.g);
+  box(0.06, 0.06, 0.02, 0x3f8f55, 0.16, 0.42, 0.31, gen.g);
+  cyl(0.06, 0.06, 0.3, 0x55595e, 0.3, 0.7, -0.1, gen.g, 6);
+  bake(gen.g);
   lamp = new THREE.PointLight(0xffc878, 0, 11);
   lamp.position.set(-8, 2.1, -8);
   S.add(lamp);

@@ -88,7 +88,10 @@ function breakOpening(o) {
   if (o.curtain) dropCurtain(o);
   if (o.glass) o.glass.visible = false;
   if (o.leaf) o.leaf.rotation.y = -2;
-  if (o.type == 'window') o.g.scale.y = 0.5;
+  if (o.type == 'window' && !o.cracked) {
+    o.cracked = true;
+    shards(o);
+  }
 }
 function breakHit(o, dmg) {
   o.hp -= dmg;

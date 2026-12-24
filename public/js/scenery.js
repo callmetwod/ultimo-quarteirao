@@ -194,6 +194,13 @@ function roof(h, color) {
       row.position.set(0, (top * k) / 4 + 0.02, side * b * (1 - k / 4));
       g.add(row);
     }
+  if (!h.name) {
+    const stack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.8, 0.5), m),
+      cap = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.12, 0.66), m);
+    stack.position.set(a * 0.5, top * 0.75, -b * 0.3);
+    cap.position.set(a * 0.5, top * 0.75 + 0.45, -b * 0.3);
+    g.add(stack, cap);
+  }
   g.position.set((h.x0 + h.x1) / 2, 2.2, (h.z0 + h.z1) / 2);
   if (!alongX) g.rotation.y = Math.PI / 2;
   S.add(g);
@@ -201,45 +208,41 @@ function roof(h, color) {
 }
 
 function tree(x, z) {
-  const k = fix(0.85, 1.3);
-  cyl(0.14, 0.24, 1.5 * k, 0x4a3626, x, 0.75 * k, z);
+  const k = fix(0.85, 1.3),
+    g = new THREE.Group();
+  g.position.set(x, 0, z);
+  cyl(0.14, 0.24, 1.5 * k, 0x4a3626, 0, 0.75 * k, 0, g);
+  for (let i = 0; i < 3; i++)
+    box(0.12, 0.1, 0.34, 0x3d2d20, 0, 0.05, 0.22, g).position.set(
+      Math.sin(i * 2.1) * 0.22,
+      0.05,
+      Math.cos(i * 2.1) * 0.22,
+    );
   if (fix(0, 1) < 0.18) {
     // árvore seca
     for (let i = 0; i < 4; i++) {
-      const b = cyl(0.03, 0.07, 1.1, 0x4a3626, x, (1.5 + i * 0.3) * k, z);
+      const b = cyl(0.03, 0.07, 1.1, 0x4a3626, 0, (1.5 + i * 0.3) * k, 0, g);
       b.rotation.set(fix(-0.9, 0.9), 0, fix(-0.9, 0.9));
     }
   } else {
     const green = [0x26382a, 0x2f4230, 0x3a4628][fix(0, 3) | 0];
     [
-      [1.25, 1.5, 1.9],
-      [0.95, 1.35, 2.65],
-      [0.62, 1.15, 3.35],
-    ].forEach(([r, h, y]) => {
-      cyl(0, r * k, h * k, green, x, y * k, z).rotation.y = fix(0, 6);
+      [1.3, 1.1, 1.7],
+      [1.1, 1, 2.3],
+      [0.88, 0.95, 2.85],
+      [0.6, 0.95, 3.4],
+    ].forEach(([r, h, y], i) => {
+      cyl(r * k * 0.16, r * k, h * k, shade(green, 0.92 + i * 0.08), 0, y * k, 0, g, 8).rotation.y =
+        fix(0, 6);
     });
   }
+  bake(g);
+  S.add(g);
   aabb(x, z, 0.6, 0.6, { sight: true });
 }
 
-function car(x, z, color) {
-  const part = (w, h, d, c, px, py, pz) => box(w, h, d, c, x + px, py, z + pz);
-  part(1.6, 0.5, 3, color, 0, 0.62, 0);
-  part(1.66, 0.18, 3.06, 0x23262a, 0, 0.4, 0);
-  part(1.46, 0.5, 1.45, 0x2b343a, 0, 1.1, 0.25);
-  part(1.52, 0.09, 1.3, color, 0, 1.39, 0.25);
-  for (const sx of [-0.73, 0.73])
-    for (const sz of [-0.42, 0.25, 0.92]) part(0.06, 0.5, 0.09, color, sx, 1.1, sz);
-  for (const sx of [-0.55, 0.55]) {
-    part(0.26, 0.12, 0.05, 0xd9d2b0, sx, 0.68, -1.52);
-    part(0.24, 0.12, 0.05, 0x8c2f25, sx, 0.68, 1.52);
-  }
-  part(0.5, 0.02, 0.6, 0x6a3f28, 0.4, 0.88, -0.9); // ferrugem
-  for (const a of [-0.8, 0.8])
-    for (const b of [-1, 1]) {
-      cyl(0.34, 0.34, 0.24, 0x141517, x + a, 0.34, z + b, 0, 10).rotation.z = Math.PI / 2;
-      cyl(0.14, 0.14, 0.26, 0x77797c, x + a, 0.34, z + b, 0, 8).rotation.z = Math.PI / 2;
-    }
+function car(x, z, color, type = 'sedan') {
+  carModel(x, z, color, type, 0);
   aabb(x, z, 2, 3, { sight: true });
 }
 
