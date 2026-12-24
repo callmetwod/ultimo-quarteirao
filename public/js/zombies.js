@@ -16,12 +16,19 @@ function spawnZ(chase) {
       indoor(x, z) ||
       (P.base !== null && Math.hypot(x - baseCenter().x, z - baseCenter().z) < 15))
   );
-  const m = person(
-    0x7c8a6c,
-    pick([0x4c4650, 0x5c4c3c, 0x39453f, 0x6a3a34]),
-    pick([0x2b2f38, 0x3a3428]),
-    true,
-  );
+  const side = () => pick([-1, 1, 0]),
+    bare = side(),
+    m = person({
+      zombie: true,
+      skin: pick([0x879271, 0x7c8a6c, 0x8f9480]),
+      shirt: pick([0x4c4650, 0x5c4c3c, 0x39453f, 0x6a3a34, 0x55584f]),
+      pants: pick([0x2b2f38, 0x3a3428, 0x33404a]),
+      hair: pick([0x34301f, 0x2b2118, 0x4a4438, null]),
+      sleeves: Math.random() < 0.6,
+      ribs: Math.random() < 0.35,
+      torn: side(),
+      bare,
+    });
   zombies.push({
     x,
     z,
@@ -35,6 +42,7 @@ function spawnZ(chase) {
     down: 0,
     dead: 0,
     ph: rnd(0, 6),
+    t: rnd(0, 9),
     rage: 0,
     wait: 0,
     heard: false,
@@ -114,7 +122,7 @@ function updateZ(dt, night) {
       q.m.body.rotation.x = -Math.min(1.55, q.dead * 5);
       q.m.body.position.y = 0.12 * Math.min(1, q.dead * 3);
       if (q.dead > 25) {
-        S.remove(g);
+        dispose(q.m);
         zombies.splice(i, 1);
       }
       continue;
@@ -124,13 +132,15 @@ function updateZ(dt, night) {
       const up = q.down < 0.5 ? Math.max(0, q.down / 0.5) : 1;
       q.m.body.rotation.x = -1.5 * up;
       q.m.body.position.y = 0.14 * up;
+      poseZ(q, dt);
       continue;
     }
     q.m.body.rotation.x = 0;
     q.m.body.position.y = 0;
     if (grab && grab.list.includes(q)) {
       g.rotation.y = Math.atan2(P.x - q.x, P.z - q.z);
-      q.m.body.rotation.x = 0.25 + Math.sin(performance.now() / 60) * 0.08;
+      q.m.body.rotation.x = 0.12 + Math.sin(performance.now() / 60) * 0.08;
+      poseZ(q, dt);
       continue;
     }
     const d = Math.hypot(P.x - q.x, P.z - q.z);
@@ -211,9 +221,29 @@ function updateZ(dt, night) {
       collide(q, 0.22, Math.sin(a) * sp * dt, Math.cos(a) * sp * dt);
       q.ph += dt * sp * 5;
     }
-    q.m.legs[0].p.rotation.x = Math.sin(q.ph) * 0.45;
-    q.m.legs[1].p.rotation.x = -Math.sin(q.ph) * 0.45;
-    q.m.body.rotation.z = Math.sin(q.ph * 0.5) * 0.08;
+    poseZ(q, dt);
     g.position.set(q.x, 0, q.z);
   }
+}
+/* manca, braços esticados, cabeça torta; investe quando bate ou agarra */
+function poseZ(q, dt) {
+  q.t += dt;
+  const m = q.m,
+    held = grab && grab.list.includes(q),
+    bang = q.banging && q.cd > 0.75 ? (q.cd - 0.75) / 0.45 : 0,
+    s = Math.sin(q.ph),
+    flinch = q.stun > 0 ? Math.min(1, q.stun * 2) : 0;
+  walkLegs(m, q.ph, q.down > 0 ? 0 : 0.45, 0.05);
+  m.legs[1].p.rotation.x *= 0.6; // perna ruim
+  m.hips.position.y = HIP - 0.02 + Math.abs(Math.cos(q.ph)) * 0.025;
+  m.spine.rotation.set(0.26 - flinch * 0.6 + bang * 0.2, 0, Math.sin(q.ph * 0.5) * 0.09);
+  m.neck.rotation.set(-0.12 - flinch * 0.4, 0, 0.22 + Math.sin(q.t * 1.7) * 0.08);
+  m.arms.forEach((a, i) => {
+    let sh = (i ? -0.9 : -1.2) + Math.sin(q.t * 2 + i * 2) * 0.12 + flinch * 0.5;
+    if (held) sh = -1.55 + Math.sin(q.t * 18 + i * 3) * 0.2;
+    else if (bang) sh = -2.3 + (1 - bang) * 1.3;
+    else if (!q.aware && !q.heard) sh = sh * 0.35 + s * (i ? 0.15 : -0.15);
+    setArm(a, sh, i ? -0.5 : -0.3);
+    a.p.rotation.z = (i ? 1 : -1) * 0.12;
+  });
 }

@@ -236,32 +236,33 @@ function add2(o, it) {
 
 function itemMesh(id) {
   const d = D[id],
-    g = new THREE.Group();
-  if (['agua', 'refri', 'feijao'].includes(id)) {
-    const h = id == 'agua' ? 0.32 : 0.16;
-    cyl(0.075, 0.075, h, d.c, 0, h / 2, 0, g);
-    if (id == 'agua') cyl(0.03, 0.03, 0.06, 0x2a5f8a, 0, h + 0.03, 0, g);
-  } else if (id == 'maca') {
+    g = new THREE.Group(),
+    a = new THREE.Group();
+  g.add(a);
+  if (TOOLS[id]) {
+    // deitado no chão ou na prateleira, centralizado
+    TOOLS[id](a);
+    if (d.gun) a.rotation.set(0, Math.PI / 2, Math.PI / 2);
+    else a.rotation.z = -Math.PI / 2;
+    const b = new THREE.Box3().setFromObject(a),
+      mid = b.getCenter(new THREE.Vector3());
+    a.position.set(-mid.x, -b.min.y, -mid.z);
+  } else if (['agua', 'suja', 'garrafa'].includes(id)) bottleModel(d.c, a);
+  else if (id == 'refri' || id == 'feijao') canModel(id == 'refri' ? d.c : 0x8a4a2a, a);
+  else if (id == 'maca') {
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.08, 0), mat(d.c));
     m.position.y = 0.08;
-    g.add(m);
-  } else if (d.dmg) {
-    const long = d.s >= 4 ? 0.62 : 0.34;
-    box(long, 0.05, 0.05, d.c, 0, 0.04, 0, g);
-    if (id == 'machado') box(0.12, 0.05, 0.2, 0xb8bec4, long / 2, 0.04, 0.06, g);
-    if (id == 'martelo') box(0.08, 0.07, 0.18, 0x777d82, long / 2, 0.05, 0, g);
-    if (id == 'faca') box(0.12, 0.04, 0.07, 0x2a2a2a, -long / 2, 0.04, 0, g);
-  } else if (id == 'tabua') box(1.1, 0.08, 0.22, d.c, 0, 0.05, 0, g);
-  else if (d.wear == 'back') {
-    box(0.26, 0.3, 0.16, d.c, 0, 0.16, 0, g);
-    box(0.18, 0.12, 0.05, 0x22262a, 0, 0.12, 0.1, g);
-  } else if (d.wear) box(0.26, 0.09, 0.24, d.c, 0, 0.05, 0, g);
+    a.add(m);
+    box(0.012, 0.04, 0.012, 0x4a3420, 0, 0.17, 0, a);
+  } else if (id == 'tabua') box(1.1, 0.08, 0.22, d.c, 0, 0.05, 0, a);
+  else if (d.wear == 'back') packModel(d.c, a).scale.setScalar(id == 'trilha' ? 0.78 : 0.62);
+  else if (d.wear) box(0.26, 0.09, 0.24, d.c, 0, 0.05, 0, a);
   else {
     const s = d.s > 2 ? 0.22 : 0.12;
-    box(s, s * 0.6, s * 0.8, d.c, 0, s * 0.3, 0, g);
-    if (d.heal && id == 'kit') box(0.1, 0.02, 0.03, 0xffffff, 0, s * 0.62, 0, g);
+    box(s, s * 0.6, s * 0.8, d.c, 0, s * 0.3, 0, a);
+    if (d.heal && id == 'kit') box(0.1, 0.02, 0.03, 0xffffff, 0, s * 0.62, 0, a);
   }
-  return g;
+  return bake(g);
 }
 function restock(o) {
   if (!o.stock) return;

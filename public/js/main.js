@@ -188,6 +188,63 @@ function reticle() {
   el.style.left = ((aimPos.x + 1) / 2) * innerWidth + 'px';
   el.style.top = ((1 - aimPos.y) / 2) * innerHeight + 'px';
 }
+/* caminhada, golpe, mira e agachamento do jogador */
+function posePlayer() {
+  const now = performance.now() / 1000,
+    amp = walk ? 0.6 : 0,
+    s = Math.sin(walk) * amp,
+    carry = (P.hands[0] && P.hands[0].id == 'tabua') || P.drag,
+    two = P.hands[0] && D[P.hands[0].id].h == 2,
+    gun = gunInHands(),
+    hit = P.swing > 0 ? 1 - P.swing / 0.3 : null;
+  walkLegs(pm, walk, amp, P.sneak ? 1.1 : 0);
+  pm.hips.position.y =
+    HIP - (P.sneak ? 0.13 : 0) + (walk ? Math.abs(Math.cos(walk)) * 0.035 - 0.01 : 0);
+  let lean = (P.sneak ? 0.35 : 0.05) + Math.sin(now * 1.8) * 0.012,
+    twist = s * 0.12,
+    frown = 0;
+  pm.arms.forEach((a, i) => {
+    const held = P.hands[i],
+      swingS = i ? s : -s;
+    let sh = swingS * 0.9 - (held ? 0.15 : 0),
+      el = held ? -0.4 : -0.25 - Math.max(0, -swingS) * 0.4,
+      tilt = held && TOOLS[held.id] && !D[held.id].gun ? 0.62 + swingS * 0.15 : undefined;
+    if (carry || P.shove > 0 || grab) {
+      sh = -1.4;
+      el = -0.2;
+      if (grab) sh += Math.sin(now * 25 + i * 2) * 0.18;
+    } else if (gun && (i == 0 || D[gun.id].h == 2)) {
+      sh = reloading ? -0.7 : -1.55;
+      el = reloading && i ? -1 : 0;
+      tilt = undefined;
+    } else if (hit !== null && (i == 0 || two)) {
+      // levanta, desce com força e volta
+      const key = (a0, a1, a2, a3) =>
+        hit < 0.2
+          ? a0 + ((a1 - a0) * hit) / 0.2
+          : hit < 0.55
+            ? a1 + ((a2 - a1) * (hit - 0.2)) / 0.35
+            : a2 + ((a3 - a2) * (hit - 0.55)) / 0.45;
+      sh = key(sh, -2.55, -0.95, sh);
+      el = key(el, -1.05, -0.12, el);
+      if (tilt !== undefined) tilt = key(tilt, -0.75, 2.15, tilt);
+      if (i == 0) {
+        twist = key(twist, -0.45, 0.45, twist);
+        lean = key(lean, lean, lean + 0.22, lean);
+        frown = 1;
+      }
+    }
+    setArm(a, sh, el, tilt);
+    a.p.rotation.z = (i ? 1 : -1) * (two && i == 0 ? 0.05 : 0.14);
+  });
+  pm.spine.rotation.set(lean, twist, 0);
+  pm.neck.rotation.set(-lean * 0.6, -twist, 0);
+  const blink = now % 2.4 < 0.11;
+  pm.lids.forEach((l) => (l.visible = blink));
+  pm.brows.forEach((b) => {
+    b.rotation.z = b.userData.d * 0.3 * (frown || grab ? 1 : 0);
+  });
+}
 function draw(dt) {
   if (P.hp < lastHp - 3) flash();
   lastHp = P.hp;
@@ -198,29 +255,7 @@ function draw(dt) {
   const g = pm.g;
   g.position.set(P.x, 0, P.z);
   g.rotation.y = P.yaw;
-  const s = Math.sin(walk) * 0.6;
-  if (P.shove > 0) {
-  }
-  pm.legs[0].p.rotation.x = s;
-  pm.legs[1].p.rotation.x = -s;
-  const carry = (P.hands[0] && P.hands[0].id == 'tabua') || P.drag;
-  pm.arms.forEach(
-    (a, i) =>
-      (a.p.rotation.x =
-        carry || P.shove > 0 || grab
-          ? -1.45
-          : P.swing > 0 && (i == 0 || (P.hands[0] && D[P.hands[0].id].h == 2))
-            ? -2.2 * (P.swing / 0.3)
-            : (i ? s : -s) * 0.5 - (P.hands[i] ? 0.35 : 0)),
-  );
-  const bob = walk ? Math.abs(Math.sin(walk)) * 0.04 : Math.sin(performance.now() / 650) * 0.008;
-  pm.body.position.y = (P.sneak ? -0.22 : 0) + bob;
-  if (gunInHands() && !grab && P.shove <= 0) {
-    const up = reloading ? -0.7 : -1.55;
-    pm.arms[0].p.rotation.x = up;
-    if (D[gunInHands().id].h == 2) pm.arms[1].p.rotation.x = up;
-  }
-  pm.body.rotation.x = P.sneak ? 0.18 : 0;
+  posePlayer();
   /* câmera */
   if (openCont) {
     const o = openCont,
@@ -367,8 +402,7 @@ function reset() {
   drops = [];
   zombies = [];
   furnitureCount = 0;
-  held = [];
-  packMesh = null;
+  pm = null;
   closePanel();
   Object.assign(P, {
     x: -8,
@@ -418,7 +452,6 @@ function reset() {
   build();
   buildScenery();
   buildFx();
-  pm = person(0xb08468, 0x6d7269, 0x303b52, false);
   makeGrid();
   refreshLook();
   for (let i = 0; i < 30; i++) spawnZ(false);

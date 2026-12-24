@@ -59,15 +59,8 @@ function addSurvivor(data) {
   );
   s.home = s.home || { x: s.x, z: s.z };
   Object.assign(s, { path: [], think: 0, cd: 0, stun: 0, wind: 0, seen: 0, ph: 0, met: false });
-  s.m = person(0xa9775c, s.shirt, 0x2c2f36, false);
-  if (s.mood == 'hostile') markHostile(s);
-  if (s.weapon) {
-    const w = itemMesh(s.weapon);
-    w.position.set(0, -0.62, 0.1);
-    w.rotation.y = -Math.PI / 2;
-    s.m.arms[0].p.add(w);
-  }
-  s.m.g.position.set(s.x, 0, s.z);
+  if (s.mood == 'hostile') s.masked = true;
+  dressSurvivor(s);
   survivors.push(s);
   return s;
 }
@@ -75,7 +68,34 @@ function addSurvivor(data) {
 function markHostile(s) {
   if (s.masked) return;
   s.masked = true;
-  box(0.34, 0.13, 0.33, 0xb3261e, 0, 1.52, 0, s.m.body);
+  dressSurvivor(s);
+}
+/* cada nome tem sempre a mesma cara */
+function dressSurvivor(s) {
+  const n = [...s.name].reduce((a, c) => a + c.charCodeAt(0), 0),
+    woman = ['Bia', 'Dona Lurdes', 'Jussara', 'Dona Marta'].includes(s.name),
+    hair = s.name.startsWith('Dona') ? 0x8a857c : [0x2a1b10, 0x3b2618, 0x6a4a28, 0x17130f][n % 4],
+    raider = s.name == 'Saqueador',
+    old = s.m;
+  s.m = person({
+    skin: [0xb98463, 0x9a6b4a, 0xc99a78, 0x7a5138][n % 4],
+    shirt: s.shirt,
+    pants: raider ? 0x4a4a3c : 0x2c2f36,
+    hair,
+    brow: hair,
+    longHair: woman,
+    beard: !woman && !raider && n % 2 ? hair : null,
+    cap: raider ? 0x222222 : null,
+    gloves: raider ? 0x1c1a18 : null,
+    mask: s.masked ? 0xb3261e : null,
+    sleeves: raider || n % 3 > 0,
+  });
+  if (old) {
+    s.m.g.rotation.copy(old.g.rotation);
+    dispose(old);
+  }
+  if (s.weapon) putInHand(s.m.arms[0], s.weapon);
+  s.m.g.position.set(s.x, 0, s.z);
 }
 function turnHostile(s) {
   if (s.mood == 'hostile') return;
@@ -281,7 +301,7 @@ function survivorTick(s, dt) {
 function survivorsTick(dt) {
   for (let i = survivors.length - 1; i >= 0; i--) {
     const s = survivors[i],
-      { body, legs, arms, g } = s.m;
+      { body, arms, g } = s.m;
     if (s.dead) {
       s.dead += dt;
       body.rotation.x = -Math.min(1.55, s.dead * 5);
@@ -290,18 +310,27 @@ function survivorsTick(dt) {
       if (s.turns && s.dead > 12) {
         spawnZ(false);
         Object.assign(zombies[zombies.length - 1], { x: s.x, z: s.z });
-        S.remove(g);
+        dispose(s.m);
         survivors.splice(i, 1);
       } else if (s.dead > 30) {
-        S.remove(g);
+        dispose(s.m);
         survivors.splice(i, 1);
       }
       continue;
     }
     const arm = survivorTick(s, dt);
-    legs[0].p.rotation.x = Math.sin(s.ph) * 0.45;
-    legs[1].p.rotation.x = -Math.sin(s.ph) * 0.45;
-    arms[0].p.rotation.x = arm;
+    const moving = s.ph !== s.lastPh,
+      gun = s.weapon == 'pistola';
+    s.lastPh = s.ph;
+    walkLegs(s.m, s.ph, moving ? 0.5 : 0, 0);
+    // arm = 0 é andando solto; negativo é ombro levantado para bater ou mirar
+    setArm(
+      arms[0],
+      arm || (moving ? -Math.sin(s.ph) * 0.4 : -0.1),
+      arm ? (gun ? 0 : -0.5) : -0.35,
+      gun || !s.weapon ? undefined : arm < -2 ? -0.6 : arm ? 1.2 : 0.62,
+    );
+    setArm(arms[1], moving ? Math.sin(s.ph) * 0.4 : 0, -0.25);
     g.position.set(s.x, 0, s.z);
   }
   if (trading && (trading.dead || Math.hypot(trading.x - P.x, trading.z - P.z) > 2.6)) closePanel();
