@@ -337,14 +337,12 @@ function buildTown() {
     [28, -2],
     [-25, -15],
     [2, -20],
-  ]) {
-    cyl(0.18, 0.25, 1.4, 0x4f3a28, x, 0.7, z);
-    cyl(0, 1.1, 2.6, 0x27382a, x, 2.6, z);
-    aabb(x, z, 0.6, 0.6, { sight: true });
-  }
+  ])
+    tree(x, z);
 }
 
 function build() {
+  seed = 7;
   box(2 * N + 14, 0.2, 2 * N + 14, 0x3f4a30, 0, -0.11, 0);
   box(4, 0.02, 2 * N, 0x2e3033, 0, 0.005, 0);
   box(2 * N, 0.02, 3, 0x2e3033, 0, 0.008, 2);
@@ -398,14 +396,7 @@ function build() {
     [3, 9, 0x5a2f2a],
     [-3, -15, 0x39455a],
     [13, 3, 0x4a4632],
-  ].forEach(([x, z, c]) => {
-    box(1.6, 0.6, 3, c, x, 0.6, z);
-    box(1.5, 0.55, 1.5, c, x, 1.15, z + 0.2);
-    for (const a of [-0.8, 0.8])
-      for (const b of [-1, 1])
-        cyl(0.33, 0.33, 0.22, 0x17181a, x + a, 0.33, z + b, 0, 8).rotation.z = Math.PI / 2;
-    aabb(x, z, 2, 3, { sight: true });
-  });
+  ].forEach(([x, z, c]) => car(x, z, c));
   [
     [-17, -16],
     [-18, 2],
@@ -418,9 +409,5 @@ function build() {
     [2, -7],
     [-5, 0],
     [17, 8],
-  ].forEach(([x, z]) => {
-    cyl(0.18, 0.25, 1.4, 0x4f3a28, x, 0.7, z);
-    cyl(0, 1.1, 2.6, 0x27382a, x, 2.6, z);
-    aabb(x, z, 0.6, 0.6, { sight: true });
-  });
+  ].forEach(([x, z]) => tree(x, z));
 }

@@ -8,7 +8,7 @@ document.body.prepend(R.domElement);
 const S = new THREE.Scene(),
   C = new THREE.PerspectiveCamera(55, 1, 0.1, 90);
 S.background = new THREE.Color(0x5a626a);
-S.fog = new THREE.Fog(0x5a626a, 12, 34);
+S.fog = new THREE.Fog(0x5a626a, 14, 42);
 const hemi = new THREE.HemisphereLight(0xcfd8e0, 0x3a3f2e, 0.6);
 S.add(hemi);
 const sun = new THREE.DirectionalLight(0xffd2a0, 0.8);

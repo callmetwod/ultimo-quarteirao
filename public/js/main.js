@@ -18,6 +18,7 @@ addEventListener('resize', () => {
 });
 const camPos = new THREE.Vector3(),
   camAt = new THREE.Vector3();
+const warm = new THREE.Color(0x8a6a52);
 function update(dt) {
   time += dt / 420;
   if (time >= 1) {
@@ -30,7 +31,11 @@ function update(dt) {
   const light = clamp(Math.sin(((time - 0.2) * Math.PI) / 0.62) * 1.6, 0, 1);
   hemi.intensity = 0.3 + 0.35 * light;
   sun.intensity = 0.12 + 0.7 * light;
-  S.background.setHSL(0.58, 0.09, 0.08 + 0.33 * light);
+  S.background.setHSL(0.56, 0.11, 0.07 + 0.38 * light);
+  // amanhecer e entardecer puxam pro laranja
+  const dusk = light > 0 && light < 1 ? Math.sin(light * Math.PI) : 0;
+  sun.color.setHSL(0.09, 0.55 + dusk * 0.4, 0.78 - dusk * 0.18);
+  if (dusk) S.background.lerp(warm, dusk * 0.35);
   S.fog.color.copy(S.background);
   if (raining) sun.intensity *= 0.5;
   if (gen.on) lamp.intensity = 1.1 - light * 0.75; // de dia a lâmpada quase some
@@ -235,6 +240,8 @@ function draw(dt) {
     C.rotation.x += rnd(-1, 1) * shakeAmount * 0.05;
   }
   fxTick(paused ? 0 : dt);
+  sceneryTick(dt);
+  hudTick();
   reticle();
   // encostado na parede a câmera chega perto demais: esconde o personagem
   pm.g.visible = !openCont && Math.hypot(C.position.x - P.x, C.position.z - P.z) > 0.55;
@@ -393,8 +400,8 @@ function reset() {
   sleepWarn = 0;
   reloading = null;
   raining = false;
-  S.fog.near = 12;
-  S.fog.far = 34;
+  S.fog.near = 14;
+  S.fog.far = 42;
   weatherT = rnd(120, 300);
   resume();
   dinTotal = 0;
@@ -409,6 +416,7 @@ function reset() {
   spawnT = 30;
   camYaw = Math.PI;
   build();
+  buildScenery();
   buildFx();
   pm = person(0xb08468, 0x6d7269, 0x303b52, false);
   makeGrid();

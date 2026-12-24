@@ -77,8 +77,8 @@ function gunshot(volume, pitch = 1) {
 function setRain(on) {
   raining = on;
   rain.visible = on;
-  S.fog.near = on ? 8 : 12;
-  S.fog.far = on ? 25 : 34;
+  S.fog.near = on ? 9 : 14;
+  S.fog.far = on ? 30 : 42;
 }
 function weatherTick(dt) {
   if ((weatherT -= dt) > 0) return;
