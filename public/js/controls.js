@@ -63,6 +63,7 @@ cv.onpointerup = (e) => {
       if (it && take(it)) {
         openCont.items.splice(m.userData.i, 1);
         say('Pegou: ' + D[it.id].n);
+        snd('pick', 0.6);
         restock(openCont);
         refreshLook();
         show();
@@ -90,6 +91,7 @@ press('bBag', () => {
     bagOpen = true;
     openedAt = performance.now();
     show();
+    snd('bag', 0.5);
   }
 });
 press('bRun', () => {

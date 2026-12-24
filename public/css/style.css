@@ -137,12 +137,12 @@ button:active {
   background: #5a2a24cc;
 }
 #bPush {
-  right: 14px;
-  bottom: calc(126px + env(safe-area-inset-bottom));
-}
-#bUse {
   right: 106px;
   bottom: calc(22px + env(safe-area-inset-bottom));
+}
+#bUse {
+  right: 14px;
+  bottom: calc(126px + env(safe-area-inset-bottom));
 }
 #bSneak {
   right: 96px;
@@ -294,6 +294,9 @@ button:active {
 }
 #screen ul {
   padding-left: 18px;
+}
+#screen #new {
+  background: #23272b;
 }
 #screen button {
   margin-top: 14px;

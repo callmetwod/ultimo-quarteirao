@@ -16,6 +16,15 @@ const SOUNDS = {
   hit: ['chop'],
   cloth: ['cloth'],
   knife: ['knife'],
+  wear: ['wear1', 'wear2'],
+  pick: ['pick'],
+  drop: ['drop'],
+  bag: ['bag'],
+  equip: ['equip'],
+  fridgeOpen: ['fridge-open'],
+  fridgeClose: ['fridge-close'],
+  cabOpen: ['cabinet-open'],
+  cabClose: ['cabinet-close'],
 };
 let AC;
 const buffers = {};

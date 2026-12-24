@@ -19,7 +19,7 @@ S.add(sun, sun.target);
 function resize() {
   R.setSize(innerWidth, innerHeight);
   C.aspect = innerWidth / innerHeight;
-  C.fov = C.aspect < 1 ? 64 : 52;
+  C.fov = C.aspect < 1 ? 64 : 46;
   C.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
