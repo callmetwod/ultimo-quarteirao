@@ -4,7 +4,7 @@ Cada fase só começa depois que a anterior for testada no celular.
 
 ## 0.2 · Base sólida
 - [x] Salvar e continuar a partida
-- [ ] Pausa e menu (som, sensibilidade da câmera)
+- [x] Pausa e menu (som, sensibilidade da câmera)
 - [x] Sons de passos e zumbis
 - [ ] Som ambiente
 

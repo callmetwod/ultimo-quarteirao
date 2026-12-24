@@ -46,7 +46,7 @@ function snd(kind, volume = 0.6, rate = 1) {
     gain = AC.createGain();
   source.buffer = buffer;
   source.playbackRate.value = rate * rnd(0.92, 1.08);
-  gain.gain.value = volume;
+  gain.gain.value = volume * opts.volume;
   source.connect(gain);
   gain.connect(AC.destination);
   source.start();
