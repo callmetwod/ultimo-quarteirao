@@ -59,14 +59,17 @@ function addSurvivor(data) {
   );
   s.home = s.home || { x: s.x, z: s.z };
   Object.assign(s, { path: [], think: 0, cd: 0, stun: 0, wind: 0, seen: 0, ph: 0, met: false });
-  s.m = person(0xa9775c, s.shirt, 0x2c2f36, false);
+  s.m = person(
+    s.name == 'Dona Marta'
+      ? 'Woman'
+      : s.name == 'Zeca'
+        ? 'Farmer'
+        : s.mood == 'hostile'
+          ? 'Punk'
+          : pick(['Casual', 'Worker']),
+  );
   if (s.mood == 'hostile') markHostile(s);
-  if (s.weapon) {
-    const w = itemMesh(s.weapon);
-    w.position.set(0, -0.62, 0.1);
-    w.rotation.y = -Math.PI / 2;
-    s.m.arms[0].p.add(w);
-  }
+  if (s.weapon) holdItem(s.m, s.weapon, 'HandR');
   s.m.g.position.set(s.x, 0, s.z);
   survivors.push(s);
   return s;
@@ -75,7 +78,13 @@ function addSurvivor(data) {
 function markHostile(s) {
   if (s.masked) return;
   s.masked = true;
-  box(0.34, 0.13, 0.33, 0xb3261e, 0, 1.52, 0, s.m.body);
+  // presa no osso da cabeça pra acompanhar a animação
+  s.m.g.updateMatrixWorld(true);
+  const head = s.m.model.getObjectByName('Head');
+  head.getWorldPosition(tmpV);
+  s.m.body.worldToLocal(tmpV);
+  const cloth = box(0.27, 0.11, 0.27, 0xb3261e, tmpV.x, tmpV.y + 0.07, tmpV.z + 0.02, s.m.body);
+  head.attach(cloth);
 }
 function turnHostile(s) {
   if (s.mood == 'hostile') return;
@@ -281,11 +290,10 @@ function survivorTick(s, dt) {
 function survivorsTick(dt) {
   for (let i = survivors.length - 1; i >= 0; i--) {
     const s = survivors[i],
-      { body, legs, arms, g } = s.m;
+      { g } = s.m;
     if (s.dead) {
       s.dead += dt;
-      body.rotation.x = -Math.min(1.55, s.dead * 5);
-      body.position.y = 0.12;
+      if (s.dead < 1.5) pose(s.m, 'die', s.dead * 1.4, 0.5, null, true);
       // quem morre pros zumbis levanta como um deles
       if (s.turns && s.dead > 12) {
         spawnZ(false);
@@ -298,10 +306,17 @@ function survivorsTick(dt) {
       }
       continue;
     }
-    const arm = survivorTick(s, dt);
-    legs[0].p.rotation.x = Math.sin(s.ph) * 0.45;
-    legs[1].p.rotation.x = -Math.sin(s.ph) * 0.45;
-    arms[0].p.rotation.x = arm;
+    const px = s.x,
+      pz = s.z,
+      arm = survivorTick(s, dt),
+      moving = Math.hypot(s.x - px, s.z - pz) > dt * 0.2,
+      k = Math.min(1, dt * 10);
+    pose(s.m, moving ? 'walk' : 'idle', moving ? s.ph / 7 : clock + s.ph, k);
+    // o número diz o que os braços estão fazendo: mirando, batendo ou em guarda
+    if (arm == -1.55) pose(s.m, 'aim', clock, 1, 'arms');
+    else if (arm < -2) pose(s.m, 'punch', 0.25, 0.8, 'arms', true);
+    else if (arm) reach(s.m, -0.6);
+    carryHeld(s.m);
     g.position.set(s.x, 0, s.z);
   }
   if (trading && (trading.dead || Math.hypot(trading.x - P.x, trading.z - P.z) > 2.6)) closePanel();

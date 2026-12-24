@@ -517,3 +517,6 @@ button.act,
     top: calc(80px + env(safe-area-inset-top));
   }
 }
+#screen button:disabled {
+  opacity: 0.6;
+}
