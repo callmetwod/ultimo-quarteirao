@@ -1,0 +1,320 @@
+'use strict';
+// Loop principal, câmera e ciclo de jogo
+
+let running = false,
+  time = 0.3,
+  day = 1,
+  spawnT = 30,
+  last = 0,
+  stepT = 0,
+  walk = 0;
+const camPos = new THREE.Vector3(),
+  camAt = new THREE.Vector3();
+function update(dt) {
+  time += dt / 420;
+  if (time >= 1) {
+    time -= 1;
+    day++;
+    say('Dia ' + day + '. Você sobreviveu à noite.');
+  }
+  const night = time > 0.78 || time < 0.22;
+  const light = clamp(Math.sin(((time - 0.2) * Math.PI) / 0.62) * 1.6, 0, 1);
+  hemi.intensity = 0.3 + 0.35 * light;
+  sun.intensity = 0.12 + 0.7 * light;
+  S.background.setHSL(0.58, 0.09, 0.08 + 0.33 * light);
+  S.fog.color.copy(S.background);
+  spawnT -= dt;
+  if (spawnT <= 0) {
+    spawnT = night ? 9 : 28;
+    const alive = zombies.filter((q) => !q.dead).length;
+    if (alive < Math.min(34, 10 + day * 4 + (night ? 6 : 0))) spawnZ(night && Math.random() < 0.6);
+  }
+  P.food = Math.max(0, P.food - dt * 0.13);
+  P.water = Math.max(0, P.water - dt * 0.19);
+  if (P.food <= 0 || P.water <= 0) P.hp -= dt * 0.8;
+  else if (P.food > 50 && P.water > 50) P.hp = Math.min(100, P.hp + dt * 0.25);
+  P.cd -= dt;
+  P.swing -= dt;
+  P.grace -= dt;
+  P.shove -= dt;
+  if (P.bleed) P.hp -= dt * 0.6;
+  if (P.inf) {
+    const before = P.inf;
+    P.inf -= dt;
+    if (before > 45 && P.inf <= 45) say('Febre. As mãos estão tremendo');
+    if (before > 20 && P.inf <= 20) say('Está difícil enxergar...');
+    if (P.inf <= 0) {
+      die(true);
+      return;
+    }
+    const k = 1 - P.inf / 75;
+    R.domElement.style.filter = `sepia(${k * 0.7}) hue-rotate(${k * 55}deg) blur(${P.inf < 20 ? (20 - P.inf) * 0.12 : 0}px)`;
+  }
+  if (grab) {
+    grab.t -= dt;
+    grab.p = Math.max(0, grab.p - dt * 10);
+    $('gt').style.width = clamp((grab.t / grab.max) * 100, 0, 100) + '%';
+    $('gp').style.width = clamp((grab.p / grab.need) * 100, 0, 100) + '%';
+    if (grab.t <= 0) bite();
+  }
+  /* movimento */
+  let ix = joy.x + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0),
+    iy = joy.y + (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
+  if (keys.ArrowLeft) camYaw += dt * 2;
+  if (keys.ArrowRight) camYaw -= dt * 2;
+  const mag = Math.min(1, Math.hypot(ix, iy));
+  if (mag > 0.12 && !openCont && !grab) {
+    const w = load(),
+      running_ =
+        P.run &&
+        iy < -0.3 &&
+        P.st > 5 &&
+        !(P.inf && P.inf < 30) &&
+        w < 18 &&
+        !P.drag &&
+        !(P.hands[0] && P.hands[0].id == 'tabua');
+    let sp = running_ ? 4.2 : P.sneak ? 1.4 : 2.5;
+    sp *= clamp(1 - (w - 8) * 0.025, 0.45, 1);
+    if (P.drag) sp = 1.1;
+    if (iy > 0.3) sp *= 0.65;
+    if (running_) P.st = Math.max(0, P.st - dt * 14);
+    const a = camYaw + Math.atan2(-ix, -iy);
+    collide(P, 0.28, Math.sin(a) * sp * mag * dt, Math.cos(a) * sp * mag * dt);
+    walk += dt * sp * 3.4;
+    stepT -= dt;
+    if (stepT <= 0) {
+      stepT = running_ ? 0.3 : 0.55;
+      noise(running_ ? 9 : P.sneak ? 1 : P.drag ? 7 : 3.5);
+      if (!P.sneak) snd(60, 0.05, 'triangle', running_ ? 0.05 : 0.025);
+    }
+  } else walk = 0;
+  P.st = Math.min(100, P.st + dt * (mag > 0.12 ? 6 : 13) * (P.water > 25 && P.food > 25 ? 1 : 0.4));
+  if (!openCont && !grab) P.yaw = camYaw;
+  if (P.drag) {
+    const o = P.drag;
+    o.x = P.x + Math.sin(P.yaw) * 0.85;
+    o.z = P.z + Math.cos(P.yaw) * 0.85;
+    o.g.position.set(o.x, 0, o.z);
+  }
+  updateZ(dt, night);
+  for (const o of conts)
+    if (o.door)
+      o.door.rotation.y += ((o.open ? -1.9 : 0) - o.door.rotation.y) * Math.min(1, dt * 9);
+  if (P.hp <= 0) die();
+}
+const blocked = (x, z) =>
+  solids.some(
+    (o) =>
+      (o.wall || (o.type && !passable(o))) &&
+      Math.abs(x - o.x) < o.hw + 0.12 &&
+      Math.abs(z - o.z) < o.hd + 0.12,
+  );
+function shoulder() {
+  if (grab) {
+    const mx = P.x + Math.sin(camYaw) * 0.4,
+      mz = P.z + Math.cos(camYaw) * 0.4,
+      y = camYaw + Math.PI + 1.1;
+    let d = 0;
+    while (d < 2.5 && !blocked(mx + Math.sin(y) * (d + 0.1), mz + Math.cos(y) * (d + 0.1)))
+      d += 0.1;
+    camPos.set(mx + Math.sin(y) * d, 2.3 + (2.5 - d) * 0.5, mz + Math.cos(y) * d);
+    camAt.set(mx, 1.05, mz);
+    return;
+  }
+  const fx = Math.sin(camYaw),
+    fz = Math.cos(camYaw);
+  let side = 0.6;
+  while (side > 0 && blocked(P.x - fz * side, P.z + fx * side)) side -= 0.1;
+  const px = P.x - fz * side,
+    pz = P.z + fx * side,
+    py = P.sneak ? 1.65 : 1.95,
+    len = 3.3,
+    full = len * Math.cos(camPitch);
+  let d = 0;
+  while (d < full && !blocked(px - fx * (d + 0.1), pz - fz * (d + 0.1))) d += 0.1;
+  camPos.set(px - fx * d, py + len * Math.sin(camPitch) + (full - d) * 0.35, pz - fz * d);
+  camAt.set(px + fx * 3, py - Math.tan(camPitch) * 3, pz + fz * 3);
+}
+function draw(dt) {
+  const g = pm.g;
+  g.position.set(P.x, 0, P.z);
+  g.rotation.y = P.yaw;
+  const s = Math.sin(walk) * 0.6;
+  if (P.shove > 0) {
+  }
+  pm.legs[0].p.rotation.x = s;
+  pm.legs[1].p.rotation.x = -s;
+  const carry = (P.hands[0] && P.hands[0].id == 'tabua') || P.drag;
+  pm.arms.forEach(
+    (a, i) =>
+      (a.p.rotation.x =
+        carry || P.shove > 0 || grab
+          ? -1.45
+          : P.swing > 0 && (i == 0 || (P.hands[0] && D[P.hands[0].id].h == 2))
+            ? -2.2 * (P.swing / 0.3)
+            : (i ? s : -s) * 0.5 - (P.hands[i] ? 0.35 : 0)),
+  );
+  pm.body.position.y = P.sneak ? -0.22 : 0;
+  pm.body.rotation.x = P.sneak ? 0.18 : 0;
+  /* câmera */
+  if (openCont) {
+    const o = openCont,
+      f = o.g.rotation.y;
+    camPos.set(o.x + Math.sin(f) * 3.1, 2.7, o.z + Math.cos(f) * 3.1);
+    camAt.set(o.x, 0.95, o.z);
+    offsetView();
+  } else {
+    shoulder();
+    if (bagOpen) offsetView();
+  }
+  C.position.lerp(camPos, Math.min(1, dt * 14));
+  C.lookAt(camAt);
+  pm.g.visible = !openCont;
+  sun.position.set(P.x + 8, 9, P.z + 5);
+  sun.target.position.set(P.x, 0, P.z);
+  $('hp').style.width = clamp(P.hp, 0, 100) + '%';
+  $('en').style.width = P.st + '%';
+  $('fo').style.width = P.food + '%';
+  $('wa').style.width = P.water + '%';
+  const h = (time * 24) | 0,
+    m = ((((time * 24) % 1) * 6) | 0) * 10;
+  $('info').textContent =
+    'Dia ' +
+    day +
+    ' · ' +
+    String(h).padStart(2, '0') +
+    ':' +
+    String(m).padStart(2, '0') +
+    ' · ' +
+    P.kills +
+    ' mortos';
+  const t = target();
+  $('uTxt').textContent = label(t);
+  $('bUse').classList.toggle('off', !t);
+  const held = P.hands[0] || P.hands[1];
+  $('bDrop').style.display = held ? '' : 'none';
+  if (held) $('dTxt').textContent = held.id == 'tabua' ? 'Largar tábua' : 'Largar';
+  const wp = P.hands.find((i) => i && D[i.id].dmg);
+  $('aTxt').textContent = wp ? D[wp.id].n.split(' ')[0] : 'Socar';
+  $('bDrag').style.display =
+    P.drag ||
+    (!held &&
+      nearest(
+        conts.filter((o) => o.k.move),
+        1.7,
+      ))
+      ? ''
+      : 'none';
+  $('state').textContent = [
+    P.inf ? 'INFECTADO ' + Math.ceil(P.inf) + 's' : '',
+    P.bleed ? 'Sangrando' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  $('gTxt').textContent = P.drag ? 'Soltar móvel' : 'Arrastar';
+  R.render(S, C);
+}
+function die(turned) {
+  running = false;
+  endGrab();
+  closePanel();
+  let b = 0;
+  try {
+    b = +localStorage.getItem('uq_best') || 0;
+    localStorage.setItem('uq_best', Math.max(b, day));
+  } catch (e) {}
+  const sc = $('screen');
+  sc.style.display = 'flex';
+  sc.querySelector('h1').textContent = turned ? 'Você virou um deles' : 'Você morreu';
+  sc.querySelector('p').textContent =
+    'Sobreviveu até o dia ' + day + ' e derrubou ' + P.kills + ' zumbis.';
+  sc.querySelector('ul').style.display = 'none';
+  $('best').textContent = 'Recorde anterior: ' + (b ? 'dia ' + b : 'nenhum');
+  $('go').textContent = 'Jogar de novo';
+  $('go').onclick = restart;
+}
+function loop(t) {
+  const dt = Math.min(0.05, (t - last) / 1000 || 0);
+  last = t;
+  if (running) {
+    update(dt);
+    if (msgT > 0 && (msgT -= dt) <= 0) $('msg').textContent = '';
+  }
+  draw(dt);
+  requestAnimationFrame(loop);
+}
+function reset() {
+  while (S.children.length) S.remove(S.children[0]);
+  S.add(hemi, sun, sun.target);
+  solids = [];
+  conts = [];
+  doors = [];
+  drops = [];
+  zombies = [];
+  held = [];
+  packMesh = null;
+  closePanel();
+  Object.assign(P, {
+    x: -8,
+    z: -2,
+    yaw: Math.PI,
+    hp: 100,
+    food: 80,
+    water: 80,
+    hands: [null, null],
+    wear: { legs: mk('jeans'), torso: null, hands: null, back: null, sling: null },
+    cd: 0,
+    swing: 0,
+    run: false,
+    sneak: false,
+    drag: null,
+    kills: 0,
+    st: 100,
+    inf: 0,
+    bleed: false,
+    grace: 0,
+  });
+  grab = null;
+  $('grab').style.display = 'none';
+  camPitch = 0.36;
+  R.domElement.style.filter = '';
+  $('bRun').classList.remove('on');
+  $('bSneak').classList.remove('on');
+  time = 0.3;
+  day = 1;
+  spawnT = 30;
+  camYaw = Math.PI;
+  build();
+  pm = person(0xb08468, 0x6d7269, 0x303b52, false);
+  makeGrid();
+  refreshLook();
+  for (let i = 0; i < 14; i++) spawnZ(false);
+  pm.g.position.set(P.x, 0, P.z);
+  C.position.set(P.x, 4.6, P.z + 4.4);
+}
+function restart() {
+  reset();
+  start();
+}
+const installable = /\.(workers|pages)\.dev$/.test(location.hostname);
+function start() {
+  if (installable && matchMedia('(pointer:coarse)').matches)
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    AC.resume();
+  } catch (e) {}
+  $('screen').style.display = 'none';
+  running = true;
+  say('Ache o galpão: lá tem martelo e pregos.');
+}
+try {
+  const b = +localStorage.getItem('uq_best');
+  if (b) $('best').textContent = 'Seu recorde: dia ' + b;
+} catch (e) {}
+$('go').onclick = start;
+reset();
+requestAnimationFrame(loop);
+
+if (installable && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('sw.js').catch(() => {});

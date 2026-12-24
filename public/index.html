@@ -1,87 +1,117 @@
-<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Último Quarteirão</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#14171a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="claude:search" content="Jogo de sobrevivência zumbi 3D em terceira pessoa para celular. Explore casas, abra geladeiras e armários, administre mãos, bolsos e mochila, e fortifique um abrigo. Visual low poly sombrio.">
-<style>
-:root{color-scheme:dark}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{height:100%;overflow:hidden;background:#14171a;color:#e8e4da;font:14px system-ui,sans-serif;touch-action:none}
-canvas{position:fixed;inset:0;display:block}
-button{font:inherit;color:#e8e4da;background:#23272bdd;border:1px solid #ffffff33;border-radius:10px;padding:8px 12px}
-button:active{background:#4a5058}
-#hud{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top));pointer-events:none;width:150px}
-.bar{height:6px;background:#0008;margin:3px 0 6px;border-radius:3px}.bar i{display:block;height:100%;border-radius:3px}
-#info{position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top));text-align:right;text-shadow:0 1px 3px #000}
-#msg{position:fixed;left:10%;right:10%;top:calc(92px + env(safe-area-inset-top));text-align:center;text-shadow:0 1px 4px #000;pointer-events:none}
-#stick{position:fixed;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff33}
-#knob{position:absolute;left:37px;top:37px;width:48px;height:48px;border-radius:50%;background:#ffffff55}
-.act{position:fixed;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.05;background:#15181bb0;border:1.5px solid #ffffff55;touch-action:none}
-.act svg{width:38%;height:38%;fill:none;stroke:#e8e4da;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.act.on{background:#8a7335dd;border-color:#f0d98a}.act.off{opacity:.45}
-.big{width:86px;height:86px}.mid{width:70px;height:70px}.sm{width:58px;height:58px}
-#bHit{right:12px;bottom:calc(30px + env(safe-area-inset-bottom));background:#5a2a24cc}
-#bPush{right:106px;bottom:calc(22px + env(safe-area-inset-bottom))}
-#bUse{right:14px;bottom:calc(126px + env(safe-area-inset-bottom))}
-#bSneak{right:96px;bottom:calc(104px + env(safe-area-inset-bottom))}
-#bRun{right:182px;bottom:calc(30px + env(safe-area-inset-bottom))}
-#bDrop{right:20px;bottom:calc(208px + env(safe-area-inset-bottom))}
-#bDrag{right:92px;bottom:calc(174px + env(safe-area-inset-bottom))}
-#bBag{right:8px;top:calc(30px + env(safe-area-inset-top))}
-#state{z-index:3;position:fixed;left:0;right:0;top:calc(128px + env(safe-area-inset-top));text-align:center;color:#ff7a66;font-weight:700;text-shadow:0 1px 4px #000;pointer-events:none}
-#grab{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:calc(40px + env(safe-area-inset-bottom));background:#50000055;z-index:2;text-shadow:0 1px 4px #000}
-.gbar{width:240px;height:10px;background:#000a;margin-top:8px}.gbar i{display:block;height:100%}
-#gbtn{width:170px;height:170px;border-radius:50%;margin-top:18px;font-size:20px;font-weight:700;background:#8c2f25;touch-action:none}
-#panel{z-index:3;position:fixed;left:0;right:0;bottom:0;max-height:58%;overflow-y:auto;background:#181b1ef5;border-top:1px solid #ffffff33;padding:10px 12px calc(14px + env(safe-area-inset-bottom));display:none;touch-action:pan-y}
-#panel h2{font-size:15px;margin:2px 0 4px;display:flex;justify-content:space-between;align-items:center}
-#panel h3{font-size:12px;color:#b8b2a4;margin:10px 0 2px;font-weight:600}
-.it{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #ffffff14}
-.it span{flex:1}.it small{display:block;color:#9a958a}
-.it button{padding:6px 9px;font-size:12px}
-.slots{display:flex;gap:2px;flex-wrap:wrap}.slots b{width:11px;height:11px;border:1px solid #ffffff44;border-radius:2px}.slots b.f{background:#c9a45c}
-#screen{z-index:4;position:fixed;inset:0;background:#0d0f11ee;display:flex;align-items:center;justify-content:center;padding:22px;touch-action:pan-y;overflow:auto}
-#screen div{max-width:420px}#screen h1{font-size:26px;margin-bottom:10px}#screen p,#screen li{margin:6px 0;line-height:1.45;color:#cfc9bb}#screen ul{padding-left:18px}
-#screen button{margin-top:14px;width:100%;padding:14px;background:#6b3b32}
-@media (orientation:landscape){#panel{left:auto;top:0;width:52%;max-height:100%;border-left:1px solid #ffffff33}
-#msg{top:12px;left:26%;right:26%}#state{top:52px}#bBag{right:calc(96px + env(safe-area-inset-right));top:40px}
-#gbtn{width:130px;height:130px}#grab{padding-bottom:16px}#screen div{max-width:560px}#screen{align-items:flex-start}}
-</style></head><body>
-<div id="hud">Vida<div class="bar"><i id="hp" style="background:#b4483c"></i></div>Fôlego<div class="bar"><i id="en" style="background:#b9c2b0"></i></div>Fome<div class="bar"><i id="fo" style="background:#c08a3e"></i></div>Sede<div class="bar"><i id="wa" style="background:#4a86b4"></i></div></div>
-<div id="info"></div><div id="msg" aria-live="polite"></div>
-<div id="stick" aria-label="Joystick"><div id="knob"></div></div>
-<div id="acts">
-<button id="bHit" class="act big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l6-1-1 6-9 9-5-5zM4 20l4-4"/></svg><span id="aTxt">Atacar</span></button>
-<button id="bPush" class="act mid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M11 6l6 6-6 6M20 5v14"/></svg><span>Empurrar</span></button>
-<button id="bUse" class="act mid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5a1.5 1.5 0 013 0v5V4a1.5 1.5 0 013 0v6V6a1.5 1.5 0 013 0v9c0 4-3 6-6 6s-4-2-7-7c1-2 3-1 4 1"/></svg><span id=uTxt>Usar</span></button>
-<button id="bSneak" class="act sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6a2 2 0 100-.1M13 9l-5 4 5 2-2 6M13 9l3 5h4"/></svg><span>Agachar</span></button>
-<button id="bRun" class="act sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5a2 2 0 100-.1M8 11l5-3 2 5 4 1M13 12l-3 4-5 0M13 14l3 3-1 5"/></svg><span>Correr</span></button>
-<button id="bDrop" class="act sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg><span id=dTxt>Largar</span></button>
-<button id="bDrag" class="act sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11v9H3zM16 12h6M19 9l3 3-3 3"/></svg><span id=gTxt>Arrastar</span></button>
-<button id="bBag" class="act sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0112 0v11H6zM9 4h6M9 14h6"/></svg><span>Mochila</span></button>
-</div>
-<div id="state" aria-live="polite"></div>
-<div id="grab"><p id="gtxt"></p><div class="gbar"><i id="gt" style="background:#c0392b"></i></div><div class="gbar"><i id="gp" style="background:#d9c36a"></i></div><button id="gbtn">SE SOLTE!</button></div>
-<div id="panel"></div>
-<div id="screen"><div>
-<h1>Último Quarteirão</h1>
-<p>Sobreviva o máximo de dias num bairro cercado.</p>
-<ul>
-<li>Joystick anda. Arraste o resto da tela pra girar a câmera.</li>
-<li><b>Usar</b> abre portas, geladeira e armários, pega itens e prega tábuas.</li>
-<li>Sem mochila, você só tem as mãos e os bolsos.</li>
-<li>Pra pregar: tábua nas mãos, martelo e pregos com você, perto de porta ou janela.</li>
-<li><b>Mordida não tem cura.</b> Se agarrarem você, toque rápido pra se soltar.</li>
-<li><b>Empurrar</b> derruba. Zumbi no chão apanha muito mais.</li>
-<li>Correr e martelar fazem barulho. Agachar é silencioso.</li>
-</ul>
-<p id="best"></p>
-<button id="go">Começar</button>
-</div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/game.js"></script>
-</body></html>
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>Último Quarteirão</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#14171a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <meta
+      name="claude:search"
+      content="Jogo de sobrevivência zumbi 3D em terceira pessoa para celular. Explore casas, abra geladeiras e armários, administre mãos, bolsos e mochila, e fortifique um abrigo. Visual low poly sombrio."
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div id="hud">
+      Vida
+      <div class="bar"><i id="hp" style="background: #b4483c"></i></div>
+      Fôlego
+      <div class="bar"><i id="en" style="background: #b9c2b0"></i></div>
+      Fome
+      <div class="bar"><i id="fo" style="background: #c08a3e"></i></div>
+      Sede
+      <div class="bar"><i id="wa" style="background: #4a86b4"></i></div>
+    </div>
+    <div id="info"></div>
+    <div id="msg" aria-live="polite"></div>
+    <div id="stick" aria-label="Joystick"><div id="knob"></div></div>
+    <div id="acts">
+      <button id="bHit" class="act big">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 4l6-1-1 6-9 9-5-5zM4 20l4-4" /></svg
+        ><span id="aTxt">Atacar</span>
+      </button>
+      <button id="bPush" class="act mid">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M11 6l6 6-6 6M20 5v14" /></svg
+        ><span>Empurrar</span>
+      </button>
+      <button id="bUse" class="act mid">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M8 12V5a1.5 1.5 0 013 0v5V4a1.5 1.5 0 013 0v6V6a1.5 1.5 0 013 0v9c0 4-3 6-6 6s-4-2-7-7c1-2 3-1 4 1"
+          /></svg
+        ><span id="uTxt">Usar</span>
+      </button>
+      <button id="bSneak" class="act sm">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M13 6a2 2 0 100-.1M13 9l-5 4 5 2-2 6M13 9l3 5h4" /></svg
+        ><span>Agachar</span>
+      </button>
+      <button id="bRun" class="act sm">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 5a2 2 0 100-.1M8 11l5-3 2 5 4 1M13 12l-3 4-5 0M13 14l3 3-1 5" /></svg
+        ><span>Correr</span>
+      </button>
+      <button id="bDrop" class="act sm">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M6 11l6 6 6-6M4 21h16" /></svg
+        ><span id="dTxt">Largar</span>
+      </button>
+      <button id="bDrag" class="act sm">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 8h11v9H3zM16 12h6M19 9l3 3-3 3" /></svg
+        ><span id="gTxt">Arrastar</span>
+      </button>
+      <button id="bBag" class="act sm">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9a6 6 0 0112 0v11H6zM9 4h6M9 14h6" /></svg
+        ><span>Mochila</span>
+      </button>
+    </div>
+    <div id="state" aria-live="polite"></div>
+    <div id="grab">
+      <p id="gtxt"></p>
+      <div class="gbar"><i id="gt" style="background: #c0392b"></i></div>
+      <div class="gbar"><i id="gp" style="background: #d9c36a"></i></div>
+      <button id="gbtn">SE SOLTE!</button>
+    </div>
+    <div id="panel"></div>
+    <div id="screen">
+      <div>
+        <h1>Último Quarteirão</h1>
+        <p>Sobreviva o máximo de dias num bairro cercado.</p>
+        <ul>
+          <li>Joystick anda. Arraste o resto da tela pra girar a câmera.</li>
+          <li><b>Usar</b> abre portas, geladeira e armários, pega itens e prega tábuas.</li>
+          <li>Sem mochila, você só tem as mãos e os bolsos.</li>
+          <li>Pra pregar: tábua nas mãos, martelo e pregos com você, perto de porta ou janela.</li>
+          <li><b>Mordida não tem cura.</b> Se agarrarem você, toque rápido pra se soltar.</li>
+          <li><b>Empurrar</b> derruba. Zumbi no chão apanha muito mais.</li>
+          <li>Correr e martelar fazem barulho. Agachar é silencioso.</li>
+        </ul>
+        <p id="best"></p>
+        <button id="go">Começar</button>
+      </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/items.js"></script>
+    <script src="js/scene.js"></script>
+    <script src="js/world.js"></script>
+    <script src="js/characters.js"></script>
+    <script src="js/inventory.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/pathfinding.js"></script>
+    <script src="js/zombies.js"></script>
+    <script src="js/actions.js"></script>
+    <script src="js/panel.js"></script>
+    <script src="js/controls.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>
