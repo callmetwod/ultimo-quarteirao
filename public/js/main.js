@@ -8,6 +8,14 @@ let running = false,
   last = 0,
   stepT = 0,
   walk = 0;
+const isWide = () => innerWidth > innerHeight;
+const defaultPitch = () => (isWide() ? 0.2 : 0.36);
+let wasWide = isWide();
+addEventListener('resize', () => {
+  if (wasWide == isWide()) return;
+  wasWide = isWide();
+  camPitch = defaultPitch();
+});
 const camPos = new THREE.Vector3(),
   camAt = new THREE.Vector3();
 function update(dt) {
@@ -83,9 +91,11 @@ function update(dt) {
     walk += dt * sp * 3.4;
     stepT -= dt;
     if (stepT <= 0) {
-      stepT = running_ ? 0.3 : 0.55;
-      noise(running_ ? 9 : P.sneak ? 1 : P.drag ? 7 : 3.5);
-      if (!P.sneak) snd(60, 0.05, 'triangle', running_ ? 0.05 : 0.025);
+      stepT = running_ ? 0.3 : P.sneak ? 0.7 : 0.55;
+      if (P.drag) din(0.5);
+      noise(running_ ? 9 : P.sneak ? 1 : P.drag ? 10 : 3.5);
+      snd('step', running_ ? 0.5 : P.sneak ? 0.08 : 0.28);
+      if (P.drag) snd('drag', 0.5, 0.7);
     }
   } else walk = 0;
   P.st = Math.min(100, P.st + dt * (mag > 0.12 ? 6 : 13) * (P.water > 25 && P.food > 25 ? 1 : 0.4));
@@ -96,6 +106,7 @@ function update(dt) {
     o.z = P.z + Math.cos(P.yaw) * 0.85;
     o.g.position.set(o.x, 0, o.z);
   }
+  clock += dt;
   updateZ(dt, night);
   for (const o of conts)
     if (o.door)
@@ -123,12 +134,14 @@ function shoulder() {
   }
   const fx = Math.sin(camYaw),
     fz = Math.cos(camYaw);
-  let side = 0.6;
+  // deitado: enquadramento "por cima do ombro", personagem à esquerda e olhar quase reto
+  const wide = isWide();
+  let side = wide ? 0.8 : 0.6;
   while (side > 0 && blocked(P.x - fz * side, P.z + fx * side)) side -= 0.1;
   const px = P.x - fz * side,
     pz = P.z + fx * side,
-    py = P.sneak ? 1.65 : 1.95,
-    len = 3.3,
+    py = (wide ? 1.65 : 1.95) - (P.sneak ? 0.3 : 0),
+    len = wide ? 2.8 : 3.3,
     full = len * Math.cos(camPitch);
   let d = 0;
   while (d < full && !blocked(px - fx * (d + 0.1), pz - fz * (d + 0.1))) d += 0.1;
@@ -169,7 +182,8 @@ function draw(dt) {
   }
   C.position.lerp(camPos, Math.min(1, dt * 14));
   C.lookAt(camAt);
-  pm.g.visible = !openCont;
+  // encostado na parede a câmera chega perto demais: esconde o personagem
+  pm.g.visible = !openCont && Math.hypot(C.position.x - P.x, C.position.z - P.z) > 0.55;
   sun.position.set(P.x + 8, 9, P.z + 5);
   sun.target.position.set(P.x, 0, P.z);
   $('hp').style.width = clamp(P.hp, 0, 100) + '%';
@@ -216,6 +230,8 @@ function draw(dt) {
 }
 function die(turned) {
   running = false;
+  clearSave();
+  $('new').hidden = true;
   endGrab();
   closePanel();
   let b = 0;
@@ -233,11 +249,16 @@ function die(turned) {
   $('go').textContent = 'Jogar de novo';
   $('go').onclick = restart;
 }
+let saveT = 5;
 function loop(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0);
   last = t;
   if (running) {
     update(dt);
+    if ((saveT -= dt) <= 0) {
+      saveT = 5;
+      saveGame();
+    }
     if (msgT > 0 && (msgT -= dt) <= 0) $('msg').textContent = '';
   }
   draw(dt);
@@ -275,8 +296,10 @@ function reset() {
     grace: 0,
   });
   grab = null;
+  dinTotal = 0;
+  dinLast = -99;
   $('grab').style.display = 'none';
-  camPitch = 0.36;
+  camPitch = defaultPitch();
   R.domElement.style.filter = '';
   $('bRun').classList.remove('on');
   $('bSneak').classList.remove('on');
@@ -303,17 +326,19 @@ function start() {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     AC.resume();
+    loadSounds();
   } catch (e) {}
   $('screen').style.display = 'none';
   running = true;
-  say('Ache o galpão: lá tem martelo e pregos.');
+  say(loaded ? 'Jogo carregado. Dia ' + day : 'Ache o galpão: lá tem martelo e pregos.');
+  loaded = false;
 }
 try {
   const b = +localStorage.getItem('uq_best');
   if (b) $('best').textContent = 'Seu recorde: dia ' + b;
 } catch (e) {}
-$('go').onclick = start;
 reset();
+setupMenu();
 requestAnimationFrame(loop);
 
 if (installable && 'serviceWorker' in navigator)

@@ -295,6 +295,9 @@ button:active {
 #screen ul {
   padding-left: 18px;
 }
+#screen #new {
+  background: #23272b;
+}
 #screen button {
   margin-top: 14px;
   width: 100%;
@@ -333,5 +336,20 @@ button:active {
   }
   #screen {
     align-items: flex-start;
+  }
+}
+
+/* botão de se soltar: na borda direita, onde fica o polegar do ataque */
+#gbtn {
+  position: absolute;
+  right: 12px;
+  bottom: calc(30px + env(safe-area-inset-bottom));
+  margin: 0;
+}
+
+/* em retrato, as barras ficam acima do botão */
+@media (orientation: portrait) {
+  #grab {
+    padding-bottom: calc(220px + env(safe-area-inset-bottom));
   }
 }

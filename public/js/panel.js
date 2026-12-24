@@ -9,7 +9,10 @@ function offsetView() {
   if (w > h) C.setViewOffset(w, h, w * 0.25, 0, w, h);
   else C.setViewOffset(w, h, 0, h * 0.28, w, h);
 }
+const contSound = (o, way) => snd((o.kind == 'geladeira' ? 'fridge' : 'cab') + way, 0.7);
 function closePanel() {
+  if (openCont) contSound(openCont, 'Close');
+  else if (bagOpen) snd('bag', 0.4, 0.85);
   if (openCont) openCont.open = false;
   openCont = null;
   bagOpen = false;
@@ -30,6 +33,9 @@ function show() {
     const b = el('button', txt, par);
     b.onclick = () => {
       if (performance.now() - openedAt < 400) return;
+      const sound = { Vestir: 'wear', Tirar: 'wear', Largar: 'drop', Fechar: null, Equipar: null };
+      const kind = txt in sound ? sound[txt] : txt == 'Usar' ? 'wear' : 'pick';
+      if (kind) snd(kind, 0.6);
       fn();
       refreshLook();
       if (openCont) restock(openCont);
@@ -118,7 +124,6 @@ function show() {
           P.food = Math.min(100, P.food + (d.food || 0));
           P.water = Math.min(100, P.water + (d.drink || 0));
           removeFromMe(it);
-          snd(400, 0.1, 'sine', 0.05);
         },
         r,
       );

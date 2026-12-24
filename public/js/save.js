@@ -1,0 +1,133 @@
+'use strict';
+// Salvar e continuar a partida (localStorage)
+
+const SAVE_KEY = 'uq_save';
+let loaded = false;
+const PLAYER = 'x z yaw hp food water hands wear kills st inf bleed run sneak'.split(' ');
+
+function snapshot() {
+  return {
+    v: 1,
+    day,
+    time,
+    spawnT,
+    camYaw,
+    player: Object.fromEntries(PLAYER.map((k) => [k, P[k]])),
+    conts: conts.map(({ id, x, z, hp, items }) => ({ id, x, z, hp, items })),
+    doors: doors.map((o) => ({
+      planks: (o.plankM || []).map((p) => [p.position.z, p.rotation.z]),
+      curtain: o.curtain ? Math.sign(o.curtain.position.z) : 0,
+      open: o.open,
+      broken: o.broken,
+      hp: o.hp,
+    })),
+    drops: drops.map(({ it, x, z }) => ({ it, x, z })),
+    zombies: zombies
+      .filter((q) => !q.dead)
+      .map((q) => ({ x: q.x, z: q.z, hp: q.hp, down: q.down, yaw: q.m.g.rotation.y })),
+  };
+}
+function saveGame() {
+  // no meio do agarrão ou arrastando móvel fica o último ponto salvo
+  if (!running || grab || P.drag) return;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot()));
+  } catch (e) {}
+}
+function readSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    return s && s.v === 1 ? s : null;
+  } catch (e) {
+    return null;
+  }
+}
+function clearSave() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch (e) {}
+}
+// aplica o save por cima de um mundo recém-criado por reset()
+function restore(s) {
+  day = s.day;
+  time = s.time;
+  spawnT = s.spawnT;
+  camYaw = s.camYaw;
+  Object.assign(P, s.player);
+  for (const o of [...conts]) {
+    const c = s.conts.find((c) => c.id === o.id);
+    if (!c) {
+      S.remove(o.g);
+      solids.splice(solids.indexOf(o), 1);
+      conts.splice(conts.indexOf(o), 1);
+      continue;
+    }
+    Object.assign(o, { x: c.x, z: c.z, hp: c.hp, items: c.items });
+    o.g.position.set(c.x, 0, c.z);
+  }
+  doors.forEach((o, i) => {
+    const d = s.doors[i];
+    d.planks.forEach(([z, tilt]) => addPlank(o, z, tilt));
+    o.planks = d.planks.length;
+    if (d.curtain) hangSheet(o, d.curtain);
+    o.open = d.open;
+    if (o.leaf) o.leaf.rotation.y = d.open ? -1.7 : 0;
+    if (d.broken) breakOpening(o);
+    o.hp = d.hp;
+  });
+  [...drops].forEach(unDrop);
+  for (const d of s.drops) {
+    dropItem(d.it, d.x, d.z);
+    const added = drops[drops.length - 1];
+    Object.assign(added, { x: d.x, z: d.z });
+    added.m.position.set(d.x, 0.05, d.z);
+  }
+  zombies.forEach((q) => S.remove(q.m.g));
+  zombies = [];
+  for (const z of s.zombies) {
+    spawnZ(false);
+    const q = zombies[zombies.length - 1];
+    Object.assign(q, { x: z.x, z: z.z, hp: z.hp, down: z.down });
+    q.m.g.position.set(z.x, 0, z.z);
+    q.m.g.rotation.y = z.yaw;
+  }
+  makeGrid();
+  refreshLook();
+  marks();
+  loaded = true;
+}
+function setupMenu() {
+  const s = readSave(),
+    fresh = $('new');
+  if (!s) {
+    $('go').onclick = start;
+    return;
+  }
+  $('go').textContent = 'Continuar (dia ' + s.day + ')';
+  $('go').onclick = () => {
+    fresh.hidden = true;
+    try {
+      restore(s);
+    } catch (e) {
+      console.error(e);
+      clearSave();
+      reset();
+    }
+    start();
+  };
+  fresh.hidden = false;
+  let sure = false;
+  fresh.onclick = () => {
+    if (!sure) {
+      sure = true;
+      fresh.textContent = 'Apagar o jogo salvo? Toque de novo';
+      return;
+    }
+    fresh.hidden = true;
+    clearSave();
+    reset();
+    start();
+  };
+}
+addEventListener('pagehide', saveGame);
+document.addEventListener('visibilitychange', () => document.hidden && saveGame());
