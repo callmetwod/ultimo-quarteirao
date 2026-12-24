@@ -192,7 +192,7 @@ function updateZ(dt, night) {
           x: clamp(q.x + rnd(-5, 5), 1 - N, N - 1),
           z: clamp(q.z + rnd(-5, 5), 1 - N, N - 1),
         };
-      q.path = q.goal && d < 60 ? path(q.x, q.z, q.goal.x, q.goal.z, canBreak(q)) : [];
+      q.path = q.goal && d < 45 ? path(q.x, q.z, q.goal.x, q.goal.z, canBreak(q)) : [];
       shortcut(q);
       // chegou o mais perto que dava: desiste
       if (q.goal && !q.path.length) q.goal = null;
@@ -231,8 +231,10 @@ function updateZ(dt, night) {
       const sway = Math.sin(q.t * 0.9 + q.pace * 20) * (q.aware ? 0.12 : 0.4);
       steer(q, g, Math.atan2(tx - q.x, tz - q.z) + sway, sp * q.pace, dt, q.aware ? 5 : 2.5);
     } else q.v = 0;
-    poseZ(q, dt);
     g.position.set(q.x, 0, q.z);
+    // longe, dentro da neblina: nem desenha
+    g.visible = d < 46;
+    if (g.visible) poseZ(q, dt);
   }
 }
 /* manca, braços esticados, cabeça torta; investe quando bate ou agarra */

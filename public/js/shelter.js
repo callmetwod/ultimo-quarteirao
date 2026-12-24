@@ -10,6 +10,16 @@ const HOUSES = [
   { x0: 20, x1: 27, z0: -28, z1: -22, name: 'Farmácia' },
   { x0: 18, x1: 27, z0: 20, z1: 28, name: 'Delegacia' },
   { x0: -28, x1: -21, z0: 18, z1: 25 },
+  { x0: 34, x1: 41, z0: -12, z1: -6, name: 'Posto' },
+  { x0: -46, x1: -33, z0: -18, z1: -9, name: 'Escola' },
+  { x0: -45, x1: -36, z0: 10, z1: 17, name: 'Oficina' },
+  { x0: -22, x1: -15, z0: 37, z1: 43 },
+  { x0: 7, x1: 14, z0: 37, z1: 43 },
+  { x0: 20, x1: 27, z0: 38, z1: 44 },
+  { x0: -44, x1: -37, z0: 38, z1: 44 },
+  { x0: -16, x1: -9, z0: -46, z1: -40 },
+  { x0: 8, x1: 15, z0: -45, z1: -39 },
+  { x0: 34, x1: 41, z0: 22, z1: 28 },
 ];
 const houseAt = (x, z) => HOUSES.findIndex((h) => x >= h.x0 && x <= h.x1 && z >= h.z0 && z <= h.z1);
 const inBase = () => P.base !== null && houseAt(P.x, P.z) === P.base;

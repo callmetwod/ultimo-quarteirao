@@ -15,7 +15,7 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Ciclo de dia e noite, instalável como app (PWA)
 - Partida salva automaticamente no aparelho; morrer apaga o save
 - Sobreviventes amigáveis e hostis, reputação e troca de itens
-- Pistola e espingarda, mapa com mercado, farmácia e delegacia, chuva
+- Pistola e espingarda, mapa com mercado, farmácia, delegacia, escola, posto, oficina e arredores, chuva
 - Menu de pausa com volume e sensibilidade da câmera
 - Ferimentos (arranhão, corte, pé torcido), sono e som ambiente
 - Armas que quebram, comida que estraga, água da chuva e fogão

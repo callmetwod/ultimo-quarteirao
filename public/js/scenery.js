@@ -1,6 +1,7 @@
 'use strict';
 // Cenário: céu, chão, mato, postes, telhados, árvores e carros. Só enfeite, sem colisão própria.
 
+const SOUTH = 33; // rua de baixo
 let roofs = [],
   sky = null,
   seed = 7;
@@ -8,7 +9,7 @@ let roofs = [],
 const fix = (a, b) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
 
 function onRoad(x, z) {
-  return Math.abs(x) < 2.6 || Math.abs(z - 2) < 2.1;
+  return Math.abs(x) < 2.6 || Math.abs(z - 2) < 2.1 || Math.abs(z - SOUTH) < 2.1;
 }
 const indoors = (x, z, pad) =>
   HOUSES.some((h) => x > h.x0 - pad && x < h.x1 + pad && z > h.z0 - pad && z < h.z1 + pad);
@@ -69,7 +70,7 @@ function ground() {
     [0x4b4334, 0.004],
     [0x37452c, 0.006],
   ])
-    scatter(flat, color, 90, (o) => {
+    scatter(flat, color, 200, (o) => {
       if (!anywhere(o, 2.2)) return false;
       o.position.y = y;
       o.scale.setScalar(fix(0.6, 1.9));
@@ -78,7 +79,7 @@ function ground() {
   scatter(
     tuftGeometry(),
     0x66703c,
-    2200,
+    4600,
     (o) => {
       if (!anywhere(o, 0.2)) return false;
       o.rotation.y = fix(0, 6);
@@ -87,7 +88,7 @@ function ground() {
     },
     THREE.DoubleSide,
   );
-  scatter(new THREE.DodecahedronGeometry(0.12, 0), 0x6b6a62, 220, (o) => {
+  scatter(new THREE.DodecahedronGeometry(0.12, 0), 0x6b6a62, 440, (o) => {
     if (!anywhere(o, 0.3)) return false;
     o.position.y = 0.04;
     o.scale.set(fix(0.5, 1.6), fix(0.4, 0.9), fix(0.5, 1.6));
@@ -97,7 +98,7 @@ function ground() {
   // lixo espalhado no asfalto e nas calçadas
   const plate = new THREE.BoxGeometry(0.2, 0.012, 0.14);
   for (const color of [0x9a9384, 0x5e4b3a, 0x3d5560])
-    scatter(plate, color, 70, (o) => {
+    scatter(plate, color, 120, (o) => {
       const along = fix(-N, N),
         across = fix(-3.4, 3.4);
       o.position.set(across, 0.025, along);
@@ -106,7 +107,7 @@ function ground() {
       return true;
     });
   // rachaduras
-  scatter(new THREE.BoxGeometry(0.9, 0.006, 0.035), 0x17181a, 130, (o) => {
+  scatter(new THREE.BoxGeometry(0.9, 0.006, 0.035), 0x17181a, 230, (o) => {
     o.position.set(fix(-1.8, 1.8), 0.019, fix(-N, N));
     if (fix(0, 1) < 0.5) o.position.set(fix(-N, N), 0.022, 2 + fix(-1.3, 1.3));
     o.rotation.y = fix(0, 6);
@@ -117,6 +118,8 @@ function ground() {
     if (Math.abs(i - 2) > 2.5) box(0.14, 0.006, 1.3, 0x9c8c52, 0, 0.022, i).castShadow = false;
     if (Math.abs(i) > 2.5) box(1.3, 0.006, 0.14, 0x9c8c52, i, 0.025, 2).castShadow = false;
   }
+  for (let i = -N + 1; i < N; i += 3)
+    if (Math.abs(i) > 2.5) box(1.3, 0.006, 0.14, 0x9c8c52, i, 0.026, SOUTH).castShadow = false;
   for (const s of [-2.4, 2.4])
     for (const [z, len] of [
       [(-N + 0.2) / 2, N + 0.2],
@@ -126,7 +129,8 @@ function ground() {
 }
 
 function poles() {
-  for (let z = -26; z <= 26; z += 13) {
+  for (let z = -39; z <= 39; z += 13) {
+    if (Math.abs(z - SOUTH) < 4) continue;
     if (Math.abs(z - 2) < 4) continue;
     cyl(0.07, 0.1, 4.4, 0x3b332a, 3, 2.2, z);
     box(1, 0.08, 0.08, 0x3b332a, 3, 4.15, z);
@@ -135,7 +139,7 @@ function poles() {
     aabb(3, z, 0.25, 0.25, { sight: true });
   }
   for (const x of [2.6, 3.4]) {
-    const wire = box(0.015, 0.015, 52, 0x111214, x, 4.18, 0);
+    const wire = box(0.015, 0.015, 78, 0x111214, x, 4.18, 0);
     wire.castShadow = false;
   }
 }
@@ -249,7 +253,7 @@ function car(x, z, color, type = 'sedan') {
 function horizon() {
   // mata fechada do lado de fora da cerca
   const cone = new THREE.ConeGeometry(1.5, 5, 6);
-  scatter(cone, 0x202c24, 420, (o) => {
+  scatter(cone, 0x202c24, 640, (o) => {
     const t = fix(-N - 6, N + 6),
       out = N + fix(1.4, 7),
       side = fix(0, 4) | 0;
