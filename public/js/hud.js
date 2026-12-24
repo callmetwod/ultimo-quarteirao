@@ -1,0 +1,85 @@
+'use strict';
+// Bússola no topo e miniaturas dos itens
+
+const compass = $('compass').getContext('2d');
+let compassKey = '';
+function hudTick() {
+  // ângulo olhando pra frente: norte é -z, leste é +x
+  const bearing = (dx, dz) => Math.atan2(dx, -dz),
+    look = bearing(Math.sin(camYaw), Math.cos(camYaw)),
+    key = look.toFixed(2) + '|' + (P.x | 0) + '|' + (P.z | 0) + '|' + P.base;
+  if (key == compassKey) return;
+  compassKey = key;
+  const W = 440,
+    g = compass,
+    at = (a) => W / 2 + Math.atan2(Math.sin(a - look), Math.cos(a - look)) * 150;
+  g.clearRect(0, 0, W, 60);
+  g.textAlign = 'center';
+  g.shadowColor = '#000';
+  g.shadowBlur = 4;
+  for (let i = 0; i < 24; i++) {
+    const x = at((i * Math.PI) / 12),
+      main = i % 6 == 0;
+    g.globalAlpha = clamp(1.3 - Math.abs(x - W / 2) / 170, 0, 1);
+    g.fillStyle = '#e8e4da';
+    if (main) {
+      g.font = '600 22px system-ui, sans-serif';
+      g.fillText(['N', 'L', 'S', 'O'][i / 6], x, 24);
+    } else g.fillRect(x - 1, 10, 2, i % 3 ? 7 : 13);
+  }
+  g.globalAlpha = 1;
+  const marks = HOUSES.map((h, i) => ({
+    name: i === P.base ? 'Base' : h.name || (i == 0 ? 'Abrigo' : i == 3 ? 'Galpão' : ''),
+    x: (h.x0 + h.x1) / 2,
+    z: (h.z0 + h.z1) / 2,
+  })).filter((m) => m.name);
+  let best = null;
+  for (const m of marks) {
+    const x = at(bearing(m.x - P.x, m.z - P.z));
+    if (x < 30 || x > W - 30) continue;
+    g.fillStyle = m.name == 'Base' ? '#8fd08a' : '#d9b46a';
+    g.beginPath();
+    g.moveTo(x, 30);
+    g.lineTo(x + 6, 36);
+    g.lineTo(x, 42);
+    g.lineTo(x - 6, 36);
+    g.fill();
+    const off = Math.abs(x - W / 2);
+    if (off < 70 && (!best || off < best.off)) best = { m, x, off };
+  }
+  if (best) {
+    g.font = '17px system-ui, sans-serif';
+    g.fillStyle = '#e8e4da';
+    const d = Math.round(Math.hypot(best.m.x - P.x, best.m.z - P.z));
+    g.fillText(best.m.name + ' · ' + d + ' m', best.x, 58);
+  }
+  g.fillStyle = '#c9a45c';
+  g.fillRect(W / 2 - 1, 0, 2, 8);
+}
+
+/* miniatura 3D de cada item, desenhada uma vez só */
+const thumbs = {};
+let studio = null;
+function thumb(id) {
+  if (thumbs[id]) return thumbs[id];
+  if (!studio) {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    r.setSize(96, 96);
+    const s = new THREE.Scene(),
+      light = new THREE.DirectionalLight(0xfff0d8, 0.9);
+    light.position.set(2, 4, 3);
+    s.add(new THREE.HemisphereLight(0xffffff, 0x555555, 0.9), light);
+    studio = { r, s, c: new THREE.PerspectiveCamera(30, 1, 0.01, 20) };
+  }
+  const { r, s, c } = studio,
+    m = itemMesh(id);
+  s.add(m);
+  const b = new THREE.Box3().setFromObject(m),
+    mid = b.getCenter(new THREE.Vector3()),
+    far = b.getSize(new THREE.Vector3()).length() * 1.85;
+  c.position.set(mid.x + far * 0.45, mid.y + far * 0.6, mid.z + far * 0.66);
+  c.lookAt(mid);
+  r.render(s, c);
+  s.remove(m);
+  return (thumbs[id] = r.domElement.toDataURL());
+}
