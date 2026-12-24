@@ -5,7 +5,8 @@ Cada fase só começa depois que a anterior for testada no celular.
 ## 0.2 · Base sólida
 - [ ] Salvar e continuar a partida
 - [ ] Pausa e menu (som, sensibilidade da câmera)
-- [ ] Sons melhores: passos, zumbis, ambiente
+- [x] Sons de passos e zumbis
+- [ ] Som ambiente
 
 ## 0.3 · Sobrevivência
 - [ ] Ferimentos diferentes (arranhão, corte, torção)

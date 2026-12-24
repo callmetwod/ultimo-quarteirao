@@ -9,7 +9,9 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Inventário por espaço e peso: mãos, bolsos, agasalho, mochila e arma nas costas
 - Zumbis que enxergam, escutam, arrombam portas e agarram
 - Mordida sem cura, fôlego, sangramento, fome e sede
-- Tábuas e móveis para fortificar um abrigo
+- Tábuas, lençóis e móveis para fortificar um abrigo e tapar a visão dos zumbis
+- Barulho contínuo (martelar, arrastar móvel) atrai arrombamento; silêncio faz desistirem
+- Sons de zumbis, passos, portas e madeira
 - Ciclo de dia e noite, instalável como app (PWA)
 
 ## Controles
@@ -38,6 +40,7 @@ public/
   css/style.css
   js/            scripts na ordem em que o index.html carrega
   icons/
+  sounds/        efeitos CC0
 wrangler.jsonc   deploy no Cloudflare Workers (site estático)
 ```
 
@@ -54,6 +57,10 @@ JavaScript puro, [Three.js](https://threejs.org/) r128, Web Audio API e Cloudfla
 ## Próximos passos
 
 Veja o [ROADMAP](ROADMAP.md).
+
+## Créditos
+
+Veja [CREDITS.md](CREDITS.md).
 
 ---
 
