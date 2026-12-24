@@ -335,3 +335,11 @@ button:active {
     align-items: flex-start;
   }
 }
+
+/* botão de se soltar: na borda direita, onde fica o polegar do ataque */
+#gbtn {
+  position: absolute;
+  right: 12px;
+  bottom: calc(30px + env(safe-area-inset-bottom));
+  margin: 0;
+}
