@@ -31,6 +31,7 @@ function update(dt) {
   sun.intensity = 0.12 + 0.7 * light;
   S.background.setHSL(0.58, 0.09, 0.08 + 0.33 * light);
   S.fog.color.copy(S.background);
+  if (gen.on) lamp.intensity = 1.1 - light * 0.75; // de dia a lâmpada quase some
   spawnT -= dt;
   if (spawnT <= 0) {
     spawnT = night ? 9 : 28;
@@ -80,6 +81,7 @@ function update(dt) {
         P.run &&
         iy < -0.3 &&
         P.st > 5 &&
+        !P.sprain &&
         !(P.inf && P.inf < 30) &&
         w < 18 &&
         !P.drag &&
@@ -87,6 +89,7 @@ function update(dt) {
     let sp = running_ ? 4.2 : P.sneak ? 1.4 : 2.5;
     sp *= clamp(1 - (w - 8) * 0.025, 0.45, 1);
     if (P.drag) sp = 1.1;
+    if (P.sprain) sp *= 0.65;
     if (iy > 0.3) sp *= 0.65;
     if (running_) P.st = Math.max(0, P.st - dt * 14);
     const a = camYaw + Math.atan2(-ix, -iy);
@@ -96,12 +99,16 @@ function update(dt) {
     if (stepT <= 0) {
       stepT = running_ ? 0.3 : P.sneak ? 0.7 : 0.55;
       if (P.drag) din(0.5);
+      stepHazards(running_);
       noise(running_ ? 9 : P.sneak ? 1 : P.drag ? 10 : 3.5);
       snd('step', running_ ? 0.5 : P.sneak ? 0.08 : 0.28);
       if (P.drag) snd('drag', 0.5, 0.7);
     }
   } else walk = 0;
-  P.st = Math.min(100, P.st + dt * (mag > 0.12 ? 6 : 13) * (P.water > 25 && P.food > 25 ? 1 : 0.4));
+  P.st = Math.min(
+    maxStamina(),
+    P.st + dt * (mag > 0.12 ? 6 : 13) * (P.water > 25 && P.food > 25 ? 1 : 0.4),
+  );
   if (!openCont && !grab) P.yaw = camYaw;
   if (P.drag) {
     const o = P.drag;
@@ -110,6 +117,8 @@ function update(dt) {
     o.g.position.set(o.x, 0, o.z);
   }
   clock += dt;
+  survivalTick(dt);
+  shelterTick(dt);
   updateZ(dt, night);
   for (const o of conts)
     if (o.door)
@@ -193,6 +202,7 @@ function draw(dt) {
   $('en').style.width = P.st + '%';
   $('fo').style.width = P.food + '%';
   $('wa').style.width = P.water + '%';
+  $('sl').style.width = P.sleep + '%';
   const h = (time * 24) | 0,
     m = ((((time * 24) % 1) * 6) | 0) * 10;
   $('info').textContent =
@@ -204,7 +214,10 @@ function draw(dt) {
     String(m).padStart(2, '0') +
     ' · ' +
     P.kills +
-    ' mortos';
+    ' mortos' +
+    (P.base === null || inBase()
+      ? ''
+      : ' · base ' + Math.round(Math.hypot(baseCenter().x - P.x, baseCenter().z - P.z)) + ' m');
   const t = target();
   $('uTxt').textContent = label(t);
   $('bUse').classList.toggle('off', !t);
@@ -231,6 +244,9 @@ function draw(dt) {
   $('state').textContent = [
     P.inf ? 'INFECTADO ' + Math.ceil(P.inf) + 's' : '',
     P.bleed ? 'Sangrando' : '',
+    P.scratch ? 'Arranhado' : '',
+    P.sprain ? 'Pé torcido' : '',
+    P.sleep < 25 ? 'Com sono' : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -240,6 +256,7 @@ function draw(dt) {
 function die(turned) {
   const eaten = grab && grab.eating;
   running = false;
+  wake();
   clearSave();
   $('new').hidden = true;
   endGrab();
@@ -268,13 +285,19 @@ function loop(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0);
   last = t;
   if (running && !paused) {
-    update(dt);
+    // dormindo, o tempo passa acelerado, com os zumbis andando do mesmo jeito
+    for (let i = sleeping ? 10 : 1; i > 0 && running; i--) {
+      update(sleeping ? 0.05 : dt);
+      if (sleeping) checkWake();
+      if (!sleeping) break;
+    }
     if ((saveT -= dt) <= 0) {
       saveT = 5;
       saveGame();
     }
     if (msgT > 0 && (msgT -= dt) <= 0) $('msg').textContent = '';
   }
+  ambientTick(dt);
   draw(dt);
   requestAnimationFrame(loop);
 }
@@ -306,10 +329,16 @@ function reset() {
     kills: 0,
     st: 100,
     inf: 0,
+    sleep: 100,
+    scratch: 0,
+    sprain: 0,
+    base: null,
     bleed: false,
     grace: 0,
   });
   grab = null;
+  wake();
+  sleepWarn = 0;
   resume();
   dinTotal = 0;
   dinLast = -99;
@@ -342,6 +371,7 @@ function start() {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     AC.resume();
     loadSounds();
+    startAmbient();
   } catch (e) {}
   $('screen').style.display = 'none';
   running = true;

@@ -65,6 +65,7 @@ function escape() {
     q.stun = 1.2;
     q.cd = 2;
     if (knife && i == 0) {
+      wearOut(P.hands.find((h) => h && h.id == 'faca'));
       q.hp -= 60;
       if (q.hp <= 0) kill(q);
     } else if (Math.random() < 0.35) q.down = 2.5;
@@ -73,6 +74,9 @@ function escape() {
   if (late && !P.bleed) {
     P.bleed = true;
     say('Se soltou, mas está sangrando. Use uma atadura');
+  } else if (!P.scratch && Math.random() < 0.3) {
+    P.scratch = 40;
+    say('Se soltou, mas levou um arranhão');
   } else say('Você se soltou!');
 }
 function bite() {
@@ -182,6 +186,7 @@ function attack() {
     }
     snd('hit', 0.8);
     if (best.hp <= 0) kill(best);
+    if (w) wearOut(w);
   }
   noise(d.noise || 2);
 }
@@ -191,14 +196,23 @@ const useLabel = (it) => {
 };
 function consume(it) {
   const d = D[it.id];
+  const bad = spoiled(it);
   if (d.heal) {
-    P.bleed = false;
+    treatWounds();
     P.hp = Math.min(100, P.hp + d.heal);
   } else {
-    P.food = Math.min(100, P.food + (d.food || 0));
+    P.food = Math.min(100, P.food + (d.food || 0) * (bad ? 0.3 : 1));
     P.water = Math.min(100, P.water + (d.drink || 0));
   }
+  if (bad || d.sick) {
+    P.hp -= 15;
+    say(bad ? 'Comida estragada. Você passou mal' : 'Água suja. Você passou mal');
+  }
   removeFromMe(it);
+  if (d.leaves) {
+    const left = mk(d.leaves);
+    if (!take(left)) dropItem(left, P.x, P.z);
+  }
 }
 function wearItem(it) {
   const d = D[it.id],
@@ -324,20 +338,43 @@ function target() {
     ))
   )
     c.push([r[1], 'door', r[0]]);
+  if ((r = nearest(fixtures, 1.9))) c.push([r[1], 'fix', r[0]]);
+  if (
+    (r = nearest(
+      conts.filter((o) => o.kind == 'sofa' && o !== P.drag),
+      1.7,
+    ))
+  )
+    c.push([r[1] + 0.3, 'sofa', r[0]]);
   c.sort((a, b) => a[0] - b[0]);
   const board = P.hands[0] && (P.hands[0].id == 'tabua' || P.hands[0].id == 'lencol');
   if (board) {
     const d = c.find((x) => x[1] == 'door');
     if (d) return d;
+    // com a tábua na mão e longe de porta ou janela: armadilha no chão
+    if (P.hands[0].id == 'tabua' && trapKit()) return [0, 'trap', null];
   }
+  const can = P.hands.some((i) => i && i.id == 'galao'),
+    g = can && c.find((x) => x[2] === gen);
+  if (g) return g;
   return c[0];
 }
 function label(t) {
   if (!t) return 'Usar';
   const [, k, o] = t;
+  if (k == 'trap') return 'Montar armadilha';
+  if (k == 'sofa') return 'Dormir';
+  if (k == 'fix') {
+    if (o.fix == 'stove') return 'Cozinhar';
+    if (o.fix == 'barrel') return 'Encher garrafa';
+    if (P.hands.some((i) => i && i.id == 'galao')) return 'Abastecer';
+    return gen.on ? 'Desligar gerador' : 'Ligar gerador';
+  }
   if (k == 'drop') return 'Pegar ' + D[o.it.id].n;
   if (k == 'cont') return 'Abrir ' + o.k.n.split(' ')[0];
   if (P.hands[0] && P.hands[0].id == 'tabua' && o.planks < 3) return 'Pregar tábua';
+  if (crowbar() && o.planks) return 'Arrancar tábua';
+  if (canRepair(o)) return 'Consertar';
   if (o.type == 'door') return o.open ? 'Fechar porta' : 'Abrir porta';
   return o.curtain ? 'Tirar lençol' : hasSheet() ? 'Pendurar lençol' : 'Janela';
 }
@@ -376,7 +413,10 @@ function use() {
   const t = target();
   if (!t) return;
   const [, k, o] = t;
-  if (k == 'drop') {
+  if (k == 'trap') buildTrap();
+  else if (k == 'sofa') goToSleep();
+  else if (k == 'fix') ({ stove: cook, barrel: fillBottle, gen: useGen })[o.fix]();
+  else if (k == 'drop') {
     if (take(o.it)) {
       unDrop(o);
       snd('pick', 0.6);
@@ -419,7 +459,9 @@ function use() {
     refreshLook();
     makeGrid();
     say('Tábua pregada (' + o.planks + '/3)');
-  } else if (o.type == 'door') {
+  } else if (crowbar() && o.planks) pryPlank(o);
+  else if (canRepair(o)) repair(o);
+  else if (o.type == 'door') {
     if (o.planks) {
       say('A porta está pregada');
       return;

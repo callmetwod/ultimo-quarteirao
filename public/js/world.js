@@ -91,7 +91,7 @@ const KIND = {
     c: 0x6e4a2c,
     cap: 20,
     empty: 0.5,
-    loot: ['feijao', 'barra', 'faca', 'agua'],
+    loot: ['feijao', 'barra', 'faca', 'agua', 'arroz', 'garrafa', 'isqueiro'],
   },
   roupa: {
     n: 'Guarda-roupa',
@@ -292,7 +292,7 @@ function build() {
   /* casa 1 (abrigo) */
   house(-12, -11, 9, 7, 0x8a8172, ['4,6'], ['2,6', '6,6', '0,3', '8,3', '4,0']);
   furniture('geladeira', -11, -10, 0, ['agua']);
-  furniture('cozinha', -10, -10, 0);
+  furniture('cozinha', -10, -10, 0, ['isqueiro', 'arroz']);
   furniture('roupa', -5, -10, 0, ['escolar']);
   furniture('sofa', -8, -7, Math.PI);
   furniture('comoda', -11, -6, Math.PI / 2, ['lencol']);
@@ -318,6 +318,9 @@ function build() {
   for (let i = 0; i < 5; i++) dropItem(mk('tabua'), -11, 10);
   for (let i = 0; i < 3; i++) dropItem(mk('tabua'), -9, -2);
   dropItem(mk('pedecabra'), -5, 6);
+  dropItem(mk('galao'), -10, 12);
+  dropItem(mk('galao'), 11, 4);
+  buildShelter();
   /* carros e árvores */
   [
     [3, 9, 0x5a2f2a],

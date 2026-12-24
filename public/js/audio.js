@@ -41,7 +41,7 @@ function loadSounds() {
 }
 function snd(kind, volume = 0.6, rate = 1) {
   const buffer = AC && buffers[pick(SOUNDS[kind])];
-  if (!buffer || volume <= 0.01) return;
+  if (!buffer || volume <= 0.01 || (sleeping && kind != 'bang' && kind != 'wood')) return;
   const source = AC.createBufferSource(),
     gain = AC.createGain();
   source.buffer = buffer;

@@ -23,6 +23,7 @@ function pause() {
   joyId = look = null;
   joy = { x: 0, y: 0 };
   $('knob').style.transform = '';
+  $('base').hidden = houseAt(P.x, P.z) < 0 || inBase();
   $('pause').style.display = 'flex';
 }
 function resume() {
@@ -43,6 +44,11 @@ for (const [id, key] of [
 $('vol').onchange = () => snd('pick', 0.6); // amostra do volume escolhido
 $('bPause').onclick = pause;
 $('resume').onclick = resume;
+$('base').onclick = () => {
+  markBase();
+  saveGame();
+  resume();
+};
 $('restart').onclick = () => {
   if (!restartSure) {
     restartSure = true;

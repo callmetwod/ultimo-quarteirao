@@ -1,23 +1,23 @@
 # Roadmap
 
-Cada fase só começa depois que a anterior for testada no celular.
+Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 
 ## 0.2 · Base sólida
 - [x] Salvar e continuar a partida
 - [x] Pausa e menu (som, sensibilidade da câmera)
 - [x] Sons de passos e zumbis
-- [ ] Som ambiente
+- [x] Som ambiente
 
 ## 0.3 · Sobrevivência
-- [ ] Ferimentos diferentes (arranhão, corte, torção)
-- [ ] Sono e cansaço
-- [ ] Armas e ferramentas que quebram
-- [ ] Cozinhar, coletar água e comida que estraga
+- [x] Ferimentos diferentes (arranhão, corte, torção)
+- [x] Sono e cansaço
+- [x] Armas e ferramentas que quebram
+- [x] Cozinhar, coletar água e comida que estraga
 
 ## 0.4 · Abrigo
-- [ ] Escolher uma casa como base
-- [ ] Reforçar e consertar barricadas, montar armadilhas
-- [ ] Gerador, combustível e luz à noite
+- [x] Escolher uma casa como base
+- [x] Reforçar e consertar barricadas, montar armadilhas
+- [x] Gerador, combustível e luz à noite
 
 ## 0.5 · Pessoas
 - [ ] Sobreviventes amigáveis e hostis

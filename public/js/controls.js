@@ -82,6 +82,7 @@ press('bPush', push);
 press('bUse', use);
 press('bDrag', toggleDrag);
 press('bDrop', drop);
+press('wakeBtn', () => wake('Você levantou'));
 press('bItem', useHeld);
 press('bStow', stow);
 press('gbtn', struggle);

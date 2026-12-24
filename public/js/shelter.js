@@ -1,0 +1,213 @@
+'use strict';
+// Fogão, barril de chuva, gerador, armadilhas e casa base
+
+const HOUSES = [
+  { x0: -12, x1: -4, z0: -11, z1: -5 },
+  { x0: 5, x1: 12, z0: -12, z1: -5 },
+  { x0: 6, x1: 14, z0: 7, z1: 14 },
+  { x0: -13, x1: -8, z0: 8, z1: 13 },
+];
+const houseAt = (x, z) => HOUSES.findIndex((h) => x >= h.x0 && x <= h.x1 && z >= h.z0 && z <= h.z1);
+const inBase = () => P.base !== null && houseAt(P.x, P.z) === P.base;
+const baseCenter = () => {
+  const h = HOUSES[P.base];
+  return { x: (h.x0 + h.x1) / 2, z: (h.z0 + h.z1) / 2 };
+};
+
+let fixtures = [],
+  traps = [],
+  gen = null,
+  lamp = null,
+  genT = 0;
+// o gerador só alimenta a casa do abrigo, que fica do lado dele
+const powered = (o) => gen && gen.on && houseAt(o.x, o.z) === 0;
+
+function fixture(fix, x, z, size) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  S.add(g);
+  const o = solid({ fix, x, z, hw: size / 2, hd: size / 2, g, sight: true });
+  fixtures.push(o);
+  return o;
+}
+function buildShelter() {
+  fixtures = [];
+  traps = [];
+  for (const [x, z] of [
+    [-9, -10],
+    [9, -11],
+    [11, 13],
+  ]) {
+    const g = fixture('stove', x, z, 0.8).g;
+    box(0.8, 0.9, 0.6, 0xd8d8d2, 0, 0.45, 0, g);
+    for (const a of [-0.2, 0.2]) cyl(0.12, 0.12, 0.05, 0x22262a, a, 0.93, 0, g, 8);
+  }
+  for (const [x, z] of [
+    [-14, -10],
+    [14, -6],
+    [16, 9],
+  ]) {
+    const g = fixture('barrel', x, z, 0.8).g;
+    cyl(0.38, 0.34, 0.95, 0x35586b, 0, 0.48, 0, g, 10);
+    cyl(0.33, 0.33, 0.02, 0x6fb7e0, 0, 0.95, 0, g, 10);
+  }
+  gen = Object.assign(fixture('gen', -14, -6, 0.9), { fuel: 0, on: false });
+  box(0.9, 0.5, 0.55, 0xb9862f, 0, 0.35, 0, gen.g);
+  box(0.4, 0.2, 0.4, 0x22262a, -0.15, 0.7, 0, gen.g);
+  lamp = new THREE.PointLight(0xffc878, 0, 11);
+  lamp.position.set(-8, 2.1, -8);
+  S.add(lamp);
+}
+
+function setGen(on) {
+  gen.on = on && gen.fuel > 0;
+  lamp.intensity = gen.on ? 1.1 : 0;
+}
+function useGen() {
+  const can = P.hands.find((i) => i && i.id == 'galao');
+  if (can) {
+    removeFromMe(can);
+    gen.fuel = Math.min(200, gen.fuel + 100);
+    snd('pick', 0.8, 0.6);
+    say('Gerador abastecido');
+    refreshLook();
+  } else if (gen.fuel <= 0) say('Sem combustível. Procure um galão de gasolina');
+  else {
+    setGen(!gen.on);
+    snd('equip', 0.8, 0.6);
+    say(gen.on ? 'Gerador ligado: tem luz e geladeira, mas faz barulho' : 'Gerador desligado');
+  }
+}
+const lighter = () => carried().find((i) => i.id == 'isqueiro');
+function cook() {
+  const have = (id) => carried().find((i) => i.id == id),
+    fire = lighter();
+  if (!fire) return say('Precisa de um isqueiro com você');
+  const rice = have('arroz'),
+    water = have('agua'),
+    beans = have('feijao'),
+    dirty = have('suja');
+  let made;
+  if (rice && water) {
+    removeFromMe(rice);
+    removeFromMe(water);
+    made = ['arrozc', 'garrafa'];
+  } else if (dirty) {
+    removeFromMe(dirty);
+    made = ['agua'];
+  } else if (beans) {
+    removeFromMe(beans);
+    made = ['feijaoq'];
+  } else return say('Traga água suja, feijão, ou arroz com água limpa');
+  if (--fire.uses <= 0) removeFromMe(fire);
+  for (const id of made) {
+    const it = mk(id);
+    if (!take(it)) dropItem(it, P.x, P.z);
+  }
+  snd('cloth', 0.5, 0.6);
+  noise(3);
+  say(made[0] == 'agua' ? 'Água fervida' : 'Preparou: ' + D[made[0]].n);
+  refreshLook();
+}
+function fillBottle() {
+  const bottle = carried().find((i) => i.id == 'garrafa');
+  if (!bottle) return say('Precisa de uma garrafa vazia');
+  removeFromMe(bottle);
+  const it = mk('suja');
+  if (!take(it)) dropItem(it, P.x, P.z);
+  snd('pick', 0.6, 0.7);
+  say('Água da chuva. Ferva antes de beber');
+  refreshLook();
+}
+
+function addTrap(x, z, uses = 4) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  box(0.9, 0.06, 0.5, 0x9c7546, 0, 0.04, 0, g);
+  for (let i = -3; i <= 3; i++) box(0.03, 0.14, 0.03, 0xb8bec4, i * 0.12, 0.13, (i % 2) * 0.12, g);
+  S.add(g);
+  traps.push({ x, z, uses, m: g, cd: 0 });
+}
+const trapKit = () => {
+  const have = carried();
+  return have.some((i) => i.id == 'martelo') && have.find((i) => i.id == 'pregos' && i.uses >= 3);
+};
+function buildTrap() {
+  const nails = trapKit();
+  if (!nails) return say('Precisa de martelo e 3 pregos');
+  nails.uses -= 3;
+  if (nails.uses <= 0) removeFromMe(nails);
+  P.hands[0] = null;
+  addTrap(P.x + Math.sin(P.yaw) * 0.9, P.z + Math.cos(P.yaw) * 0.9);
+  [0, 1, 2].forEach((i) => setTimeout(() => snd('hammer', 0.9), i * 220));
+  din(1.6);
+  noise(13);
+  say('Armadilha montada. Cuidado pra não pisar');
+  refreshLook();
+}
+function trapsTick(dt) {
+  for (let i = traps.length - 1; i >= 0; i--) {
+    const t = traps[i];
+    t.cd -= dt;
+    if (t.cd > 0) continue;
+    const on = (o) => Math.hypot(o.x - t.x, o.z - t.z) < 0.45;
+    const q = zombies.find((q) => !q.dead && on(q));
+    if (q) {
+      q.hp -= 40;
+      q.stun = 1.5;
+      if (q.hp <= 0) kill(q);
+    } else if (!P.sneak && on(P) && walk > 0) {
+      P.hp -= 8;
+      P.bleed = true;
+      say('Você pisou na própria armadilha');
+    } else continue;
+    t.cd = 2;
+    snd('bang', near(t, 18));
+    if (--t.uses <= 0) {
+      S.remove(t.m);
+      traps.splice(i, 1);
+    }
+  }
+}
+function shelterTick(dt) {
+  trapsTick(dt);
+  if (!gen.on) return;
+  gen.fuel = Math.max(0, gen.fuel - dt * 0.35);
+  if (!gen.fuel) {
+    setGen(false);
+    say('O gerador ficou sem combustível');
+  } else if ((genT -= dt) <= 0) {
+    genT = 2;
+    din(0.6);
+    noise(17, gen.x, gen.z);
+  }
+}
+function markBase() {
+  const h = houseAt(P.x, P.z);
+  if (h < 0) return;
+  P.base = h;
+  say('Esta casa agora é sua base: zumbis não surgem por perto');
+}
+
+// reforço: consertar e arrancar tábuas
+const crowbar = () => P.hands.some((i) => i && i.id == 'pedecabra');
+const canRepair = (o) => o.planks > 0 && o.hp < 60 && trapKit();
+function pryPlank(o) {
+  o.planks--;
+  o.g.remove(o.plankM.pop());
+  if (!o.planks) o.hp = o.type == 'door' ? 90 : 35;
+  dropItem(mk('tabua'), P.x, P.z);
+  snd('crack', 0.7);
+  noise(8);
+  makeGrid();
+  say('Tábua arrancada');
+}
+function repair(o) {
+  const nails = trapKit();
+  if (--nails.uses <= 0) removeFromMe(nails);
+  o.hp = 60;
+  snd('hammer', 0.9);
+  din(0.8);
+  noise(10);
+  say('Barricada consertada');
+}

@@ -11,7 +11,10 @@ function spawnZ(chase) {
     t++;
   } while (
     t < 60 &&
-    (Math.hypot(x - P.x, z - P.z) < 14 || grid[cell(z) * G + cell(x)] || indoor(x, z))
+    (Math.hypot(x - P.x, z - P.z) < 14 ||
+      grid[cell(z) * G + cell(x)] ||
+      indoor(x, z) ||
+      (P.base !== null && Math.hypot(x - baseCenter().x, z - baseCenter().z) < 15))
   );
   const m = person(
     0x7c8a6c,
@@ -39,11 +42,7 @@ function spawnZ(chase) {
     aware: false,
   });
 }
-const indoor = (x, z) =>
-  (x >= -12 && x <= -4 && z >= -11 && z <= -5) ||
-  (x >= 5 && x <= 12 && z >= -12 && z <= -5) ||
-  (x >= 6 && x <= 14 && z >= 7 && z <= 14) ||
-  (x >= -13 && x <= -8 && z >= 8 && z <= 13);
+const indoor = (x, z) => houseAt(x, z) >= 0;
 // Barulho contínuo (várias tábuas, arrastar móvel) é o único que faz zumbi atacar sem ver ninguém
 let clock = 0,
   dinTotal = 0,
@@ -150,7 +149,8 @@ function updateZ(dt, night) {
       q.wait -= dt;
       if (q.wait <= 0) q.goal = wanderAway(q);
     }
-    const view = (night ? 8 : 13) * (P.sneak ? 0.5 : 1),
+    // casa com luz acesa é vista de longe mesmo à noite
+    const view = (night && !(gen.on && houseAt(P.x, P.z) === 0) ? 8 : 13) * (P.sneak ? 0.5 : 1),
       front =
         ((P.x - q.x) * Math.sin(g.rotation.y) + (P.z - q.z) * Math.cos(g.rotation.y)) / (d || 1);
     if (q.think <= 0) {

@@ -3,7 +3,10 @@
 
 const SAVE_KEY = 'uq_save';
 let loaded = false;
-const PLAYER = 'x z yaw hp food water hands wear kills st inf bleed run sneak'.split(' ');
+const PLAYER =
+  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base'.split(
+    ' ',
+  );
 
 function snapshot() {
   return {
@@ -21,6 +24,8 @@ function snapshot() {
       broken: o.broken,
       hp: o.hp,
     })),
+    traps: traps.map(({ x, z, uses }) => ({ x, z, uses })),
+    gen: { fuel: gen.fuel, on: gen.on },
     drops: drops.map(({ it, x, z }) => ({ it, x, z })),
     zombies: zombies
       .filter((q) => !q.dead)
@@ -81,6 +86,15 @@ function restore(s) {
     const added = drops[drops.length - 1];
     Object.assign(added, { x: d.x, z: d.z });
     added.m.position.set(d.x, 0.05, d.z);
+  }
+  if (s.gen) {
+    gen.fuel = s.gen.fuel;
+    setGen(s.gen.on);
+    for (const t of s.traps) addTrap(t.x, t.z, t.uses);
+  } else {
+    // partida salva antes da atualização: repõe o que é essencial pras novidades
+    dropItem(mk('galao'), -10, 12);
+    dropItem(mk('isqueiro'), -9, -9);
   }
   zombies.forEach((q) => S.remove(q.m.g));
   zombies = [];
