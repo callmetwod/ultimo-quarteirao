@@ -1,0 +1,352 @@
+'use strict';
+// Sobreviventes: amigáveis, hostis, reputação e troca
+
+const VALUE = {
+  agua: 5,
+  garrafa: 1,
+  suja: 2,
+  refri: 3,
+  barra: 3,
+  maca: 3,
+  marmita: 8,
+  feijao: 6,
+  feijaoq: 7,
+  arroz: 4,
+  arrozc: 7,
+  atadura: 6,
+  kit: 18,
+  faca: 8,
+  martelo: 8,
+  taco: 12,
+  pedecabra: 14,
+  machado: 20,
+  pregos: 6,
+  isqueiro: 6,
+  galao: 18,
+  tabua: 4,
+  lencol: 4,
+  cargo: 10,
+  jeans: 3,
+  jaqueta: 14,
+  moletom: 8,
+  luvas: 6,
+  escolar: 12,
+  trilha: 28,
+};
+const NAMES = ['Caio', 'Bia', 'Renan', 'Dona Lurdes', 'Tiago', 'Jussara', 'Nando'];
+let survivors = [],
+  trading = null;
+
+const valueOf = (it) => (spoiled(it) ? 1 : VALUE[it.id] || 1);
+const sellValue = (it) => Math.max(1, Math.floor(valueOf(it) * 0.7));
+const alive = () => survivors.filter((s) => !s.dead);
+// quem já machucou gente boa não é mais bem recebido
+const outcast = () => P.rep <= -2;
+
+function addSurvivor(data) {
+  const s = Object.assign(
+    {
+      name: pick(NAMES),
+      hp: 100,
+      mood: 'friendly',
+      weapon: 'faca',
+      items: [],
+      credit: 0,
+      shirt: pick([0x2f6f8f, 0xa8772f, 0x5d7d3a, 0x7a4a86]),
+      dead: 0,
+    },
+    data,
+  );
+  s.home = s.home || { x: s.x, z: s.z };
+  Object.assign(s, { path: [], think: 0, cd: 0, stun: 0, wind: 0, seen: 0, ph: 0, met: false });
+  s.m = person(0xa9775c, s.shirt, 0x2c2f36, false);
+  if (s.mood == 'hostile') markHostile(s);
+  if (s.weapon) {
+    const w = itemMesh(s.weapon);
+    w.position.set(0, -0.62, 0.1);
+    w.rotation.y = -Math.PI / 2;
+    s.m.arms[0].p.add(w);
+  }
+  s.m.g.position.set(s.x, 0, s.z);
+  survivors.push(s);
+  return s;
+}
+// lenço vermelho: dá pra reconhecer de longe quem quer te matar
+function markHostile(s) {
+  if (s.masked) return;
+  s.masked = true;
+  box(0.34, 0.13, 0.33, 0xb3261e, 0, 1.52, 0, s.m.body);
+}
+function turnHostile(s) {
+  if (s.mood == 'hostile') return;
+  s.mood = 'hostile';
+  s.seen = 8;
+  markHostile(s);
+  if (trading === s) closePanel();
+}
+function spawnSurvivors() {
+  survivors = [];
+  addSurvivor({
+    name: 'Dona Marta',
+    x: 11,
+    z: 11,
+    weapon: 'martelo',
+    items: ['atadura', 'arroz', 'agua', 'pregos', 'kit', 'escolar'].map(mk),
+  });
+  addSurvivor({
+    name: 'Zeca',
+    x: 4,
+    z: -2,
+    weapon: 'taco',
+    items: ['barra', 'isqueiro', 'refri'].map(mk),
+  });
+  addSurvivor({
+    name: 'Saqueador',
+    x: 17,
+    z: -2,
+    mood: 'hostile',
+    weapon: 'faca',
+    shirt: 0x2b2b2b,
+    items: ['feijao', 'atadura', 'galao'].map(mk),
+  });
+}
+// gente nova chega de tempos em tempos
+function newSurvivor() {
+  if (alive().length >= 3) return;
+  for (let i = 0; i < 40; i++) {
+    const x = Math.round(rnd(2 - N, N - 2)),
+      z = Math.round(rnd(2 - N, N - 2));
+    if (Math.hypot(x - P.x, z - P.z) < 16 || indoor(x, z) || grid[cell(z) * G + cell(x)]) continue;
+    const bad = Math.random() < 0.45;
+    addSurvivor({
+      name: bad ? 'Saqueador' : pick(NAMES),
+      x,
+      z,
+      mood: bad || outcast() ? 'hostile' : 'friendly',
+      weapon: pick(['faca', 'taco', 'martelo', 'pedecabra']),
+      items: [0, 1, 2, 3].map(() => mk(pick(Object.keys(VALUE)))).filter((it) => !it.inv),
+    });
+    return;
+  }
+}
+
+function hurtSurvivor(s, dmg, byPlayer) {
+  s.hp -= dmg;
+  s.stun = 0.4;
+  const wasFriendly = s.mood == 'friendly';
+  if (byPlayer && wasFriendly) {
+    P.rep--;
+    say(s.name + ': Tá maluco?! Vai pagar por isso!');
+    turnHostile(s);
+    if (outcast()) alive().forEach(turnHostile);
+  }
+  if (s.hp > 0 || s.dead) return;
+  s.dead = 0.001;
+  if (byPlayer && !wasFriendly && s.name != 'Saqueador') P.rep--;
+  s.items.forEach((it) => dropItem(it, s.x, s.z));
+  if (s.weapon) dropItem(mk(s.weapon), s.x, s.z);
+  s.items = [];
+  s.turns = !byPlayer;
+}
+const WEAPON_HIT = { faca: 15, martelo: 13, taco: 17, pedecabra: 20 };
+function strike(s) {
+  let prot = 0;
+  for (const w of Object.values(P.wear)) if (w && D[w.id].prot) prot += D[w.id].prot;
+  P.hp -= (WEAPON_HIT[s.weapon] || 10) * (1 - prot * 0.6);
+  snd('hit', 0.9);
+  flash();
+  if (s.weapon == 'faca' && Math.random() < 0.5) P.bleed = true;
+  if (navigator.vibrate) navigator.vibrate(120);
+  wake('Acordou apanhando!');
+}
+function moveTo(s, tx, tz, dt, speed, smash) {
+  if ((s.think -= dt) <= 0) {
+    s.think = rnd(0.6, 0.9);
+    s.path = path(s.x, s.z, tx, tz, smash);
+  }
+  if (!s.path.length) return false;
+  const [x, z] = s.path[0],
+    o = grid[cell(z) * G + cell(x)];
+  if (o && breakable(o) && Math.hypot(x - s.x, z - s.z) < 1.3) {
+    // gente abre porta destrancada, mas não atravessa barricada
+    if (o.type == 'door' && !o.planks) {
+      o.open = true;
+      o.leaf.rotation.y = -1.7;
+      snd('doorOpen', near(o, 18) * 0.7);
+      makeGrid();
+    } else s.path = [];
+    return false;
+  }
+  if (Math.hypot(x - s.x, z - s.z) < 0.15) {
+    s.path.shift();
+    return true;
+  }
+  const a = Math.atan2(x - s.x, z - s.z);
+  s.m.g.rotation.y = a;
+  collide(s, 0.22, Math.sin(a) * speed * dt, Math.cos(a) * speed * dt);
+  s.ph += dt * speed * 5;
+  return true;
+}
+const facing = (s, o) => (s.m.g.rotation.y = Math.atan2(o.x - s.x, o.z - s.z));
+
+function survivorTick(s, dt) {
+  const d = Math.hypot(P.x - s.x, P.z - s.z);
+  s.cd -= dt;
+  s.stun -= dt;
+  s.seen -= dt;
+  let arm = 0;
+  // zumbis também vão atrás deles
+  let threat = null;
+  for (const q of zombies) {
+    if (q.dead || q.down > 0) continue;
+    const dist = Math.hypot(q.x - s.x, q.z - s.z);
+    if (dist < 7 && !q.aware && !q.goal && sees(q, s)) q.goal = { x: s.x, z: s.z };
+    if (dist < 1.2) {
+      threat = q;
+      if (q.stun <= 0 && q.cd <= 0) {
+        q.cd = 1.6;
+        hurtSurvivor(s, 12, false);
+      }
+    }
+  }
+  if (s.dead || s.stun > 0) return arm;
+  if (s.mood == 'hostile' && d < (P.sneak ? 6 : 12) && sees(s, P)) {
+    if (s.seen <= 0) say(s.name + ': Larga tudo aí!');
+    s.seen = 6;
+  }
+  if (threat) {
+    facing(s, threat);
+    arm = -1.2;
+    if (s.cd <= 0) {
+      s.cd = 1.1;
+      threat.hp -= D[s.weapon] ? D[s.weapon].dmg : 10;
+      threat.stun = 0.5;
+      snd('hit', near(s, 16) * 0.7);
+      if (threat.hp <= 0) threat.dead = 0.001;
+      arm = -2.2;
+    }
+  } else if (s.wind > 0) {
+    // levanta a arma antes de bater: dá tempo de se afastar ou empurrar
+    facing(s, P);
+    arm = -2.4;
+    if ((s.wind -= dt) <= 0 && d < 1.5 && !grab) strike(s);
+  } else if (s.mood == 'hostile' && s.seen > 0) {
+    if (d < 1.25) {
+      facing(s, P);
+      if (s.cd <= 0) {
+        s.cd = 1.7;
+        s.wind = 0.5;
+      }
+    } else moveTo(s, P.x, P.z, dt, 2.2, true);
+  } else if (s.mood == 'friendly' && d < 3.5 && sees(s, P)) {
+    facing(s, P);
+    s.path = [];
+    if (!s.met) {
+      s.met = true;
+      say(s.name + ': Calma, não fui mordido. Quer trocar alguma coisa?');
+    }
+  } else {
+    if (!s.path.length && Math.random() < dt * 0.25) {
+      s.goal = {
+        x: clamp(s.home.x + rnd(-3, 3), 1 - N, N - 1),
+        z: clamp(s.home.z + rnd(-3, 3), 1 - N, N - 1),
+      };
+      s.think = 0;
+    }
+    if (s.goal && !moveTo(s, s.goal.x, s.goal.z, dt, 0.8, false) && !s.path.length) s.goal = null;
+  }
+  return arm;
+}
+function survivorsTick(dt) {
+  for (let i = survivors.length - 1; i >= 0; i--) {
+    const s = survivors[i],
+      { body, legs, arms, g } = s.m;
+    if (s.dead) {
+      s.dead += dt;
+      body.rotation.x = -Math.min(1.55, s.dead * 5);
+      body.position.y = 0.12;
+      // quem morre pros zumbis levanta como um deles
+      if (s.turns && s.dead > 12) {
+        spawnZ(false);
+        Object.assign(zombies[zombies.length - 1], { x: s.x, z: s.z });
+        S.remove(g);
+        survivors.splice(i, 1);
+      } else if (s.dead > 30) {
+        S.remove(g);
+        survivors.splice(i, 1);
+      }
+      continue;
+    }
+    const arm = survivorTick(s, dt);
+    legs[0].p.rotation.x = Math.sin(s.ph) * 0.45;
+    legs[1].p.rotation.x = -Math.sin(s.ph) * 0.45;
+    arms[0].p.rotation.x = arm;
+    g.position.set(s.x, 0, s.z);
+  }
+  if (trading && (trading.dead || Math.hypot(trading.x - P.x, trading.z - P.z) > 2.6)) closePanel();
+}
+
+function openTrade(s) {
+  closePanel();
+  trading = s;
+  openedAt = performance.now();
+  showTrade();
+}
+function showTrade() {
+  const s = trading,
+    p = $('panel');
+  p.style.display = 'block';
+  p.innerHTML = '';
+  const el = (tag, txt, parent) => {
+    const e = document.createElement(tag);
+    if (txt != null) e.textContent = txt;
+    (parent || p).appendChild(e);
+    return e;
+  };
+  const btn = (txt, fn, parent) => {
+    el('button', txt, parent).onclick = () => {
+      if (performance.now() - openedAt < 400 || trading !== s) return;
+      fn();
+      refreshLook();
+      if (trading === s) showTrade();
+    };
+  };
+  const row = (it, info) => {
+    const r = el('div');
+    r.className = 'it';
+    el('small', info, el('span', itemName(it), r));
+    return r;
+  };
+  btn('Fechar', closePanel, el('h2', s.name + ' · crédito ' + s.credit));
+  el('h3', 'Oferecer (vira crédito)');
+  const mine = carried();
+  if (!mine.length) el('small', 'Você não tem nada nas mãos nem nos bolsos');
+  mine.forEach((it) =>
+    btn(
+      'Dar +' + sellValue(it),
+      () => {
+        if (it.inv && it.inv.length) return say('Esvazie antes de oferecer');
+        removeFromMe(it);
+        s.items.push(it);
+        s.credit += sellValue(it);
+        snd('pick', 0.6);
+      },
+      row(it, 'com você'),
+    ),
+  );
+  el('h3', 'Pegar');
+  if (!s.items.length) el('small', 'Não sobrou nada');
+  s.items.forEach((it) =>
+    btn(
+      'Pegar -' + valueOf(it),
+      () => {
+        if (s.credit < valueOf(it)) return say('Falta crédito. Ofereça alguma coisa antes');
+        if (!take(it)) return say('Não cabe em você agora');
+        s.items.splice(s.items.indexOf(it), 1);
+        s.credit -= valueOf(it);
+        snd('pick', 0.6);
+      },
+      row(it, 'com ' + s.name),
+    ),
+  );
+}

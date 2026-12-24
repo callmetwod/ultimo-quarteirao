@@ -14,6 +14,7 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Sons de zumbis, passos, portas e madeira
 - Ciclo de dia e noite, instalável como app (PWA)
 - Partida salva automaticamente no aparelho; morrer apaga o save
+- Sobreviventes amigáveis e hostis, reputação e troca de itens
 - Menu de pausa com volume e sensibilidade da câmera
 - Ferimentos (arranhão, corte, pé torcido), sono e som ambiente
 - Armas que quebram, comida que estraga, água da chuva e fogão

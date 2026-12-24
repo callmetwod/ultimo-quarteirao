@@ -128,7 +128,7 @@ function kill(q) {
   }
 }
 function front(range, arc) {
-  return zombies
+  return [...zombies, ...survivors]
     .filter((q) => {
       if (q.dead) return false;
       const dist = Math.hypot(q.x - P.x, q.z - P.z);
@@ -152,6 +152,12 @@ function push() {
     .slice(0, 2)
     .forEach((q) => {
       const a = Math.atan2(q.x - P.x, q.z - P.z);
+      if (q.mood) {
+        for (let i = 0; i < 4; i++) collide(q, 0.22, Math.sin(a) * 0.3, Math.cos(a) * 0.3);
+        q.stun = 1.3;
+        q.wind = 0;
+        return;
+      }
       for (let i = 0; i < 4; i++) collide(q, 0.22, Math.sin(a) * 0.3, Math.cos(a) * 0.3);
       q.stun = 1.3;
       q.cd = Math.max(q.cd, 1.3);
@@ -175,7 +181,13 @@ function attack() {
   P.st = Math.max(0, P.st - 4 - (w ? D[w.id].kg * 3 : 0));
   snd(w && w.id == 'faca' ? 'knife' : 'swing', 0.5);
   const best = front(d.reach + 0.2, 1)[0];
-  if (best) {
+  if (best && best.mood) {
+    collide(best, 0.22, Math.sin(P.yaw) * (d.kb || 0.1), Math.cos(P.yaw) * (d.kb || 0.1));
+    hurtSurvivor(best, d.dmg * rnd(0.8, 1.2) * (tired ? 0.5 : 1), true);
+    best.wind = 0;
+    snd('hit', 0.8);
+    if (w) wearOut(w);
+  } else if (best) {
     const down = best.down > 0;
     best.hp -= d.dmg * rnd(0.8, 1.2) * (tired ? 0.5 : 1) * (down ? 2.5 : 1);
     best.stun = 0.35 + (d.kb || 0) * 0.6;
@@ -346,6 +358,13 @@ function target() {
     ))
   )
     c.push([r[1] + 0.3, 'sofa', r[0]]);
+  if (
+    (r = nearest(
+      alive().filter((s) => s.mood == 'friendly'),
+      1.9,
+    ))
+  )
+    c.push([r[1] - 0.3, 'npc', r[0]]);
   c.sort((a, b) => a[0] - b[0]);
   const board = P.hands[0] && (P.hands[0].id == 'tabua' || P.hands[0].id == 'lencol');
   if (board) {
@@ -362,6 +381,7 @@ function target() {
 function label(t) {
   if (!t) return 'Usar';
   const [, k, o] = t;
+  if (k == 'npc') return 'Trocar com ' + o.name.split(' ').pop();
   if (k == 'trap') return 'Montar armadilha';
   if (k == 'sofa') return 'Dormir';
   if (k == 'fix') {
@@ -413,7 +433,8 @@ function use() {
   const t = target();
   if (!t) return;
   const [, k, o] = t;
-  if (k == 'trap') buildTrap();
+  if (k == 'npc') openTrade(o);
+  else if (k == 'trap') buildTrap();
   else if (k == 'sofa') goToSleep();
   else if (k == 'fix') ({ stove: cook, barrel: fillBottle, gen: useGen })[o.fix]();
   else if (k == 'drop') {

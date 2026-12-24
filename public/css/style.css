@@ -335,6 +335,18 @@ button:active {
 #sleep button {
   padding: 14px 40px;
 }
+#hurt {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse, #0000 45%, #a00c 100%);
+}
+#screen h1 small {
+  font-size: 12px;
+  color: #c9a45c;
+  vertical-align: middle;
+}
 #screen {
   z-index: 4;
   position: fixed;

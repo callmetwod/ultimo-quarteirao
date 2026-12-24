@@ -85,6 +85,8 @@ function goToSleep() {
   if (P.sleep > 80) return say('Você está sem sono');
   if (zombies.some((q) => !q.dead && Math.hypot(q.x - P.x, q.z - P.z) < 5))
     return say('Tem zumbi perto demais');
+  if (alive().some((s) => s.mood == 'hostile' && Math.hypot(s.x - P.x, s.z - P.z) < 8))
+    return say('Tem gente armada por perto');
   sleeping = true;
   P.run = false;
   marks();

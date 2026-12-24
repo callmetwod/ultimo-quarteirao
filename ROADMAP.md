@@ -20,9 +20,9 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Gerador, combustível e luz à noite
 
 ## 0.5 · Pessoas
-- [ ] Sobreviventes amigáveis e hostis
-- [ ] Reputação: atacar um amigável o torna hostil
-- [ ] Troca de itens
+- [x] Sobreviventes amigáveis e hostis
+- [x] Reputação: atacar um amigável o torna hostil
+- [x] Troca de itens
 
 ## 0.6 · Armas de fogo
 - [ ] Pistola e espingarda, com munição rara

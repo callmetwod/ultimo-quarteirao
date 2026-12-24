@@ -4,7 +4,7 @@
 const SAVE_KEY = 'uq_save';
 let loaded = false;
 const PLAYER =
-  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base'.split(
+  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep'.split(
     ' ',
   );
 
@@ -23,6 +23,19 @@ function snapshot() {
       open: o.open,
       broken: o.broken,
       hp: o.hp,
+    })),
+    people: alive().map((s) => ({
+      name: s.name,
+      x: s.x,
+      z: s.z,
+      home: s.home,
+      hp: s.hp,
+      mood: s.mood,
+      weapon: s.weapon,
+      shirt: s.shirt,
+      credit: s.credit,
+      items: s.items,
+      met: s.met,
     })),
     traps: traps.map(({ x, z, uses }) => ({ x, z, uses })),
     gen: { fuel: gen.fuel, on: gen.on },
@@ -104,6 +117,11 @@ function restore(s) {
     Object.assign(q, { x: z.x, z: z.z, hp: z.hp, down: z.down });
     q.m.g.position.set(z.x, 0, z.z);
     q.m.g.rotation.y = z.yaw;
+  }
+  if (s.people) {
+    survivors.forEach((p) => S.remove(p.m.g));
+    survivors = [];
+    for (const p of s.people) addSurvivor(p).met = p.met;
   }
   makeGrid();
   refreshLook();
