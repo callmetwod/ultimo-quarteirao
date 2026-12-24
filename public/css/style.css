@@ -343,3 +343,10 @@ button:active {
   bottom: calc(30px + env(safe-area-inset-bottom));
   margin: 0;
 }
+
+/* em retrato, as barras ficam acima do botão */
+@media (orientation: portrait) {
+  #grab {
+    padding-bottom: calc(220px + env(safe-area-inset-bottom));
+  }
+}
