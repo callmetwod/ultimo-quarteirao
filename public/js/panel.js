@@ -34,7 +34,7 @@ function show() {
     b.onclick = () => {
       if (performance.now() - openedAt < 400) return;
       const sound = { Vestir: 'wear', Tirar: 'wear', Largar: 'drop', Fechar: null, Equipar: null };
-      const kind = txt in sound ? sound[txt] : txt == 'Usar' ? 'wear' : 'pick';
+      const kind = txt in sound ? sound[txt] : txt == 'Curar' ? 'wear' : 'pick';
       if (kind) snd(kind, 0.6);
       fn();
       refreshLook();
@@ -117,26 +117,7 @@ function show() {
   }
   const acts = (it, r, inHand) => {
     const d = D[it.id];
-    if (d.food || d.drink)
-      btn(
-        d.food ? 'Comer' : 'Beber',
-        () => {
-          P.food = Math.min(100, P.food + (d.food || 0));
-          P.water = Math.min(100, P.water + (d.drink || 0));
-          removeFromMe(it);
-        },
-        r,
-      );
-    if (d.heal)
-      btn(
-        'Usar',
-        () => {
-          P.bleed = false;
-          P.hp = Math.min(100, P.hp + d.heal);
-          removeFromMe(it);
-        },
-        r,
-      );
+    if (d.food || d.drink || d.heal) btn(useLabel(it), () => consume(it), r);
     if (d.dmg && P.hands[0] !== it) btn('Equipar', () => equip(it), r);
     if (inHand && longW(it) && !P.wear.sling)
       btn(
@@ -147,28 +128,7 @@ function show() {
         },
         r,
       );
-    if (d.wear)
-      btn(
-        'Vestir',
-        () => {
-          const old = P.wear[d.wear];
-          removeFromMe(it);
-          P.wear[d.wear] = it;
-          if (old) {
-            if (old.inv) {
-              while (old.inv.length) {
-                const x = old.inv[0],
-                  s = D[x.id].s;
-                if (it.inv && s <= d.max && used(it.inv) + s <= d.cap) it.inv.push(x);
-                else dropItem(x, P.x, P.z);
-                old.inv.shift();
-              }
-            }
-            if (!toHands(old) && !stash(old)) dropItem(old, P.x, P.z);
-          }
-        },
-        r,
-      );
+    if (d.wear) btn('Vestir', () => wearItem(it), r);
     if (inHand) {
       btn(
         'Guardar',

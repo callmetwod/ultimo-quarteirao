@@ -82,6 +82,8 @@ press('bPush', push);
 press('bUse', use);
 press('bDrag', toggleDrag);
 press('bDrop', drop);
+press('bItem', useHeld);
+press('bStow', stow);
 press('gbtn', struggle);
 press('bBag', () => {
   if (grab) return;

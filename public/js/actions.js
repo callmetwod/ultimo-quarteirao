@@ -85,6 +85,18 @@ function bite() {
     snd('cloth', 0.8);
     return;
   }
+  // dois ou mais em cima: não soltam, começam a te comer
+  if (grab.list.length >= 2) {
+    infect();
+    grab.eating = true;
+    grab.p = 0;
+    grab.need = 60 + 30 * grab.list.length;
+    $('gtxt').textContent = 'ESTÃO TE COMENDO VIVO! Se solte!';
+    snd('attack', 1, 0.7);
+    if (navigator.vibrate) navigator.vibrate([200, 80, 400]);
+    saveGame(); // fechar o jogo não desfaz a mordida
+    return;
+  }
   grab.list.forEach((q) => {
     q.cd = 3.5;
     q.stun = 1.5;
@@ -94,12 +106,15 @@ function bite() {
   endGrab();
   snd('attack', 1, 0.7);
   if (navigator.vibrate) navigator.vibrate([200, 80, 400]);
+  infect();
+  saveGame(); // fechar o jogo não desfaz a mordida
+}
+function infect() {
   if (!P.inf) {
     P.inf = 75;
     P.bleed = true;
     say('VOCÊ FOI MORDIDO. Não tem cura.');
   } else say('Outra mordida. Você já está infectado');
-  saveGame(); // fechar o jogo não desfaz a mordida
 }
 function kill(q) {
   if (!q.dead) {
@@ -169,6 +184,73 @@ function attack() {
     if (best.hp <= 0) kill(best);
   }
   noise(d.noise || 2);
+}
+const useLabel = (it) => {
+  const d = D[it.id];
+  return d.food ? 'Comer' : d.drink ? 'Beber' : d.heal ? 'Curar' : d.wear ? 'Vestir' : null;
+};
+function consume(it) {
+  const d = D[it.id];
+  if (d.heal) {
+    P.bleed = false;
+    P.hp = Math.min(100, P.hp + d.heal);
+  } else {
+    P.food = Math.min(100, P.food + (d.food || 0));
+    P.water = Math.min(100, P.water + (d.drink || 0));
+  }
+  removeFromMe(it);
+}
+function wearItem(it) {
+  const d = D[it.id],
+    old = P.wear[d.wear];
+  removeFromMe(it);
+  P.wear[d.wear] = it;
+  if (!old) return;
+  if (old.inv) {
+    while (old.inv.length) {
+      const x = old.inv.shift();
+      if (it.inv && D[x.id].s <= d.max && used(it.inv) + D[x.id].s <= d.cap) it.inv.push(x);
+      else dropItem(x, P.x, P.z);
+    }
+  }
+  if (!toHands(old) && !stash(old)) dropItem(old, P.x, P.z);
+}
+const usable = () => P.hands.find((i) => i && useLabel(i));
+function useHeld() {
+  const it = usable();
+  if (grab || !it) return;
+  const verb = useLabel(it);
+  if (D[it.id].wear) wearItem(it);
+  else consume(it);
+  snd(verb == 'Vestir' || verb == 'Curar' ? 'wear' : 'pick', 0.6);
+  say(verb + ': ' + D[it.id].n);
+  refreshLook();
+}
+// libera as mãos: arma comprida vai pras costas, o resto pro bolso ou mochila
+function stowLabel() {
+  const it = P.hands[0] || P.hands[1];
+  if (!it) return P.wear.sling ? 'Sacar' : null;
+  if (longW(it) && !P.wear.sling) return 'Nas costas';
+  return it.id == 'tabua' ? null : 'Guardar';
+}
+function stow() {
+  const label = stowLabel();
+  if (grab || !label) return;
+  if (label == 'Sacar') equip(P.wear.sling);
+  else {
+    const i = P.hands[0] ? 0 : 1,
+      it = P.hands[i];
+    P.hands[i] = null;
+    if (label == 'Nas costas') P.wear.sling = it;
+    else if (!stash(it)) {
+      P.hands[i] = it;
+      say('Não cabe nos bolsos nem na mochila');
+      return;
+    }
+    snd('pick', 0.6);
+    say(label + ': ' + D[it.id].n);
+  }
+  refreshLook();
 }
 const longW = (it) => D[it.id].dmg && D[it.id].s >= 4;
 const stats = (d) =>

@@ -59,11 +59,14 @@ function update(dt) {
     R.domElement.style.filter = `sepia(${k * 0.7}) hue-rotate(${k * 55}deg) blur(${P.inf < 20 ? (20 - P.inf) * 0.12 : 0}px)`;
   }
   if (grab) {
-    grab.t -= dt;
+    if (grab.eating) P.hp -= dt * (grab.list.length > 2 ? 20 : 12);
+    else grab.t -= dt;
     grab.p = Math.max(0, grab.p - dt * 10);
-    $('gt').style.width = clamp((grab.t / grab.max) * 100, 0, 100) + '%';
+    // sendo comido, a barra vermelha passa a mostrar a vida
+    const left = grab.eating ? P.hp : (grab.t / grab.max) * 100;
+    $('gt').style.width = clamp(left, 0, 100) + '%';
     $('gp').style.width = clamp((grab.p / grab.need) * 100, 0, 100) + '%';
-    if (grab.t <= 0) bite();
+    if (!grab.eating && grab.t <= 0) bite();
   }
   /* movimento */
   let ix = joy.x + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0),
@@ -208,6 +211,12 @@ function draw(dt) {
   const held = P.hands[0] || P.hands[1];
   $('bDrop').style.display = held ? '' : 'none';
   if (held) $('dTxt').textContent = held.id == 'tabua' ? 'Largar tábua' : 'Largar';
+  const item = usable(),
+    keep = stowLabel();
+  $('bItem').style.display = item ? '' : 'none';
+  if (item) $('iTxt').textContent = useLabel(item);
+  $('bStow').style.display = keep ? '' : 'none';
+  if (keep) $('sTxt').textContent = keep;
   const wp = P.hands.find((i) => i && D[i.id].dmg);
   $('aTxt').textContent = wp ? D[wp.id].n.split(' ')[0] : 'Socar';
   $('bDrag').style.display =
@@ -229,6 +238,7 @@ function draw(dt) {
   R.render(S, C);
 }
 function die(turned) {
+  const eaten = grab && grab.eating;
   running = false;
   clearSave();
   $('new').hidden = true;
@@ -241,7 +251,11 @@ function die(turned) {
   } catch (e) {}
   const sc = $('screen');
   sc.style.display = 'flex';
-  sc.querySelector('h1').textContent = turned ? 'Você virou um deles' : 'Você morreu';
+  sc.querySelector('h1').textContent = turned
+    ? 'Você virou um deles'
+    : eaten
+      ? 'Você foi devorado'
+      : 'Você morreu';
   sc.querySelector('p').textContent =
     'Sobreviveu até o dia ' + day + ' e derrubou ' + P.kills + ' zumbis.';
   sc.querySelector('ul').style.display = 'none';
