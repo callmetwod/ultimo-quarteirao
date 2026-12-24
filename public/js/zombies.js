@@ -32,6 +32,10 @@ function spawnZ(chase) {
     down: 0,
     dead: 0,
     ph: rnd(0, 6),
+    rage: 0,
+    wait: 0,
+    heard: false,
+    banging: false,
     aware: false,
   });
 }
@@ -40,30 +44,55 @@ const indoor = (x, z) =>
   (x >= 5 && x <= 12 && z >= -12 && z <= -5) ||
   (x >= 6 && x <= 14 && z >= 7 && z <= 14) ||
   (x >= -13 && x <= -8 && z >= 8 && z <= 13);
+// Barulho contínuo (várias tábuas, arrastar móvel) é o único que faz zumbi atacar sem ver ninguém
+let clock = 0,
+  dinTotal = 0,
+  dinLast = -99;
+function din(amount) {
+  if (clock - dinLast > 9) dinTotal = 0;
+  dinTotal += amount;
+  dinLast = clock;
+}
+const siege = () => dinTotal >= 3 && clock - dinLast < 3.5;
+const canBreak = (q) => q.rage > 0 || (q.heard && siege());
+function wanderAway(q) {
+  for (let i = 0; i < 30; i++) {
+    const x = Math.round(rnd(1 - N, N - 1)),
+      z = Math.round(rnd(1 - N, N - 1));
+    if (Math.hypot(x - q.x, z - q.z) > 8 && !indoor(x, z) && !grid[cell(z) * G + cell(x)])
+      return { x, z };
+  }
+  return null;
+}
 function noise(r, x, z) {
   for (const q of zombies)
     if (!q.dead && Math.hypot(q.x - (x ?? P.x), q.z - (z ?? P.z)) < r) {
       q.goal = { x: x ?? P.x, z: z ?? P.z };
       q.think = Math.min(q.think, 0.2);
+      q.heard = true;
+      q.wait = 0;
     }
 }
 function breakHit(o, dmg) {
   o.hp -= dmg;
-  snd(90, 0.15, 'sawtooth', Math.max(0.01, 0.09 - Math.hypot(o.x - P.x, o.z - P.z) * 0.005));
+  snd('bang', near(o, 22));
   if (o.hp > 0) return;
   if (o.type) {
     if (o.planks) {
       o.planks--;
       o.g.remove(o.plankM.pop());
       o.hp = o.planks ? 60 : o.type == 'door' ? 40 : 20;
+      snd('wood', near(o, 30));
       say('Uma tábua quebrou!');
     } else {
       o.broken = true;
+      if (o.curtain) dropCurtain(o);
       if (o.glass) o.glass.visible = false;
       if (o.leaf) {
         o.leaf.rotation.y = -2;
       }
       if (o.type == 'window') o.g.scale.y = 0.5;
+      snd(o.type == 'door' ? 'wood' : 'crack', near(o, 30));
       say(o.type == 'door' ? 'Arrombaram uma porta!' : 'Quebraram uma janela!');
     }
   } else {
@@ -104,9 +133,22 @@ function updateZ(dt, night) {
       continue;
     }
     const d = Math.hypot(P.x - q.x, P.z - q.z);
+    if (Math.random() < dt * 0.03) snd('zombie', near(q, 12) * 0.5);
     q.cd -= dt;
     q.stun -= dt;
     q.think -= dt;
+    q.rage -= dt;
+    // o barulho parou: fica parado um pouco e depois vai embora
+    if (q.banging && !canBreak(q)) {
+      q.banging = q.heard = false;
+      q.path = [];
+      q.goal = null;
+      q.wait = 3;
+    }
+    if (q.wait > 0) {
+      q.wait -= dt;
+      if (q.wait <= 0) q.goal = wanderAway(q);
+    }
     const view = (night ? 8 : 13) * (P.sneak ? 0.5 : 1),
       front =
         ((P.x - q.x) * Math.sin(g.rotation.y) + (P.z - q.z) * Math.cos(g.rotation.y)) / (d || 1);
@@ -114,18 +156,21 @@ function updateZ(dt, night) {
       q.think = rnd(0.5, 0.9);
       if ((d < 1.8 && sees(q, P)) || (d < view && (front > 0.2 || q.aware) && sees(q, P))) {
         if (!q.aware) {
-          snd(70 + rnd(0, 30), 0.6, 'sawtooth', 0.06);
+          snd('zombie', near(q));
         }
         q.aware = true;
+        q.rage = 5;
+        q.wait = 0;
         q.goal = { x: P.x, z: P.z };
       } else q.aware = false;
-      if (!q.goal && Math.random() < 0.15)
+      if (!q.goal && q.wait <= 0 && Math.random() < 0.15)
         q.goal = {
           x: clamp(q.x + rnd(-5, 5), 1 - N, N - 1),
           z: clamp(q.z + rnd(-5, 5), 1 - N, N - 1),
         };
-      q.path = q.goal && d < 60 ? path(q.x, q.z, q.goal.x, q.goal.z) : [];
-      if (q.goal && !q.path.length && Math.hypot(q.goal.x - q.x, q.goal.z - q.z) < 1) q.goal = null;
+      q.path = q.goal && d < 60 ? path(q.x, q.z, q.goal.x, q.goal.z, canBreak(q)) : [];
+      // chegou o mais perto que dava: desiste
+      if (q.goal && !q.path.length) q.goal = null;
     }
     let tx = null,
       tz = null,
@@ -143,10 +188,12 @@ function updateZ(dt, night) {
       if (o && breakable(o) && Math.hypot(tx - q.x, tz - q.z) < 1.3) {
         g.rotation.y = Math.atan2(tx - q.x, tz - q.z);
         tx = null;
-        if (q.cd <= 0 && q.goal) {
+        if (!canBreak(q)) q.path = [];
+        else if (q.cd <= 0 && q.goal) {
+          q.banging = true;
           q.cd = 1.2;
           breakHit(o, 11);
-          q.path = path(q.x, q.z, q.goal.x, q.goal.z);
+          q.path = path(q.x, q.z, q.goal.x, q.goal.z, true);
         }
       } else if (Math.hypot(tx - q.x, tz - q.z) < 0.15) {
         q.path.shift();

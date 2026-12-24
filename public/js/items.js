@@ -58,6 +58,7 @@ const D = {
     c: 0xa23b2e,
   },
   pregos: { n: 'Caixa de pregos', s: 1, kg: 0.3, c: 0x70757a, uses: 12 },
+  lencol: { n: 'Lençol', s: 3, kg: 0.5, c: 0xd3cdbd },
   tabua: { n: 'Tábua', s: 6, kg: 4, h: 2, c: 0x9c7546 },
   cargo: { n: 'Calça cargo', s: 3, kg: 0.7, wear: 'legs', cap: 8, max: 2, c: 0x4d5238 },
   jeans: { n: 'Calça jeans', s: 3, kg: 0.7, wear: 'legs', cap: 4, max: 1, c: 0x303b52 },

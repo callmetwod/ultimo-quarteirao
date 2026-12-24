@@ -100,7 +100,7 @@ const KIND = {
     c: 0x523826,
     cap: 30,
     empty: 0.45,
-    loot: ['jaqueta', 'moletom', 'cargo', 'luvas', 'taco', 'jeans', 'trilha'],
+    loot: ['jaqueta', 'moletom', 'cargo', 'luvas', 'taco', 'jeans', 'trilha', 'lencol'],
   },
   banheiro: {
     n: 'Armário do banheiro',
@@ -128,7 +128,7 @@ const KIND = {
     cap: 14,
     move: true,
     empty: 0.65,
-    loot: ['barra', 'luvas', 'atadura', 'refri', 'pregos'],
+    loot: ['barra', 'luvas', 'atadura', 'refri', 'pregos', 'lencol'],
   },
   sofa: { n: 'Sofá', w: 0.95, h: 0.7, c: 0x5e3434, cap: 0, move: true, loot: [] },
   estante: {
@@ -294,7 +294,7 @@ function build() {
   furniture('cozinha', -10, -10, 0);
   furniture('roupa', -5, -10, 0, ['escolar']);
   furniture('sofa', -8, -7, Math.PI);
-  furniture('comoda', -11, -6, Math.PI / 2);
+  furniture('comoda', -11, -6, Math.PI / 2, ['lencol']);
   furniture('estante', -4, -7, -Math.PI / 2);
   /* casa 2 */
   house(5, -12, 8, 8, 0x7a6f66, ['0,4'], ['0,2', '3,7', '5,7', '7,4', '3,0']);

@@ -84,8 +84,10 @@ function update(dt) {
     stepT -= dt;
     if (stepT <= 0) {
       stepT = running_ ? 0.3 : 0.55;
-      noise(running_ ? 9 : P.sneak ? 1 : P.drag ? 7 : 3.5);
-      if (!P.sneak) snd(60, 0.05, 'triangle', running_ ? 0.05 : 0.025);
+      if (P.drag) din(0.5);
+      noise(running_ ? 9 : P.sneak ? 1 : P.drag ? 10 : 3.5);
+      if (!P.sneak) snd('step', running_ ? 0.5 : 0.28);
+      if (P.drag) snd('drag', 0.5, 0.7);
     }
   } else walk = 0;
   P.st = Math.min(100, P.st + dt * (mag > 0.12 ? 6 : 13) * (P.water > 25 && P.food > 25 ? 1 : 0.4));
@@ -96,6 +98,7 @@ function update(dt) {
     o.z = P.z + Math.cos(P.yaw) * 0.85;
     o.g.position.set(o.x, 0, o.z);
   }
+  clock += dt;
   updateZ(dt, night);
   for (const o of conts)
     if (o.door)
@@ -275,6 +278,8 @@ function reset() {
     grace: 0,
   });
   grab = null;
+  dinTotal = 0;
+  dinLast = -99;
   $('grab').style.display = 'none';
   camPitch = 0.36;
   R.domElement.style.filter = '';
@@ -303,6 +308,7 @@ function start() {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     AC.resume();
+    loadSounds();
   } catch (e) {}
   $('screen').style.display = 'none';
   running = true;

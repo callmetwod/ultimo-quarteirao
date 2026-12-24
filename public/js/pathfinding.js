@@ -14,13 +14,16 @@ function makeGrid() {
 }
 const passable = (o) => o.type && (o.broken || (o.open && !o.planks));
 const breakable = (o) => o && (o.type || o.kind);
-function path(ax, az, bx, bz) {
+// Sem permissão pra arrombar, leva até o ponto alcançável mais próximo do alvo
+function path(ax, az, bx, bz, smash) {
   const s = cell(az) * G + cell(ax),
     t = cell(bz) * G + cell(bx),
     cost = new Map([[s, 0]]),
     from = new Map(),
     open = [[0, s]];
-  let it = 0;
+  let it = 0,
+    best = s,
+    bestDist = Math.abs((s % G) - (t % G)) + Math.abs(((s / G) | 0) - ((t / G) | 0));
   while (open.length && it++ < 1600) {
     let m = 0;
     for (let i = 1; i < open.length; i++) if (open[i][0] < open[m][0]) m = i;
@@ -39,20 +42,27 @@ function path(ax, az, bx, bz) {
       if (x < 0 || z < 0 || x >= G || z >= G) continue;
       const n = z * G + x,
         o = grid[n];
-      if (o && !breakable(o) && n != t) continue;
+      if (o && (!smash || !breakable(o)) && (n != t || !smash)) continue;
       const g = cost.get(c) + 1 + (o ? 14 + (o.planks || 0) * 8 : 0);
       if (!cost.has(n) || g < cost.get(n)) {
         cost.set(n, g);
         from.set(n, c);
-        open.push([g + Math.abs(x - (t % G)) + Math.abs(z - ((t / G) | 0)), n]);
+        const left = Math.abs(x - (t % G)) + Math.abs(z - ((t / G) | 0));
+        if (left < bestDist) {
+          best = n;
+          bestDist = left;
+        }
+        open.push([g + left, n]);
       }
     }
   }
-  if (!from.has(t)) return [];
   const out = [];
-  for (let c = t; c != s; c = from.get(c)) out.unshift([(c % G) - N, ((c / G) | 0) - N]);
+  for (let c = from.has(t) ? t : best; c != s; c = from.get(c))
+    out.unshift([(c % G) - N, ((c / G) | 0) - N]);
   return out;
 }
+// vidro só deixa ver sem tábua e sem lençol
+const seeThrough = (o) => (o.type == 'window' ? !o.planks && !o.curtain : !o.type && o.sight);
 function sees(a, b) {
   const dx = b.x - a.x,
     dz = b.z - a.z,
@@ -61,7 +71,7 @@ function sees(a, b) {
     const x = a.x + (dx * t) / d,
       z = a.z + (dz * t) / d;
     const o = grid[cell(z) * G + cell(x)];
-    if (o && !o.sight && !o.glass) return false;
+    if (o && !seeThrough(o)) return false;
   }
   return true;
 }
