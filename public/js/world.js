@@ -1,8 +1,9 @@
 'use strict';
 // Mapa, casas, móveis e loot
 
-const N = 22;
-let solids = [],
+const N = 32;
+let furnitureCount = 0,
+  solids = [],
   conts = [],
   doors = [],
   drops = [],
@@ -118,7 +119,7 @@ const KIND = {
     c: 0x6b3430,
     cap: 30,
     empty: 0.4,
-    loot: ['pregos', 'pedecabra', 'luvas', 'machado', 'faca', 'taco'],
+    loot: ['pregos', 'pedecabra', 'luvas', 'machado', 'faca', 'taco', 'cartucho'],
   },
   comoda: {
     n: 'Cômoda',
@@ -129,6 +130,33 @@ const KIND = {
     move: true,
     empty: 0.65,
     loot: ['barra', 'luvas', 'atadura', 'refri', 'pregos', 'lencol'],
+  },
+  prateleira: {
+    n: 'Prateleira',
+    w: 0.95,
+    h: 1.5,
+    c: 0x8b8f94,
+    cap: 24,
+    empty: 0.45,
+    loot: ['feijao', 'barra', 'arroz', 'refri', 'agua', 'garrafa', 'isqueiro'],
+  },
+  farmacia: {
+    n: 'Armário da farmácia',
+    w: 0.9,
+    h: 1.6,
+    c: 0xc7cfc8,
+    cap: 16,
+    empty: 0.35,
+    loot: ['atadura', 'atadura', 'kit', 'agua'],
+  },
+  armario: {
+    n: 'Armário da polícia',
+    w: 0.9,
+    h: 1.8,
+    c: 0x39424f,
+    cap: 30,
+    empty: 0.3,
+    loot: ['municao', 'cartucho', 'atadura', 'jaqueta'],
   },
   sofa: { n: 'Sofá', w: 0.95, h: 0.7, c: 0x5e3434, cap: 0, move: true, loot: [] },
   estante: {
@@ -185,7 +213,7 @@ function furniture(kind, x, z, face, must) {
     g.add(o.stock);
   }
   solid(o);
-  o.id = conts.length;
+  o.id = furnitureCount++;
   conts.push(o);
   if (k.cap) {
     const roll = Math.random(),
@@ -274,6 +302,48 @@ function unDrop(d) {
   drops.splice(drops.indexOf(d), 1);
 }
 
+/* zona nova: mercado, farmácia, delegacia e mais uma casa */
+function buildTown() {
+  house(-30, -28, 12, 9, 0x7d7f86, ['5,8', '6,8'], ['2,8', '9,8', '0,4', '11,4', '3,0', '8,0']);
+  for (const x of [-28, -26, -24, -22]) furniture('prateleira', x, -27, 0);
+  furniture('prateleira', -27, -24, 0);
+  furniture('geladeira', -21, -27, 0, ['agua', 'agua']);
+  house(20, -28, 8, 7, 0x9aa39a, ['3,6'], ['1,6', '5,6', '0,3', '7,3']);
+  furniture('farmacia', 21, -27, 0, ['atadura', 'kit']);
+  furniture('farmacia', 23, -27, 0, ['atadura']);
+  furniture('farmacia', 25, -27, 0);
+  house(18, 20, 10, 9, 0x56606e, ['4,0'], ['2,0', '7,0', '0,4', '9,4']);
+  furniture('armario', 20, 27, Math.PI, ['pistola', 'municao']);
+  furniture('armario', 23, 27, Math.PI, ['espingarda', 'cartucho']);
+  furniture('armario', 26, 27, Math.PI, ['municao']);
+  furniture('comoda', 26, 22, -Math.PI / 2, ['isqueiro']);
+  house(-28, 18, 8, 8, 0x86705f, ['4,0'], ['2,0', '6,0', '0,4', '7,4']);
+  furniture('geladeira', -27, 24, Math.PI);
+  furniture('cozinha', -25, 24, Math.PI);
+  furniture('roupa', -23, 24, Math.PI);
+  furniture('sofa', -25, 21, 0);
+  for (const [x, z] of [
+    [-27, -8],
+    [-26, 6],
+    [-29, 29],
+    [-8, 27],
+    [6, 28],
+    [29, 5],
+    [27, -12],
+    [8, -27],
+    [-8, -28],
+    [12, 24],
+    [-19, 28],
+    [28, -2],
+    [-25, -15],
+    [2, -20],
+  ]) {
+    cyl(0.18, 0.25, 1.4, 0x4f3a28, x, 0.7, z);
+    cyl(0, 1.1, 2.6, 0x27382a, x, 2.6, z);
+    aabb(x, z, 0.6, 0.6, { sight: true });
+  }
+}
+
 function build() {
   box(2 * N + 14, 0.2, 2 * N + 14, 0x3f4a30, 0, -0.11, 0);
   box(4, 0.02, 2 * N, 0x2e3033, 0, 0.005, 0);
@@ -296,7 +366,7 @@ function build() {
   furniture('roupa', -5, -10, 0, ['escolar']);
   furniture('sofa', -8, -7, Math.PI);
   furniture('comoda', -11, -6, Math.PI / 2, ['lencol']);
-  furniture('estante', -4, -7, -Math.PI / 2);
+  furniture('estante', -5, -7, -Math.PI / 2);
   /* casa 2 */
   house(5, -12, 8, 8, 0x7a6f66, ['0,4'], ['0,2', '3,7', '5,7', '7,4', '3,0']);
   furniture('geladeira', 6, -11, 0);
@@ -322,6 +392,7 @@ function build() {
   dropItem(mk('galao'), 11, 4);
   buildShelter();
   spawnSurvivors();
+  buildTown();
   /* carros e árvores */
   [
     [3, 9, 0x5a2f2a],

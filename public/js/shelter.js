@@ -6,6 +6,10 @@ const HOUSES = [
   { x0: 5, x1: 12, z0: -12, z1: -5 },
   { x0: 6, x1: 14, z0: 7, z1: 14 },
   { x0: -13, x1: -8, z0: 8, z1: 13 },
+  { x0: -30, x1: -19, z0: -28, z1: -20, name: 'Mercado' },
+  { x0: 20, x1: 27, z0: -28, z1: -22, name: 'Farmácia' },
+  { x0: 18, x1: 27, z0: 20, z1: 28, name: 'Delegacia' },
+  { x0: -28, x1: -21, z0: 18, z1: 25 },
 ];
 const houseAt = (x, z) => HOUSES.findIndex((h) => x >= h.x0 && x <= h.x1 && z >= h.z0 && z <= h.z1);
 const inBase = () => P.base !== null && houseAt(P.x, P.z) === P.base;

@@ -32,6 +32,7 @@
       <div class="bar"><i id="sl" style="background: #8d7bb5"></i></div>
     </div>
     <div id="hurt"></div>
+    <div id="aim" aria-hidden="true"></div>
     <div id="info"></div>
     <button id="bPause" aria-label="Pausar">❚❚</button>
     <div id="msg" aria-live="polite"></div>
@@ -101,6 +102,7 @@
     <div id="pause">
       <div>
         <h2>Pausado</h2>
+        <canvas id="map" width="300" height="300" aria-label="Mapa do bairro"></canvas>
         <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" /></label>
         <label
           >Sensibilidade da câmera <input id="sens" type="range" min="0.4" max="2" step="0.1"
@@ -112,7 +114,7 @@
     </div>
     <div id="screen">
       <div>
-        <h1>Último Quarteirão <small>alpha 0.5</small></h1>
+        <h1>Último Quarteirão <small>beta 0.9</small></h1>
         <p>Sobreviva o máximo de dias num bairro cercado.</p>
         <ul>
           <li>Joystick anda. Arraste o resto da tela pra girar a câmera.</li>
@@ -131,6 +133,7 @@
             Durma no sofá, cozinhe no fogão, pegue água no barril e ligue o gerador (faz barulho).
           </li>
           <li>Nem todo mundo é inimigo: dá pra trocar itens. Lenço vermelho é hostil.</li>
+          <li>Armas de fogo estão na delegacia. Tiro resolve, mas chama todo mundo.</li>
           <li>Correr e martelar fazem barulho. Agachar é silencioso.</li>
         </ul>
         <p id="best"></p>
@@ -156,6 +159,9 @@
     <script src="js/shelter.js"></script>
     <script src="js/ambient.js"></script>
     <script src="js/survivors.js"></script>
+    <script src="js/guns.js"></script>
+    <script src="js/fx.js"></script>
+    <script src="js/guide.js"></script>
     <script src="js/menu.js"></script>
     <script src="js/main.js"></script>
   </body>

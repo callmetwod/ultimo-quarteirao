@@ -10,6 +10,43 @@ const D = {
   arrozc: { n: 'Arroz cozido', s: 3, kg: 0.7, food: 55, spoil: 2, c: 0xf0ead6 },
   feijaoq: { n: 'Feijão quente', s: 2, kg: 0.45, food: 45, spoil: 1, c: 0x6b3b2a },
   isqueiro: { n: 'Isqueiro', s: 1, kg: 0.05, uses: 15, c: 0xd1482f },
+  pistola: {
+    n: 'Pistola 9mm',
+    s: 2,
+    kg: 1,
+    dmg: 14,
+    dur: 80,
+    reach: 1.2,
+    cd: 0.7,
+    noise: 3,
+    gun: { mag: 12, ammo: 'municao', dmg: 55, range: 17, cd: 0.45, noise: 30, reload: 1.6 },
+    c: 0x2b2e33,
+  },
+  espingarda: {
+    n: 'Espingarda',
+    s: 5,
+    kg: 3.4,
+    h: 2,
+    dmg: 26,
+    dur: 90,
+    reach: 1.6,
+    cd: 1,
+    noise: 4,
+    kb: 0.5,
+    gun: {
+      mag: 2,
+      ammo: 'cartucho',
+      dmg: 130,
+      range: 10,
+      cd: 0.9,
+      noise: 40,
+      reload: 2.2,
+      spread: true,
+    },
+    c: 0x4a3222,
+  },
+  municao: { n: 'Munição 9mm', s: 1, kg: 0.2, uses: 15, c: 0xc9a227 },
+  cartucho: { n: 'Cartuchos', s: 1, kg: 0.25, uses: 6, c: 0xb5402f },
   galao: { n: 'Galão de gasolina', s: 5, kg: 6, c: 0xb03a2e },
   refri: { n: 'Lata de refri', s: 1, kg: 0.35, drink: 18, c: 0xc0392b },
   feijao: { n: 'Lata de feijão', s: 2, kg: 0.45, food: 30, c: 0x9a9a9a },
@@ -103,5 +140,6 @@ const mk = (id) => {
   if (D[id].uses) it.uses = D[id].uses;
   if (D[id].dur) it.dur = D[id].dur;
   if (D[id].cap) it.inv = [];
+  if (D[id].gun) it.load = Math.floor(rnd(0, D[id].gun.mag / 2 + 1));
   return it;
 };

@@ -32,17 +32,19 @@ function update(dt) {
   sun.intensity = 0.12 + 0.7 * light;
   S.background.setHSL(0.58, 0.09, 0.08 + 0.33 * light);
   S.fog.color.copy(S.background);
+  if (raining) sun.intensity *= 0.5;
   if (gen.on) lamp.intensity = 1.1 - light * 0.75; // de dia a lâmpada quase some
   spawnT -= dt;
   if (spawnT <= 0) {
-    spawnT = night ? 9 : 28;
+    spawnT = night ? 7 : 22;
     const alive = zombies.filter((q) => !q.dead).length;
-    if (alive < Math.min(34, 10 + day * 4 + (night ? 6 : 0))) spawnZ(night && Math.random() < 0.6);
+    if (alive < Math.min(52, 24 + day * 4 + (night ? 8 : 0))) spawnZ(night && Math.random() < 0.6);
   }
   P.food = Math.max(0, P.food - dt * 0.13);
   P.water = Math.max(0, P.water - dt * 0.19);
   if (P.food <= 0 || P.water <= 0) P.hp -= dt * 0.8;
   else if (P.food > 50 && P.water > 50) P.hp = Math.min(100, P.hp + dt * 0.25);
+  if (raining) spawnT += dt * 0.3;
   P.cd -= dt;
   P.swing -= dt;
   P.grace -= dt;
@@ -122,6 +124,9 @@ function update(dt) {
   shelterTick(dt);
   updateZ(dt, night);
   survivorsTick(dt);
+  gunsTick(dt);
+  weatherTick(dt);
+  tipsTick(dt);
   for (const o of conts)
     if (o.door)
       o.door.rotation.y += ((o.open ? -1.9 : 0) - o.door.rotation.y) * Math.min(1, dt * 9);
@@ -155,7 +160,8 @@ function shoulder() {
   const px = P.x - fz * side,
     pz = P.z + fx * side,
     py = (wide ? 1.65 : 1.95) - (P.sneak ? 0.3 : 0),
-    len = wide ? 2.8 : 3.3,
+    aiming = !!gunInHands(),
+    len = (wide ? 2.8 : 3.3) - (aiming ? 0.6 : 0),
     full = len * Math.cos(camPitch);
   let d = 0;
   while (d < full && !blocked(px - fx * (d + 0.1), pz - fz * (d + 0.1))) d += 0.1;
@@ -165,6 +171,18 @@ function shoulder() {
 let flashT = 0,
   lastHp = 100;
 const flash = () => (flashT = 0.35);
+// ponto de mira em cima de quem vai levar o tiro
+const aimPos = new THREE.Vector3();
+function reticle() {
+  const w = running && !grab && !openCont && gunInHands(),
+    t = w && aimTarget(w),
+    el = $('aim');
+  el.style.display = t ? 'block' : 'none';
+  if (!t) return;
+  aimPos.set(t.x, t.down > 0 ? 0.3 : 1.25, t.z).project(C);
+  el.style.left = ((aimPos.x + 1) / 2) * innerWidth + 'px';
+  el.style.top = ((1 - aimPos.y) / 2) * innerHeight + 'px';
+}
 function draw(dt) {
   if (P.hp < lastHp - 3) flash();
   lastHp = P.hp;
@@ -190,7 +208,13 @@ function draw(dt) {
             ? -2.2 * (P.swing / 0.3)
             : (i ? s : -s) * 0.5 - (P.hands[i] ? 0.35 : 0)),
   );
-  pm.body.position.y = P.sneak ? -0.22 : 0;
+  const bob = walk ? Math.abs(Math.sin(walk)) * 0.04 : Math.sin(performance.now() / 650) * 0.008;
+  pm.body.position.y = (P.sneak ? -0.22 : 0) + bob;
+  if (gunInHands() && !grab && P.shove <= 0) {
+    const up = reloading ? -0.7 : -1.55;
+    pm.arms[0].p.rotation.x = up;
+    if (D[gunInHands().id].h == 2) pm.arms[1].p.rotation.x = up;
+  }
   pm.body.rotation.x = P.sneak ? 0.18 : 0;
   /* câmera */
   if (openCont) {
@@ -205,6 +229,13 @@ function draw(dt) {
   }
   C.position.lerp(camPos, Math.min(1, dt * 14));
   C.lookAt(camAt);
+  if (shakeAmount) {
+    C.position.x += rnd(-1, 1) * shakeAmount * 0.3;
+    C.position.y += rnd(-1, 1) * shakeAmount * 0.3;
+    C.rotation.x += rnd(-1, 1) * shakeAmount * 0.05;
+  }
+  fxTick(paused ? 0 : dt);
+  reticle();
   // encostado na parede a câmera chega perto demais: esconde o personagem
   pm.g.visible = !openCont && Math.hypot(C.position.x - P.x, C.position.z - P.z) > 0.55;
   sun.position.set(P.x + 8, 9, P.z + 5);
@@ -237,12 +268,20 @@ function draw(dt) {
   if (held) $('dTxt').textContent = held.id == 'tabua' ? 'Largar tábua' : 'Largar';
   const item = usable(),
     keep = stowLabel();
-  $('bItem').style.display = item ? '' : 'none';
-  if (item) $('iTxt').textContent = useLabel(item);
+  const loadable = gunInHands() && canReload(gunInHands());
+  $('bItem').style.display = item || loadable ? '' : 'none';
+  if (loadable) $('iTxt').textContent = reloading ? 'Recarregando' : 'Recarregar';
+  else if (item) $('iTxt').textContent = useLabel(item);
   $('bStow').style.display = keep ? '' : 'none';
   if (keep) $('sTxt').textContent = keep;
   const wp = P.hands.find((i) => i && D[i.id].dmg);
-  $('aTxt').textContent = wp ? D[wp.id].n.split(' ')[0] : 'Socar';
+  const gw = gunInHands(),
+    box_ = gw && ammoFor(gw);
+  $('aTxt').textContent = gw
+    ? 'Atirar ' + gw.load + '/' + (box_ ? box_.uses : 0)
+    : wp
+      ? D[wp.id].n.split(' ')[0]
+      : 'Socar';
   $('bDrag').style.display =
     P.drag ||
     (!held &&
@@ -320,6 +359,7 @@ function reset() {
   doors = [];
   drops = [];
   zombies = [];
+  furnitureCount = 0;
   held = [];
   packMesh = null;
   closePanel();
@@ -351,6 +391,11 @@ function reset() {
   grab = null;
   wake();
   sleepWarn = 0;
+  reloading = null;
+  raining = false;
+  S.fog.near = 12;
+  S.fog.far = 34;
+  weatherT = rnd(120, 300);
   resume();
   dinTotal = 0;
   dinLast = -99;
@@ -364,10 +409,11 @@ function reset() {
   spawnT = 30;
   camYaw = Math.PI;
   build();
+  buildFx();
   pm = person(0xb08468, 0x6d7269, 0x303b52, false);
   makeGrid();
   refreshLook();
-  for (let i = 0; i < 14; i++) spawnZ(false);
+  for (let i = 0; i < 30; i++) spawnZ(false);
   pm.g.position.set(P.x, 0, P.z);
   C.position.set(P.x, 4.6, P.z + 4.4);
 }

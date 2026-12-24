@@ -123,7 +123,8 @@ function newSurvivor() {
       x,
       z,
       mood: bad || outcast() ? 'hostile' : 'friendly',
-      weapon: pick(['faca', 'taco', 'martelo', 'pedecabra']),
+      weapon:
+        bad && Math.random() < 0.4 ? 'pistola' : pick(['faca', 'taco', 'martelo', 'pedecabra']),
       items: [0, 1, 2, 3].map(() => mk(pick(Object.keys(VALUE)))).filter((it) => !it.inv),
     });
     return;
@@ -145,6 +146,7 @@ function hurtSurvivor(s, dmg, byPlayer) {
   if (byPlayer && !wasFriendly && s.name != 'Saqueador') P.rep--;
   s.items.forEach((it) => dropItem(it, s.x, s.z));
   if (s.weapon) dropItem(mk(s.weapon), s.x, s.z);
+  if (s.weapon == 'pistola') dropItem(Object.assign(mk('municao'), { uses: 6 }), s.x, s.z);
   s.items = [];
   s.turns = !byPlayer;
 }
@@ -158,6 +160,19 @@ function strike(s) {
   if (s.weapon == 'faca' && Math.random() < 0.5) P.bleed = true;
   if (navigator.vibrate) navigator.vibrate(120);
   wake('Acordou apanhando!');
+}
+function enemyShot(s, d) {
+  s.cd = rnd(1.4, 2.2);
+  gunshot(near(s, 30) * 0.8 + 0.15);
+  noise(26, s.x, s.z);
+  const chance = 0.6 - d * 0.03 - (walk ? 0.15 : 0) - (P.sneak ? 0.1 : 0);
+  if (Math.random() > chance || grab) return;
+  P.hp -= 24;
+  P.bleed = true;
+  blood(P.x, 1.2, P.z);
+  shake(0.15);
+  flash();
+  wake('Acordou levando tiro!');
 }
 function moveTo(s, tx, tz, dt, speed, smash) {
   if ((s.think -= dt) <= 0) {
@@ -225,6 +240,12 @@ function survivorTick(s, dt) {
       if (threat.hp <= 0) threat.dead = 0.001;
       arm = -2.2;
     }
+  } else if (s.weapon == 'pistola' && s.mood == 'hostile' && s.seen > 0 && d < 12 && sees(s, P)) {
+    // mira por um instante antes de atirar: correr ou sair da linha salva
+    facing(s, P);
+    arm = -1.55;
+    if (s.cd <= 0 && s.wind <= 0) s.wind = 0.9;
+    if (s.wind > 0 && (s.wind -= dt) <= 0) enemyShot(s, d);
   } else if (s.wind > 0) {
     // levanta a arma antes de bater: dá tempo de se afastar ou empurrar
     facing(s, P);

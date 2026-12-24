@@ -14,6 +14,29 @@ function makeGrid() {
 }
 const passable = (o) => o.type && (o.broken || (o.open && !o.planks));
 const breakable = (o) => o && (o.type || o.kind);
+function heapPush(h, item) {
+  let i = h.push(item) - 1;
+  while (i && h[(i - 1) >> 1][0] > item[0]) {
+    h[i] = h[(i - 1) >> 1];
+    i = (i - 1) >> 1;
+  }
+  h[i] = item;
+}
+function heapPop(h) {
+  const top = h[0],
+    last = h.pop();
+  if (h.length) {
+    let i = 0;
+    for (let c = 1; c < h.length; c = i * 2 + 1) {
+      if (c + 1 < h.length && h[c + 1][0] < h[c][0]) c++;
+      if (h[c][0] >= last[0]) break;
+      h[i] = h[c];
+      i = c;
+    }
+    h[i] = last;
+  }
+  return top;
+}
 // Sem permissão pra arrombar, leva até o ponto alcançável mais próximo do alvo
 function path(ax, az, bx, bz, smash) {
   const s = cell(az) * G + cell(ax),
@@ -24,10 +47,8 @@ function path(ax, az, bx, bz, smash) {
   let it = 0,
     best = s,
     bestDist = Math.abs((s % G) - (t % G)) + Math.abs(((s / G) | 0) - ((t / G) | 0));
-  while (open.length && it++ < 1600) {
-    let m = 0;
-    for (let i = 1; i < open.length; i++) if (open[i][0] < open[m][0]) m = i;
-    const c = open.splice(m, 1)[0][1];
+  while (open.length && it++ < 2600) {
+    const c = heapPop(open)[1];
     if (c == t) break;
     const cx = c % G,
       cz = (c / G) | 0;
@@ -52,7 +73,7 @@ function path(ax, az, bx, bz, smash) {
           best = n;
           bestDist = left;
         }
-        open.push([g + left, n]);
+        heapPush(open, [g + left, n]);
       }
     }
   }

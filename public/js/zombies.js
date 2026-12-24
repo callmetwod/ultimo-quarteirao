@@ -64,6 +64,7 @@ function wanderAway(q) {
   return null;
 }
 function noise(r, x, z) {
+  if (raining) r *= 0.7;
   for (const q of zombies)
     if (!q.dead && Math.hypot(q.x - (x ?? P.x), q.z - (z ?? P.z)) < r) {
       q.goal = { x: x ?? P.x, z: z ?? P.z };
@@ -150,11 +151,14 @@ function updateZ(dt, night) {
       if (q.wait <= 0) q.goal = wanderAway(q);
     }
     // casa com luz acesa é vista de longe mesmo à noite
-    const view = (night && !(gen.on && houseAt(P.x, P.z) === 0) ? 8 : 13) * (P.sneak ? 0.5 : 1),
+    const view =
+        (night && !(gen.on && houseAt(P.x, P.z) === 0) ? 8 : 13) *
+        (raining ? 0.75 : 1) *
+        (P.sneak ? 0.5 : 1),
       front =
         ((P.x - q.x) * Math.sin(g.rotation.y) + (P.z - q.z) * Math.cos(g.rotation.y)) / (d || 1);
     if (q.think <= 0) {
-      q.think = rnd(0.5, 0.9);
+      q.think = d > 30 ? rnd(1.8, 2.6) : rnd(0.5, 0.9); // longe pensa menos
       if ((d < 1.8 && sees(q, P)) || (d < view && (front > 0.2 || q.aware) && sees(q, P))) {
         if (!q.aware) {
           snd('zombie', near(q));
