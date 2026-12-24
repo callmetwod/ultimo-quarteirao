@@ -1,0 +1,7 @@
+{
+  // Site estático servido pelo Cloudflare Workers
+  "name": "ultimo-quarteirao",
+  "compatibility_date": "2026-12-01",
+  "preview_urls": true,
+  "assets": { "directory": "./public" }
+}
