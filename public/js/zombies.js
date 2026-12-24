@@ -73,6 +73,13 @@ function noise(r, x, z) {
       q.wait = 0;
     }
 }
+function breakOpening(o) {
+  o.broken = true;
+  if (o.curtain) dropCurtain(o);
+  if (o.glass) o.glass.visible = false;
+  if (o.leaf) o.leaf.rotation.y = -2;
+  if (o.type == 'window') o.g.scale.y = 0.5;
+}
 function breakHit(o, dmg) {
   o.hp -= dmg;
   snd('bang', near(o, 22));
@@ -85,13 +92,7 @@ function breakHit(o, dmg) {
       snd('wood', near(o, 30));
       say('Uma tábua quebrou!');
     } else {
-      o.broken = true;
-      if (o.curtain) dropCurtain(o);
-      if (o.glass) o.glass.visible = false;
-      if (o.leaf) {
-        o.leaf.rotation.y = -2;
-      }
-      if (o.type == 'window') o.g.scale.y = 0.5;
+      breakOpening(o);
       snd(o.type == 'door' ? 'wood' : 'crack', near(o, 30));
       say(o.type == 'door' ? 'Arrombaram uma porta!' : 'Quebraram uma janela!');
     }

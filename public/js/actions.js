@@ -99,6 +99,7 @@ function bite() {
     P.bleed = true;
     say('VOCÊ FOI MORDIDO. Não tem cura.');
   } else say('Outra mordida. Você já está infectado');
+  saveGame(); // fechar o jogo não desfaz a mordida
 }
 function kill(q) {
   if (!q.dead) {
@@ -193,6 +194,7 @@ function equip(it) {
     }
   }
   P.hands[0] = it;
+  snd(it.id == 'faca' ? 'equip' : 'pick', 0.6);
   say('Arma: ' + D[it.id].n);
 }
 function drop() {
@@ -202,6 +204,7 @@ function drop() {
   if (!it) return;
   P.hands[i] = null;
   dropItem(it, P.x + Math.sin(P.yaw) * 0.5, P.z + Math.cos(P.yaw) * 0.5);
+  snd('drop', 0.6);
   say('Largou: ' + D[it.id].n);
   refreshLook();
 }
@@ -261,6 +264,16 @@ function dropCurtain(o) {
   o.g.remove(o.curtain);
   o.curtain = null;
 }
+const sideOf = (o) => ((o.g.rotation.y ? P.x - o.x : P.z - o.z) > 0 ? 1 : -1);
+function hangSheet(o, side) {
+  o.curtain = box(1.02, 1.1, 0.04, D.lencol.c, 0, 1.4, side * 0.2, o.g);
+}
+function addPlank(o, z, tilt) {
+  o.plankM = o.plankM || [];
+  const p = box(1.15, 0.18, 0.08, 0x9c7546, 0, 0.55 + (o.plankM.length + 1) * 0.38, z, o.g);
+  p.rotation.z = tilt;
+  o.plankM.push(p);
+}
 function useWindow(o) {
   if (o.curtain) {
     dropCurtain(o);
@@ -269,8 +282,7 @@ function useWindow(o) {
     say('Tirou o lençol');
   } else if (hasSheet()) {
     removeFromMe(hasSheet());
-    const side = (o.g.rotation.y ? P.x - o.x : P.z - o.z) > 0 ? 1 : -1;
-    o.curtain = box(1.02, 1.1, 0.04, D.lencol.c, 0, 1.4, side * 0.2, o.g);
+    hangSheet(o, sideOf(o));
     snd('cloth', 0.6);
     say('Lençol pendurado: de fora não dá pra ver');
   } else say(o.planks ? 'Janela reforçada' : 'Use uma tábua ou um lençol aqui');
@@ -285,6 +297,7 @@ function use() {
   if (k == 'drop') {
     if (take(o.it)) {
       unDrop(o);
+      snd('pick', 0.6);
       say('Pegou: ' + D[o.it.id].n);
     } else
       say(
@@ -297,6 +310,7 @@ function use() {
     openedAt = performance.now();
     restock(o);
     show();
+    contSound(o, 'Open');
   } else if (P.hands[0] && P.hands[0].id == 'tabua') {
     const have = carried(),
       ham = have.find((i) => i.id == 'martelo'),
@@ -316,20 +330,7 @@ function use() {
     o.hp = 60;
     o.open = false;
     if (o.leaf) o.leaf.rotation.y = 0;
-    const side = (o.g.rotation.y ? P.x - o.x : P.z - o.z) > 0 ? 1 : -1;
-    o.plankM = o.plankM || [];
-    const p = box(
-      1.15,
-      0.18,
-      0.08,
-      0x9c7546,
-      0,
-      0.55 + o.planks * 0.38,
-      side * (o.type == 'window' ? 0.3 : 0.14),
-      o.g,
-    );
-    p.rotation.z = rnd(-0.12, 0.12);
-    o.plankM.push(p);
+    addPlank(o, sideOf(o) * (o.type == 'window' ? 0.3 : 0.14), rnd(-0.12, 0.12));
     [0, 1, 2].forEach((i) => setTimeout(() => snd('hammer', 0.9), i * 220));
     din(1.6);
     noise(13);

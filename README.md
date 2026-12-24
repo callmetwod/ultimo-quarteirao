@@ -13,6 +13,7 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Barulho contínuo (martelar, arrastar móvel) atrai arrombamento; silêncio faz desistirem
 - Sons de zumbis, passos, portas e madeira
 - Ciclo de dia e noite, instalável como app (PWA)
+- Partida salva automaticamente no aparelho; morrer apaga o save
 
 ## Controles
 

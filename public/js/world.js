@@ -185,6 +185,7 @@ function furniture(kind, x, z, face, must) {
     g.add(o.stock);
   }
   solid(o);
+  o.id = conts.length;
   conts.push(o);
   if (k.cap) {
     const roll = Math.random(),
