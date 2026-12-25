@@ -3,6 +3,13 @@
 Jogo de sobrevivência zumbi 3D, em terceira pessoa, feito para o celular. A proposta é ser pé no chão:
 pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 
+**[Jogar no celular](https://ultimo-quarteirao.d4vidmenezes.workers.dev/)**
+
+| | |
+| --- | --- |
+| ![Zumbis na rua](docs/prints/rua.jpg) | ![Geladeira aberta](docs/prints/geladeira.jpg) |
+| ![A escola](docs/prints/escola.jpg) | ![Mapa do bairro](docs/prints/mapa.jpg) |
+
 ## O que já tem
 
 - Bairro cercado com casas e galpão; geladeira e armários abrem e mostram os itens
@@ -69,6 +76,10 @@ Veja o [ROADMAP](ROADMAP.md).
 ## Créditos
 
 Veja [CREDITS.md](CREDITS.md).
+
+## Licença
+
+Código sob a [licença MIT](LICENSE). Os sons são CC0, listados nos créditos.
 
 ---
 

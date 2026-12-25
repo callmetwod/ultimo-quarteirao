@@ -32,6 +32,12 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Mapa maior: mercado, farmácia, delegacia
 - [x] Clima (chuva e neblina)
 
+## Beta 0.10 · Visual e mundo
+- [x] Personagens em estilo caixote detalhado, com animação nas juntas
+- [x] Zumbis e sobreviventes andando em curvas suaves, sem fila
+- [x] Casas, móveis, carros e árvores detalhados
+- [x] Mapa maior: escola, posto, oficina, casas nos arredores e acampamento
+
 ## 1.0 · Acabamento
-- [ ] Modelos e animações melhores
+- [ ] Teste de desempenho em celulares de verdade
 - [ ] Objetivo ou história além do sandbox
