@@ -2,24 +2,24 @@
 // Fogão, barril de chuva, gerador, armadilhas e casa base
 
 const HOUSES = [
-  { x0: -12, x1: -4, z0: -11, z1: -5 },
-  { x0: 5, x1: 12, z0: -12, z1: -5 },
-  { x0: 6, x1: 14, z0: 7, z1: 14 },
+  { x0: -16, x1: -5, z0: -15, z1: -6 },
+  { x0: 5, x1: 16, z0: -14, z1: -5 },
+  { x0: 6, x1: 17, z0: 7, z1: 16 },
   { x0: -13, x1: -8, z0: 8, z1: 13 },
   { x0: -30, x1: -19, z0: -28, z1: -20, name: 'Mercado' },
   { x0: 20, x1: 27, z0: -28, z1: -22, name: 'Farmácia' },
   { x0: 18, x1: 27, z0: 20, z1: 28, name: 'Delegacia' },
-  { x0: -28, x1: -21, z0: 18, z1: 25 },
+  { x0: -30, x1: -19, z0: 16, z1: 25 },
   { x0: 34, x1: 41, z0: -12, z1: -6, name: 'Posto' },
   { x0: -46, x1: -33, z0: -18, z1: -9, name: 'Escola' },
   { x0: -45, x1: -36, z0: 10, z1: 17, name: 'Oficina' },
-  { x0: -22, x1: -15, z0: 37, z1: 43 },
-  { x0: 7, x1: 14, z0: 37, z1: 43 },
-  { x0: 20, x1: 27, z0: 38, z1: 44 },
-  { x0: -44, x1: -37, z0: 38, z1: 44 },
-  { x0: -16, x1: -9, z0: -46, z1: -40 },
-  { x0: 8, x1: 15, z0: -45, z1: -39 },
-  { x0: 34, x1: 41, z0: 22, z1: 28 },
+  { x0: -24, x1: -13, z0: 36, z1: 45 },
+  { x0: 6, x1: 17, z0: 36, z1: 45 },
+  { x0: 22, x1: 33, z0: 36, z1: 45 },
+  { x0: -44, x1: -33, z0: 36, z1: 45 },
+  { x0: -18, x1: -7, z0: -45, z1: -36 },
+  { x0: 6, x1: 17, z0: -45, z1: -36 },
+  { x0: 33, x1: 44, z0: 17, z1: 26 },
 ];
 const houseAt = (x, z) => HOUSES.findIndex((h) => x >= h.x0 && x <= h.x1 && z >= h.z0 && z <= h.z1);
 const inBase = () => P.base !== null && houseAt(P.x, P.z) === P.base;
@@ -44,29 +44,25 @@ function fixture(fix, x, z, size) {
   fixtures.push(o);
   return o;
 }
+function stove(x, z, face) {
+  const g = fixture('stove', x, z, 0.8).g;
+  g.rotation.y = face;
+  box(0.8, 0.86, 0.6, 0xd2d2ca, 0, 0.43, 0, g);
+  box(0.84, 0.06, 0.64, 0x8d8a80, 0, 0.89, 0, g);
+  box(0.84, 0.28, 0.08, 0xd2d2ca, 0, 1.04, -0.28, g);
+  box(0.6, 0.4, 0.02, 0x2a2d31, 0, 0.38, 0.31, g);
+  box(0.5, 0.04, 0.05, 0xb8bec4, 0, 0.63, 0.33, g);
+  for (let i = 0; i < 4; i++) box(0.05, 0.05, 0.04, 0x17181a, -0.24 + i * 0.16, 0.76, 0.32, g);
+  for (const a of [-0.2, 0.2]) cyl(0.12, 0.12, 0.05, 0x22262a, a, 0.93, 0, g, 8);
+  box(0.24, 0.14, 0.24, 0x55595e, 0.2, 1.02, 0, g);
+  bake(g);
+}
 function buildShelter() {
-  fixtures = [];
   traps = [];
   for (const [x, z] of [
-    [-9, -10],
-    [9, -11],
-    [11, 13],
-  ]) {
-    const g = fixture('stove', x, z, 0.8).g;
-    box(0.8, 0.86, 0.6, 0xd2d2ca, 0, 0.43, 0, g);
-    box(0.84, 0.06, 0.64, 0x8d8a80, 0, 0.89, 0, g);
-    box(0.84, 0.28, 0.08, 0xd2d2ca, 0, 1.04, -0.28, g);
-    box(0.6, 0.4, 0.02, 0x2a2d31, 0, 0.38, 0.31, g);
-    box(0.5, 0.04, 0.05, 0xb8bec4, 0, 0.63, 0.33, g);
-    for (let i = 0; i < 4; i++) box(0.05, 0.05, 0.04, 0x17181a, -0.24 + i * 0.16, 0.76, 0.32, g);
-    for (const a of [-0.2, 0.2]) cyl(0.12, 0.12, 0.05, 0x22262a, a, 0.93, 0, g, 8);
-    box(0.24, 0.14, 0.24, 0x55595e, 0.2, 1.02, 0, g);
-    bake(g);
-  }
-  for (const [x, z] of [
-    [-14, -10],
-    [14, -6],
-    [16, 9],
+    [-17, -16],
+    [17.3, -6],
+    [5, 12],
   ]) {
     const g = fixture('barrel', x, z, 0.8).g;
     cyl(0.38, 0.34, 0.95, 0x35586b, 0, 0.48, 0, g, 10);
@@ -75,7 +71,7 @@ function buildShelter() {
     box(0.06, 0.06, 0.14, 0xb8bec4, 0, 0.22, 0.4, g);
     bake(g);
   }
-  gen = Object.assign(fixture('gen', -14, -6, 0.9), { fuel: 0, on: false });
+  gen = Object.assign(fixture('gen', -17, -2, 0.9), { fuel: 0, on: false });
   box(0.9, 0.5, 0.55, 0xb9862f, 0, 0.35, 0, gen.g);
   box(0.4, 0.2, 0.4, 0x22262a, -0.15, 0.7, 0, gen.g);
   for (const x of [-0.5, 0.5]) box(0.05, 0.8, 0.6, 0x2e3236, x, 0.45, 0, gen.g);
@@ -109,35 +105,78 @@ function useGen() {
   }
 }
 const lighter = () => carried().find((i) => i.id == 'isqueiro');
-function cook() {
-  const have = (id) => carried().find((i) => i.id == id),
-    fire = lighter();
+const RECIPES = [
+  { out: 'agua', need: ['suja'], info: 'ferve a água da torneira ou da chuva' },
+  { out: 'arrozc', need: ['arroz', 'agua'], give: ['garrafa'] },
+  { out: 'feijaoq', need: ['feijao'] },
+  { out: 'prato', need: ['arroz', 'feijao', 'agua'], give: ['garrafa'], info: 'o que mais sustenta' },
+];
+/* os itens que a receita vai gastar, ou null se faltar algum */
+function ingredients(r) {
+  const left = carried(),
+    used = r.need.map((id) => {
+      const i = left.findIndex((it) => it.id == id);
+      return i < 0 ? null : left.splice(i, 1)[0];
+    });
+  return used.every(Boolean) ? used : null;
+}
+function cook(r) {
+  const fire = lighter(),
+    used = ingredients(r);
   if (!fire) return say('Precisa de um isqueiro com você');
-  const rice = have('arroz'),
-    water = have('agua'),
-    beans = have('feijao'),
-    dirty = have('suja');
-  let made;
-  if (rice && water) {
-    removeFromMe(rice);
-    removeFromMe(water);
-    made = ['arrozc', 'garrafa'];
-  } else if (dirty) {
-    removeFromMe(dirty);
-    made = ['agua'];
-  } else if (beans) {
-    removeFromMe(beans);
-    made = ['feijaoq'];
-  } else return say('Traga água suja, feijão, ou arroz com água limpa');
+  if (!used) return say('Faltam ingredientes');
+  used.forEach(removeFromMe);
   if (--fire.uses <= 0) removeFromMe(fire);
-  for (const id of made) {
+  for (const id of [r.out, ...(r.give || [])]) {
     const it = mk(id);
     if (!take(it)) dropItem(it, P.x, P.z);
   }
   snd('cloth', 0.5, 0.6);
   noise(3);
-  say(made[0] == 'agua' ? 'Água fervida' : 'Preparou: ' + D[made[0]].n);
+  say(r.out == 'agua' ? 'Água fervida' : 'Preparou: ' + D[r.out].n);
   refreshLook();
+  saveGame();
+}
+function openCook() {
+  closePanel();
+  openedAt = performance.now();
+  drawCook();
+}
+function drawCook() {
+  const p = $('panel'),
+    fire = lighter(),
+    have = carried().map((i) => i.id);
+  p.style.display = 'block';
+  p.innerHTML = '';
+  const head = node('h2', null, p, 'Cozinhar');
+  node('button', null, head, 'Fechar').onclick = () => performance.now() - openedAt > 400 && closePanel();
+  node('small', 'note', p, fire ? 'Isqueiro: ' + fire.uses + ' uso(s)' : 'Falta um isqueiro com você');
+  for (const r of RECIPES) {
+    const row = node('div', 'it recipe', p);
+    node('img', null, row).src = thumb(r.out);
+    const txt = node('span', null, row, D[r.out].n),
+      d = D[r.out];
+    node(
+      'small',
+      null,
+      txt,
+      [d.food ? 'fome +' + d.food : '', d.drink ? 'sede +' + d.drink : '', r.info || ''].filter(Boolean).join(' · '),
+    );
+    const list = node('small', 'need', txt),
+      pool = [...have];
+    for (const id of r.need) {
+      const i = pool.indexOf(id);
+      if (i >= 0) pool.splice(i, 1);
+      node('i', i < 0 ? 'no' : 'ok', list, (i < 0 ? '✗ ' : '✓ ') + D[id].n);
+    }
+    const b = node('button', null, row, 'Cozinhar');
+    b.disabled = !fire || !ingredients(r);
+    b.onclick = () => {
+      if (performance.now() - openedAt < 400) return;
+      cook(r);
+      drawCook();
+    };
+  }
 }
 function fillBottle() {
   const bottle = carried().find((i) => i.id == 'garrafa');
@@ -150,31 +189,24 @@ function fillBottle() {
   refreshLook();
 }
 
-function addTrap(x, z, uses = 4) {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  box(0.9, 0.06, 0.5, 0x9c7546, 0, 0.04, 0, g);
-  for (let i = -3; i <= 3; i++) box(0.03, 0.14, 0.03, 0xb8bec4, i * 0.12, 0.13, (i % 2) * 0.12, g);
+function addTrap(x, z, uses, kind = 'trap') {
+  const g = buildMesh(kind, x, z, true);
   S.add(g);
-  traps.push({ x, z, uses, m: g, cd: 0 });
+  traps.push({ x, z, uses: uses ?? (kind == 'cans' ? 8 : 4), kind, m: g, cd: 0 });
+}
+/* de que lado veio o barulho, pra quem está olhando a tela */
+function whichSide(o) {
+  const dx = o.x - P.x,
+    dz = o.z - P.z,
+    a = Math.atan2(dx * Math.cos(camYaw) - dz * Math.sin(camYaw), dx * Math.sin(camYaw) + dz * Math.cos(camYaw));
+  if (Math.abs(a) < 0.8) return 'à frente';
+  if (Math.abs(a) > 2.35) return 'atrás de você';
+  return a > 0 ? 'à esquerda' : 'à direita';
 }
 const trapKit = () => {
   const have = carried();
   return have.some((i) => i.id == 'martelo') && have.find((i) => i.id == 'pregos' && i.uses >= 3);
 };
-function buildTrap() {
-  const nails = trapKit();
-  if (!nails) return say('Precisa de martelo e 3 pregos');
-  nails.uses -= 3;
-  if (nails.uses <= 0) removeFromMe(nails);
-  P.hands[0] = null;
-  addTrap(P.x + Math.sin(P.yaw) * 0.9, P.z + Math.cos(P.yaw) * 0.9);
-  [0, 1, 2].forEach((i) => setTimeout(() => snd('hammer', 0.9), i * 220));
-  din(1.6);
-  noise(13);
-  say('Armadilha montada. Cuidado pra não pisar');
-  refreshLook();
-}
 function trapsTick(dt) {
   for (let i = traps.length - 1; i >= 0; i--) {
     const t = traps[i];
@@ -182,17 +214,22 @@ function trapsTick(dt) {
     if (t.cd > 0) continue;
     const on = (o) => Math.hypot(o.x - t.x, o.z - t.z) < 0.45;
     const q = zombies.find((q) => !q.dead && on(q));
-    if (q) {
+    if (t.kind == 'cans') {
+      if (!q) continue;
+      say('O alarme de latas tocou ' + whichSide(t));
+      noise(8, t.x, t.z);
+      t.cd = 5;
+    } else if (q) {
       q.hp -= 40;
       q.stun = 1.5;
       if (q.hp <= 0) kill(q);
-    } else if (!P.sneak && on(P) && walk > 0) {
+    } else if (!P.sneak && on(P) && moveNow.v > 0) {
       P.hp -= 8;
       P.bleed = true;
       say('Você pisou na própria armadilha');
     } else continue;
-    t.cd = 2;
-    snd('bang', near(t, 18));
+    if (t.kind != 'cans') t.cd = 2;
+    snd(t.kind == 'cans' ? 'crack' : 'bang', near(t, t.kind == 'cans' ? 40 : 18));
     if (--t.uses <= 0) {
       S.remove(t.m);
       traps.splice(i, 1);
@@ -201,6 +238,7 @@ function trapsTick(dt) {
 }
 function shelterTick(dt) {
   trapsTick(dt);
+  buildTick(dt);
   if (!gen.on) return;
   gen.fuel = Math.max(0, gen.fuel - dt * 0.35);
   if (!gen.fuel) {

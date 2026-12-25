@@ -14,11 +14,11 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <meta
       name="claude:search"
-      content="Jogo de sobrevivência zumbi 3D em terceira pessoa para celular. Explore casas, abra geladeiras e armários, administre mãos, bolsos e mochila, e fortifique um abrigo. Visual low poly sombrio."
+      content="Jogo de sobrevivência zumbi 3D em terceira ou primeira pessoa para celular. Explore casas, abra geladeiras e armários, administre mãos, bolsos e mochila, e fortifique um abrigo. Visual low poly sombrio."
     />
     <link rel="stylesheet" href="css/style.css" />
   </head>
-  <body>
+  <body class="menu">
     <div id="hud">
       Vida
       <div class="bar"><i id="hp" style="background: #b4483c"></i></div>
@@ -37,6 +37,14 @@
     <div id="info"></div>
     <button id="bPause" aria-label="Pausar">❚❚</button>
     <div id="msg" aria-live="polite"></div>
+    <div id="place">
+      <b id="placeName"></b>
+      <div>
+        <button id="bPlace">Montar aqui</button>
+        <button id="bTurn">Girar</button>
+        <button id="bNoPlace">Cancelar</button>
+      </div>
+    </div>
     <div id="stick" aria-label="Joystick"><div id="knob"></div></div>
     <div id="acts">
       <button id="bHit" class="act big">
@@ -84,8 +92,8 @@
       </button>
       <button id="bBag" class="act sm">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 9a6 6 0 0112 0v11H6zM9 4h6M9 14h6" /></svg
-        ><span>Mochila</span>
+          <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg
+        ><span>Inventário</span>
       </button>
     </div>
     <div id="state" aria-live="polite"></div>
@@ -103,24 +111,36 @@
     <div id="pause">
       <div>
         <h2>Pausado</h2>
-        <canvas id="map" width="300" height="300" aria-label="Mapa do bairro"></canvas>
+        <p class="maptip">Mapa de memória: tracejado é lembrança vaga, cheio você já viu.</p>
+        <canvas id="map" width="360" height="360" aria-label="O que eu lembro do bairro"></canvas>
         <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" /></label>
         <label
           >Sensibilidade da câmera <input id="sens" type="range" min="0.4" max="2" step="0.1"
         /></label>
         <button id="resume">Continuar</button>
+        <button id="view"></button>
         <button id="base" hidden>Marcar esta casa como base</button>
         <button id="restart">Recomeçar do zero</button>
       </div>
     </div>
     <div id="screen">
       <div>
-        <h1>Último Quarteirão <small>beta 0.10</small></h1>
-        <p>Sobreviva o máximo de dias num bairro cercado.</p>
+        <h1>Último Quarteirão <small>beta 0.15</small></h1>
+        <p id="tagline">Sobreviva o máximo de dias num bairro cercado.</p>
+        <section id="vHome">
+          <p id="best"></p>
+          <button id="go">Novo jogo</button>
+          <button id="new" class="alt" hidden>Novo jogo</button>
+          <button id="howBtn" class="alt">Como jogar</button>
+          <button id="optBtn" class="alt">Opções</button>
+        </section>
+        <section id="vHow" hidden>
         <ul>
           <li>Joystick anda. Arraste o resto da tela pra girar a câmera.</li>
+          <li>Com arma de fogo, o pontinho no centro é a mira. Na cabeça o estrago é bem maior.</li>
           <li><b>Usar</b> abre portas, geladeira e armários, pega itens e prega tábuas.</li>
           <li>Sem mochila, você só tem as mãos e os bolsos.</li>
+          <li>Arma comprida vai nas costas com bandoleira ou mochila. Pistola e faca, na cintura.</li>
           <li>Pra pregar: tábua nas mãos, martelo e pregos com você, perto de porta ou janela.</li>
           <li>
             Tábua ou lençol na janela impede que te vejam. Barulho contínuo atrai quem arromba.
@@ -129,18 +149,29 @@
             <b>Mordida não tem cura.</b> Se agarrarem você, toque rápido pra se soltar. Dois ou mais
             não soltam: te comem vivo.
           </li>
+          <li>Segurando uma tábua longe de porta, <b>Construir</b> faz armadilha, barricada ou tapume.</li>
           <li><b>Empurrar</b> derruba. Zumbi no chão apanha muito mais.</li>
           <li>
             Durma no sofá, cozinhe no fogão, pegue água no barril e ligue o gerador (faz barulho).
           </li>
-          <li>Nem todo mundo é inimigo: dá pra trocar itens. Lenço vermelho é hostil.</li>
+          <li>Nem todo mundo é inimigo: dá pra trocar itens. Mas não dá pra saber pela cara quem é quem.</li>
           <li>Armas de fogo estão na delegacia. Tiro resolve, mas chama todo mundo.</li>
           <li>Correr e martelar fazem barulho. Agachar é silencioso.</li>
         </ul>
-        <p id="best"></p>
-        <button id="go">Começar</button>
-        <button id="new" hidden>Novo jogo</button>
+          <button id="tutAgain" class="alt">Repetir o tutorial no próximo jogo</button>
+          <button class="back">Voltar</button>
+        </section>
+        <section id="vOpts" hidden>
+          <label>Volume <input id="vol2" type="range" min="0" max="1" step="0.05" /></label>
+          <label>Sensibilidade da câmera <input id="sens2" type="range" min="0.4" max="2" step="0.1" /></label>
+          <button id="view2" class="alt"></button>
+          <button class="back">Voltar</button>
+        </section>
       </div>
+    </div>
+    <div id="tut" hidden>
+      <p id="tutTxt" aria-live="polite"></p>
+      <button id="tutSkip">Pular tutorial</button>
     </div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="js/utils.js"></script>
@@ -149,7 +180,9 @@
     <script src="js/models.js"></script>
     <script src="js/buildings.js"></script>
     <script src="js/world.js"></script>
+    <script src="js/houses.js"></script>
     <script src="js/scenery.js"></script>
+    <script src="js/decor.js"></script>
     <script src="js/characters.js"></script>
     <script src="js/inventory.js"></script>
     <script src="js/audio.js"></script>
@@ -161,10 +194,13 @@
     <script src="js/save.js"></script>
     <script src="js/survival.js"></script>
     <script src="js/shelter.js"></script>
+    <script src="js/build.js"></script>
+    <script src="js/memory.js"></script>
     <script src="js/ambient.js"></script>
     <script src="js/survivors.js"></script>
     <script src="js/guns.js"></script>
     <script src="js/fx.js"></script>
+    <script src="js/viewmodel.js"></script>
     <script src="js/guide.js"></script>
     <script src="js/hud.js"></script>
     <script src="js/menu.js"></script>

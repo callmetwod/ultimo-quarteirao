@@ -31,6 +31,7 @@ function wearOut(w) {
   if (w.dur > 0) return;
   removeFromMe(w);
   if (P.wear.sling === w) P.wear.sling = null;
+  if (P.wear.holster === w) P.wear.holster = null;
   snd('crack', 0.9);
   say(D[w.id].n + ' quebrou!');
   refreshLook();

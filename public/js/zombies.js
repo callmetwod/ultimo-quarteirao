@@ -23,6 +23,10 @@ function spawnZ(chase) {
       skin: pick([0x879271, 0x7c8a6c, 0x8f9480]),
       shirt: pick([0x4c4650, 0x5c4c3c, 0x39453f, 0x6a3a34, 0x55584f]),
       pants: pick([0x2b2f38, 0x3a3428, 0x33404a]),
+      shorts: Math.random() < 0.3,
+      sandals: Math.random() < 0.2,
+      tank: Math.random() < 0.12,
+      stripes: Math.random() < 0.18 ? 0x8a867a : null,
       hair: pick([0x34301f, 0x2b2118, 0x4a4438, null]),
       sleeves: Math.random() < 0.6,
       ribs: Math.random() < 0.35,
@@ -87,7 +91,6 @@ function breakOpening(o) {
   o.broken = true;
   if (o.curtain) dropCurtain(o);
   if (o.glass) o.glass.visible = false;
-  if (o.leaf) o.leaf.rotation.y = -2;
   if (o.type == 'window' && !o.cracked) {
     o.cracked = true;
     shards(o);
@@ -109,6 +112,10 @@ function breakHit(o, dmg) {
       snd(o.type == 'door' ? 'wood' : 'crack', near(o, 30));
       say(o.type == 'door' ? 'Arrombaram uma porta!' : 'Quebraram uma janela!');
     }
+  } else if (o.build) {
+    removeBuild(o, 1);
+    snd('wood', near(o, 30));
+    say(o.k.n + ' foi derrubada');
   } else {
     o.items.forEach((i) => dropItem(i, o.x, o.z));
     S.remove(o.g);
@@ -204,7 +211,7 @@ function updateZ(dt, night) {
     if (d < 1 && sees(q, P)) {
       g.rotation.y = Math.atan2(P.x - q.x, P.z - q.z);
       if (q.cd <= 0 && q.stun <= 0) grabBy(q);
-    } else if (q.aware && d < 3 && sees(q, P) && !grid[cell(q.z) * G + cell(q.x)]) {
+    } else if (q.aware && d < 3 && sees(q, P) && !grid[cell(q.z) * G + cell(q.x)] && clearLine(q.x, q.z, P.x, P.z)) {
       tx = P.x;
       tz = P.z;
     } else if (q.path.length) {
@@ -218,6 +225,7 @@ function updateZ(dt, night) {
           q.banging = true;
           q.cd = 1.2;
           breakHit(o, 11);
+          if (o.build == 'spikes' && (q.hp -= 9) <= 0) kill(q);
           q.path = path(q.x, q.z, q.goal.x, q.goal.z, true);
         }
       } else if (Math.hypot(tx - q.x, tz - q.z) < 0.3) {
@@ -246,9 +254,8 @@ function poseZ(q, dt) {
     s = Math.sin(q.ph),
     flinch = q.stun > 0 ? Math.min(1, q.stun * 2) : 0;
   const amp = q.down > 0 ? 0 : Math.min(0.6, q.v * 0.42);
-  walkLegs(m, q.ph, amp, 0.05);
-  m.legs[1].p.rotation.x *= 0.6; // perna ruim
-  m.hips.position.y = HIP - 0.02 + Math.abs(Math.cos(q.ph)) * 0.05 * amp;
+  gait(m, q.ph, { v: q.v, k: q.down > 0 ? 0 : Math.min(1, q.v * 2.5), low: 0.015 });
+  m.legs[1].p.rotation.x *= 0.8; // perna ruim
   m.spine.rotation.set(
     0.2 + amp * 0.15 - flinch * 0.6 + bang * 0.2,
     s * amp * 0.2,

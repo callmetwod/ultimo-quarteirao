@@ -13,6 +13,7 @@ const VALUE = {
   feijaoq: 7,
   arroz: 4,
   arrozc: 7,
+  prato: 15,
   atadura: 6,
   kit: 18,
   faca: 8,
@@ -33,7 +34,10 @@ const VALUE = {
   escolar: 12,
   trilha: 28,
 };
-const NAMES = ['Caio', 'Bia', 'Renan', 'Dona Lurdes', 'Tiago', 'Jussara', 'Nando'];
+const NAMES = ['Caio', 'Bia', 'Renan', 'Dona Lurdes', 'Tiago', 'Jussara', 'Nando', 'Wesley', 'Jéssica', 'Seu Arnaldo', 'Cida', 'Maicon', 'Larissa', 'Toninho'];
+const WOMEN = ['Bia', 'Dona Lurdes', 'Jussara', 'Dona Marta', 'Jéssica', 'Cida', 'Larissa'];
+/* um nome que ninguém vivo esteja usando */
+const freeName = () => pick(NAMES.filter((n) => !alive().some((s) => s.name == n)));
 let survivors = [],
   trading = null;
 
@@ -46,53 +50,54 @@ const outcast = () => P.rep <= -2;
 function addSurvivor(data) {
   const s = Object.assign(
     {
-      name: pick(NAMES),
+      name: freeName(),
       hp: 100,
       mood: 'friendly',
       weapon: 'faca',
       items: [],
       credit: 0,
       shirt: pick([0x2f6f8f, 0xa8772f, 0x5d7d3a, 0x7a4a86]),
+      bad: false,
+      look: Math.floor(Math.random() * 1000),
       dead: 0,
     },
     data,
   );
   s.home = s.home || { x: s.x, z: s.z };
+  // save antigo: quem era "Saqueador" ganha um nome comum
+  if (s.name == 'Saqueador') Object.assign(s, { name: freeName(), bad: true });
   Object.assign(s, { path: [], think: 0, cd: 0, stun: 0, wind: 0, seen: 0, ph: 0, met: false });
-  if (s.mood == 'hostile') s.masked = true;
   dressSurvivor(s);
   survivors.push(s);
   return s;
 }
-// lenço vermelho: dá pra reconhecer de longe quem quer te matar
-function markHostile(s) {
-  if (s.masked) return;
-  s.masked = true;
-  dressSurvivor(s);
-}
-/* cada nome tem sempre a mesma cara */
+/* gente comum: amigo e inimigo se vestem do mesmo jeito, não dá pra saber pela cara */
 function dressSurvivor(s) {
-  const n = [...s.name].reduce((a, c) => a + c.charCodeAt(0), 0),
-    woman = ['Bia', 'Dona Lurdes', 'Jussara', 'Dona Marta'].includes(s.name),
-    hair = s.name.startsWith('Dona') ? 0x8a857c : [0x2a1b10, 0x3b2618, 0x6a4a28, 0x17130f][n % 4],
-    raider = s.name == 'Saqueador',
-    old = s.m;
+  const n = s.look,
+    woman = WOMEN.includes(s.name),
+    old = /^(Dona|Seu)/.test(s.name),
+    hair = old ? 0x8a857c : [0x2a1b10, 0x17130f, 0x6a4a28, 0x3b2618][n % 4],
+    shorts = !old && n % 3 == 0,
+    was = s.m;
   s.m = person({
-    skin: [0xb98463, 0x9a6b4a, 0xc99a78, 0x7a5138][n % 4],
+    skin: [0xb98463, 0x8a5a3c, 0xd2a07a, 0x6b4430][(n >> 2) % 4],
     shirt: s.shirt,
-    pants: raider ? 0x4a4a3c : 0x2c2f36,
+    stripes: n % 5 == 1 ? 0xe8e4d8 : null,
+    tank: !old && n % 7 == 3,
+    pants: shorts ? [0x3d5a80, 0x2c2f36, 0x66704a, 0x8a2f26][n % 4] : [0x2c2f36, 0x303b52, 0x4a4a3c][n % 3],
+    shorts,
+    sandals: shorts || n % 4 == 1,
+    boot: [0x3b2c1f, 0x2b2b2e, 0x8a8a8a][n % 3],
     hair,
     brow: hair,
     longHair: woman,
-    beard: !woman && !raider && n % 2 ? hair : null,
-    cap: raider ? 0x222222 : null,
-    gloves: raider ? 0x1c1a18 : null,
-    mask: s.masked ? 0xb3261e : null,
-    sleeves: raider || n % 3 > 0,
+    beard: !woman && n % 2 ? hair : null,
+    cap: !woman && n % 6 == 2 ? [0x2f5d7c, 0x8a2f26, 0x23201c][n % 3] : null,
+    sleeves: n % 4 == 2,
   });
-  if (old) {
-    s.m.g.rotation.copy(old.g.rotation);
-    dispose(old);
+  if (was) {
+    s.m.g.rotation.copy(was.g.rotation);
+    dispose(was);
   }
   if (s.weapon) putInHand(s.m.arms[0], s.weapon);
   s.m.g.position.set(s.x, 0, s.z);
@@ -101,7 +106,6 @@ function turnHostile(s) {
   if (s.mood == 'hostile') return;
   s.mood = 'hostile';
   s.seen = 8;
-  markHostile(s);
   if (trading === s) closePanel();
 }
 function spawnSurvivors() {
@@ -121,7 +125,8 @@ function spawnSurvivors() {
     items: ['barra', 'isqueiro', 'refri'].map(mk),
   });
   addSurvivor({
-    name: 'Saqueador',
+    name: freeName(),
+    bad: true,
     x: 17,
     z: -2,
     mood: 'hostile',
@@ -139,7 +144,7 @@ function newSurvivor() {
     if (Math.hypot(x - P.x, z - P.z) < 16 || indoor(x, z) || grid[cell(z) * G + cell(x)]) continue;
     const bad = Math.random() < 0.45;
     addSurvivor({
-      name: bad ? 'Saqueador' : pick(NAMES),
+      bad,
       x,
       z,
       mood: bad || outcast() ? 'hostile' : 'friendly',
@@ -163,7 +168,7 @@ function hurtSurvivor(s, dmg, byPlayer) {
   }
   if (s.hp > 0 || s.dead) return;
   s.dead = 0.001;
-  if (byPlayer && !wasFriendly && s.name != 'Saqueador') P.rep--;
+  if (byPlayer && !wasFriendly && !s.bad) P.rep--;
   s.items.forEach((it) => dropItem(it, s.x, s.z));
   if (s.weapon) dropItem(mk(s.weapon), s.x, s.z);
   if (s.weapon == 'pistola') dropItem(Object.assign(mk('municao'), { uses: 6 }), s.x, s.z);
@@ -172,9 +177,7 @@ function hurtSurvivor(s, dmg, byPlayer) {
 }
 const WEAPON_HIT = { faca: 15, martelo: 13, taco: 17, pedecabra: 20 };
 function strike(s) {
-  let prot = 0;
-  for (const w of Object.values(P.wear)) if (w && D[w.id].prot) prot += D[w.id].prot;
-  P.hp -= (WEAPON_HIT[s.weapon] || 10) * (1 - prot * 0.6);
+  P.hp -= (WEAPON_HIT[s.weapon] || 10) * (1 - protTotal(1) * 0.6);
   snd('hit', 0.9);
   flash();
   if (s.weapon == 'faca' && Math.random() < 0.5) P.bleed = true;
@@ -185,7 +188,7 @@ function enemyShot(s, d) {
   s.cd = rnd(1.4, 2.2);
   gunshot(near(s, 30) * 0.8 + 0.15);
   noise(26, s.x, s.z);
-  const chance = 0.6 - d * 0.03 - (walk ? 0.15 : 0) - (P.sneak ? 0.1 : 0);
+  const chance = 0.6 - d * 0.03 - (moveNow.v > 0.1 ? 0.15 : 0) - (P.sneak ? 0.1 : 0);
   if (Math.random() > chance || grab) return;
   P.hp -= 24;
   P.bleed = true;
@@ -207,7 +210,7 @@ function moveTo(s, tx, tz, dt, speed, smash) {
     // gente abre porta destrancada, mas não atravessa barricada
     if (o.type == 'door' && !o.planks) {
       o.open = true;
-      o.leaf.rotation.y = -1.7;
+      if (o.pair && !o.pair.planks) o.pair.open = true;
       snd('doorOpen', near(o, 18) * 0.7);
       makeGrid();
     } else s.path = [];
@@ -322,16 +325,15 @@ function survivorsTick(dt) {
       gun = s.weapon == 'pistola';
     s.lastPh = s.ph;
     if (!moving) s.v = 0;
-    walkLegs(s.m, s.ph, moving ? Math.min(0.6, 0.15 + s.v * 0.22) : 0, 0);
-    s.m.hips.position.y = HIP + (moving ? Math.abs(Math.cos(s.ph)) * 0.035 - 0.01 : 0);
+    gait(s.m, s.ph, { v: s.v || 0, k: moving ? Math.min(1, (s.v || 0) * 2) : 0 });
     // arm = 0 é andando solto; negativo é ombro levantado para bater ou mirar
     setArm(
       arms[0],
-      arm || (moving ? -Math.sin(s.ph) * 0.4 : -0.1),
+      arm || (moving ? Math.cos(s.ph) * 0.4 : -0.1),
       arm ? (gun ? 0 : -0.5) : -0.35,
       gun || !s.weapon ? undefined : arm < -2 ? -0.6 : arm ? 1.2 : 0.62,
     );
-    setArm(arms[1], moving ? Math.sin(s.ph) * 0.4 : 0, -0.25);
+    setArm(arms[1], moving ? -Math.cos(s.ph) * 0.4 : 0, -0.25);
     g.position.set(s.x, 0, s.z);
   }
   if (trading && (trading.dead || Math.hypot(trading.x - P.x, trading.z - P.z) > 2.6)) closePanel();
@@ -341,63 +343,6 @@ function openTrade(s) {
   closePanel();
   trading = s;
   openedAt = performance.now();
-  showTrade();
-}
-function showTrade() {
-  const s = trading,
-    p = $('panel');
-  p.style.display = 'block';
-  p.innerHTML = '';
-  const el = (tag, txt, parent) => {
-    const e = document.createElement(tag);
-    if (txt != null) e.textContent = txt;
-    (parent || p).appendChild(e);
-    return e;
-  };
-  const btn = (txt, fn, parent) => {
-    el('button', txt, parent).onclick = () => {
-      if (performance.now() - openedAt < 400 || trading !== s) return;
-      fn();
-      refreshLook();
-      if (trading === s) showTrade();
-    };
-  };
-  const row = (it, info) => {
-    const r = el('div');
-    r.className = 'it';
-    el('small', info, el('span', itemName(it), r));
-    return r;
-  };
-  btn('Fechar', closePanel, el('h2', s.name + ' · crédito ' + s.credit));
-  el('h3', 'Oferecer (vira crédito)');
-  const mine = carried();
-  if (!mine.length) el('small', 'Você não tem nada nas mãos nem nos bolsos');
-  mine.forEach((it) =>
-    btn(
-      'Dar +' + sellValue(it),
-      () => {
-        if (it.inv && it.inv.length) return say('Esvazie antes de oferecer');
-        removeFromMe(it);
-        s.items.push(it);
-        s.credit += sellValue(it);
-        snd('pick', 0.6);
-      },
-      row(it, 'com você'),
-    ),
-  );
-  el('h3', 'Pegar');
-  if (!s.items.length) el('small', 'Não sobrou nada');
-  s.items.forEach((it) =>
-    btn(
-      'Pegar -' + valueOf(it),
-      () => {
-        if (s.credit < valueOf(it)) return say('Falta crédito. Ofereça alguma coisa antes');
-        if (!take(it)) return say('Não cabe em você agora');
-        s.items.splice(s.items.indexOf(it), 1);
-        s.credit -= valueOf(it);
-        snd('pick', 0.6);
-      },
-      row(it, 'com ' + s.name),
-    ),
-  );
+  snd('bag', 0.4);
+  show();
 }

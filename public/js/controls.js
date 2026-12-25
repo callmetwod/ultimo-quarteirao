@@ -44,7 +44,9 @@ cv.onpointermove = (e) => {
   if (!look || e.pointerId != look.id) return;
   const dx = e.clientX - look.x;
   camYaw -= dx * 0.008 * opts.sens;
-  camPitch = clamp(camPitch + (e.clientY - look.y) * 0.004 * opts.sens, 0.05, 0.85);
+  camPitch = opts.fp
+    ? clamp(camPitch + (e.clientY - look.y) * 0.005 * opts.sens, -0.9, 1.15)
+    : clamp(camPitch + (e.clientY - look.y) * 0.004 * opts.sens, 0.05, 0.85);
   look.moved += Math.abs(dx) + Math.abs(e.clientY - look.y);
   look.x = e.clientX;
   look.y = e.clientY;
@@ -67,7 +69,7 @@ cv.onpointerup = (e) => {
         restock(openCont);
         refreshLook();
         show();
-      } else say('Não cabe em você agora');
+      } else it && say(noRoom(it));
     }
   }
   look = null;
@@ -80,6 +82,9 @@ const press = (id, fn) =>
 press('bHit', attack);
 press('bPush', push);
 press('bUse', use);
+press('bPlace', () => confirmPlacing());
+press('bTurn', () => placing && (placing.turn = !placing.turn));
+press('bNoPlace', () => cancelPlacing());
 press('bDrag', toggleDrag);
 press('bDrop', drop);
 press('wakeBtn', () => wake('Você levantou'));

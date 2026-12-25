@@ -4,6 +4,7 @@
 let parts = [],
   flashLight = null,
   tracer = null,
+  spark = null,
   muzzleT = 0,
   shakeAmount = 0,
   rain = null,
@@ -29,7 +30,9 @@ function buildFx() {
   );
   rain.visible = false;
   rain.frustumCulled = false;
-  S.add(flashLight, tracer, rain);
+  spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.09), new THREE.MeshBasicMaterial({ color: 0xffd36a }));
+  spark.visible = false;
+  S.add(flashLight, tracer, spark, rain);
 }
 
 function blood(x, y, z) {
@@ -39,17 +42,26 @@ function blood(x, y, z) {
     parts.push({ m, v: [rnd(-1.5, 1.5), rnd(0.5, 2.5), rnd(-1.5, 1.5)], t: rnd(0.4, 0.8) });
   }
 }
-function muzzle(end) {
-  const x = P.x + Math.sin(P.yaw) * 0.6,
-    z = P.z + Math.cos(P.yaw) * 0.6;
-  flashLight.position.set(x, 1.3, z);
+/* ponta do cano da arma que está na mão */
+const MUZZLE = { pistola: [0, 0.13, 0.25], espingarda: [0, 0.085, 0.68] };
+function muzzlePoint() {
+  const g = pm.gun,
+    w = gunInHands();
+  if (w && vm.item && firstPerson()) return vmMuzzle(MUZZLE[w.id]);
+  if (!g || !w) return new THREE.Vector3(P.x, 1.25, P.z);
+  g.updateWorldMatrix(true, false);
+  return g.localToWorld(new THREE.Vector3(...MUZZLE[w.id]));
+}
+function muzzle(from, end) {
+  flashLight.position.copy(from);
   flashLight.intensity = 2.5;
-  tracer.geometry.setFromPoints([
-    new THREE.Vector3(x, 1.25, z),
-    new THREE.Vector3(end.x, 1.2, end.z),
-  ]);
+  spark.position.copy(from);
+  spark.scale.setScalar(firstPerson() ? 0.4 : 1);
+  spark.rotation.set(rnd(0, 3), rnd(0, 3), 0);
+  spark.visible = true;
+  tracer.geometry.setFromPoints([from, end]);
   tracer.visible = true;
-  muzzleT = 0.06;
+  muzzleT = 0.07;
 }
 const shake = (a) => (shakeAmount = Math.max(shakeAmount, a));
 
@@ -102,7 +114,7 @@ function fxTick(dt) {
   }
   if (muzzleT > 0 && (muzzleT -= dt) <= 0) {
     flashLight.intensity = 0;
-    tracer.visible = false;
+    tracer.visible = spark.visible = false;
   }
   shakeAmount = Math.max(0, shakeAmount - dt * 0.6);
   if (raining) {
@@ -110,6 +122,8 @@ function fxTick(dt) {
     for (let i = 0; i < a.count; i++) {
       let y = a.getY(i) - dt * 11;
       if (y < 0) y += 8;
+      // debaixo de telhado não chove
+      if (y < 4.2 && houseAt(P.x + a.getX(i), P.z + a.getZ(i)) >= 0) y = rnd(4.2, 8);
       a.setY(i, y);
     }
     a.needsUpdate = true;

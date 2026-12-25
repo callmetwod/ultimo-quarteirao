@@ -38,6 +38,51 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Casas, móveis, carros e árvores detalhados
 - [x] Mapa maior: escola, posto, oficina, casas nos arredores e acampamento
 
+## Beta 0.11 · Brasil, inventário e construção
+- [x] Teste de desempenho e câmera do agarrão no celular
+- [x] Inventário em grade, com os lados separados
+- [x] Mapa de memória no lugar do mapa pronto
+- [x] Ambientação brasileira: ruas, casas, comércio, árvores e carros
+- [x] Barricada, tapume e portões que dá pra reforçar
+- [x] Botão de pausa no topo central
+
+## Beta 0.12 · Dentro de casa
+- [x] Câmera no ombro que fica dentro do cômodo, com teto, sem chover lá dentro
+- [x] Muro fechando o terreno todo, portão animado, porta dupla e grade em algumas janelas
+- [x] Interiores brasileiros: cama, rack com TV, pia de granito, botijão, mesa com toalha, balcões
+- [x] Itens à vista nos móveis abertos e de vidro, e um ícone próprio pra cada item
+- [x] Tela de receitas no fogão
+- [x] Roupa mostra os espaços e protege por parte do corpo
+- [x] Troca em grade, e não dá pra saber pela cara quem é hostil
+
+## Beta 0.13 · Casas, armas e primeira pessoa
+- [x] Casas de quatro cômodos (sala, cozinha, quarto e banheiro), com variações
+- [x] Muros alinhados e móveis que ficam no lugar ao continuar o jogo
+- [x] Ícones dos itens, aviso de falta de espaço e proteção das roupas em tabela
+- [x] Arma nas costas (bandoleira ou mochila) e pistola ou faca na cintura
+- [x] Mira no centro da tela, tiro na cabeça e disparo saindo do cano
+- [x] Passada sem patinar e novas poses segurando armas
+- [x] Primeira pessoa, menu inicial e mini tutorial
+
+## Beta 0.14 · Primeira pessoa e movimento
+- [x] Primeira pessoa refeita no estilo do Unturned: só mãos e item na tela, com golpe, recuo, recarga e balanço
+- [x] Andar normal com passada mais longa, sem parecer corrida
+- [x] Item apoiado na mão, na frente do corpo
+
+## Beta 0.15 · Fortificação
+- [x] Ver a peça antes de montar, com girar e cancelar
+- [x] Porteira que abre e fecha, estacas que ferem quem tenta derrubar e alarme de latas
+- [x] Consertar peças danificadas
+- [x] Zumbi não fica mais empurrando uma barreira baixa sem atacar
+- [x] Inventário com o nome do móvel na faixa e espaços maiores
+- [x] Canteiro de obra com pilha de tábuas, no lugar das tábuas soltas
+
 ## 1.0 · Acabamento
-- [ ] Teste de desempenho em celulares de verdade
-- [ ] Objetivo ou história além do sandbox
+- [ ] Definir o lugar do Brasil que inspira o mapa
+- [ ] Objetivo e história
+
+## Depois
+- [ ] Desmembramento: acertar braço, perna ou cabeça muda o que o zumbi consegue fazer
+- [ ] Mais modelos de casa
+- [ ] Carro pra dirigir
+- [ ] Pular muro, com animação própria (avaliar adaptar animações gratuitas pro nosso boneco)

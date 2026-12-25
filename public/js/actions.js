@@ -75,17 +75,21 @@ function escape() {
     P.bleed = true;
     say('Se soltou, mas está sangrando. Use uma atadura');
   } else if (!P.scratch && Math.random() < 0.3) {
-    P.scratch = 40;
-    say('Se soltou, mas levou um arranhão');
+    const zone = rollZone();
+    if (Math.random() < protAt(zone, 1)) say('Se soltou. ' + pieceAt(zone) + ' segurou o arranhão');
+    else {
+      P.scratch = 40;
+      say('Se soltou, mas levou um arranhão ' + ZONES[zone].one);
+    }
   } else say('Você se soltou!');
 }
 function bite() {
-  let prot = 0;
-  for (const w of Object.values(P.wear)) if (w && D[w.id].prot) prot += D[w.id].prot;
-  if (!grab.blocked && Math.random() < prot) {
+  // a mordida pega num lugar do corpo: só a roupa que cobre ali pode segurar
+  const zone = rollZone();
+  if (!grab.blocked && Math.random() < protAt(zone)) {
     grab.blocked = true;
     grab.t = 1.3;
-    say('A roupa segurou a mordida!');
+    say(pieceAt(zone) + ' segurou a mordida ' + ZONES[zone].one + '!');
     snd('cloth', 0.8);
     return;
   }
@@ -110,14 +114,15 @@ function bite() {
   endGrab();
   snd('attack', 1, 0.7);
   if (navigator.vibrate) navigator.vibrate([200, 80, 400]);
-  infect();
+  infect(zone);
   saveGame(); // fechar o jogo não desfaz a mordida
 }
-function infect() {
+function infect(zone) {
+  const where = zone ? ' ' + ZONES[zone].one.toUpperCase() : '';
   if (!P.inf) {
     P.inf = 75;
     P.bleed = true;
-    say('VOCÊ FOI MORDIDO. Não tem cura.');
+    say('MORDIDA' + where + (zone && protAt(zone) ? ': passou pela roupa.' : '.') + ' Não tem cura.');
   } else say('Outra mordida. Você já está infectado');
 }
 function kill(q) {
@@ -241,8 +246,7 @@ function wearItem(it) {
   if (old.inv) {
     while (old.inv.length) {
       const x = old.inv.shift();
-      if (it.inv && D[x.id].s <= d.max && used(it.inv) + D[x.id].s <= d.cap) it.inv.push(x);
-      else dropItem(x, P.x, P.z);
+      if (!(it.inv && D[x.id].s <= d.max && insert(it.inv, gridFor(it), x))) dropItem(x, P.x, P.z);
     }
   }
   if (!toHands(old) && !stash(old)) dropItem(old, P.x, P.z);
@@ -260,31 +264,52 @@ function useHeld() {
   say(verb + ': ' + D[it.id].n);
   refreshLook();
 }
-// libera as mãos: arma comprida vai pras costas, o resto pro bolso ou mochila
+// libera as mãos: arma comprida vai pras costas, pistola e faca na cintura, o resto pro bolso
+const canSling = (it) => longW(it) && (D[it.id].strap || !!P.wear.back);
+const slingWhy = (it) =>
+  P.wear.sling
+    ? 'Já tem uma arma nas costas'
+    : !longW(it)
+      ? 'Só arma comprida vai nas costas'
+      : 'Sem bandoleira: precisa de uma mochila pra prender nas costas';
+const holds = (it) =>
+  canSling(it) && !P.wear.sling ? 'sling' : D[it.id].belt && !P.wear.holster && P.wear.legs ? 'holster' : null;
+const sheathed = () => P.wear.sling || P.wear.holster;
 function stowLabel() {
   const it = P.hands[0] || P.hands[1];
-  if (!it) return P.wear.sling ? 'Sacar' : null;
-  if (longW(it) && !P.wear.sling) return 'Nas costas';
+  if (!it) return sheathed() ? 'Sacar' : null;
+  const at = holds(it);
+  if (at) return at == 'sling' ? 'Nas costas' : 'Na cintura';
   return it.id == 'tabua' ? null : 'Guardar';
 }
 function stow() {
   const label = stowLabel();
   if (grab || !label) return;
-  if (label == 'Sacar') equip(P.wear.sling);
+  if (label == 'Sacar') equip(sheathed());
   else {
     const i = P.hands[0] ? 0 : 1,
       it = P.hands[i];
     P.hands[i] = null;
-    if (label == 'Nas costas') P.wear.sling = it;
+    const at = holds(it);
+    if (at) P.wear[at] = it;
     else if (!stash(it)) {
       P.hands[i] = it;
-      say('Não cabe nos bolsos nem na mochila');
+      say(longW(it) ? slingWhy(it) : FULL);
       return;
     }
     snd('pick', 0.6);
     say(label + ': ' + D[it.id].n);
   }
   refreshLook();
+}
+/* guarda a arma no lugar dela; senão no bolso; senão no chão */
+function putAway(it, hand) {
+  const at = holds(it);
+  if (at) P.wear[at] = it;
+  else if (!stash(it)) {
+    if (hand != null && !P.hands[hand]) P.hands[hand] = it;
+    else dropItem(it, P.x, P.z);
+  }
 }
 const longW = (it) => D[it.id].dmg && D[it.id].s >= 4;
 const stats = (d) =>
@@ -294,20 +319,15 @@ const stats = (d) =>
   (d.cd < 0.6 ? 'rápida' : d.cd < 0.9 ? 'média' : 'lenta') +
   (d.h == 2 ? ' · 2 mãos' : '');
 function equip(it) {
-  const fromSling = P.wear.sling === it;
-  if (fromSling) P.wear.sling = null;
+  if (P.wear.sling === it) P.wear.sling = null;
+  else if (P.wear.holster === it) P.wear.holster = null;
   else removeFromMe(it);
   const two = D[it.id].h == 2;
   for (let i = 0; i < 2; i++) {
     const o = P.hands[i];
     if (!o || !(two || i == 0 || D[o.id].h == 2)) continue;
     P.hands[i] = null;
-    if (longW(o) && !P.wear.sling) P.wear.sling = o;
-    else if (!stash(o)) {
-      const j = i == 0 && !two ? 1 : -1;
-      if (j > 0 && !P.hands[j]) P.hands[j] = o;
-      else dropItem(o, P.x, P.z);
-    }
+    putAway(o, i == 0 && !two ? 1 : null);
   }
   P.hands[0] = it;
   snd(it.id == 'faca' ? 'equip' : 'pick', 0.6);
@@ -373,13 +393,22 @@ function target() {
     ))
   )
     c.push([r[1] - 0.3, 'npc', r[0]]);
+  const piece = nearest(
+    builds.filter((b) => b.build == 'gate' || canMend(b)),
+    1.6,
+  );
+  if (piece) c.push([piece[1] - 0.1, canMend(piece[0]) ? 'mend' : 'gate', piece[0]]);
   c.sort((a, b) => a[0] - b[0]);
   const board = P.hands[0] && (P.hands[0].id == 'tabua' || P.hands[0].id == 'lencol');
   if (board) {
     const d = c.find((x) => x[1] == 'door');
     if (d) return d;
     // com a tábua na mão e longe de porta ou janela: armadilha no chão
-    if (P.hands[0].id == 'tabua' && trapKit()) return [0, 'trap', null];
+    if (P.hands[0].id == 'tabua') return [0, 'build', null];
+  }
+  if (crowbar()) {
+    const b = nearest(builds, 1.6);
+    if (b) return [0, 'unbuild', b[0]];
   }
   const can = P.hands.some((i) => i && i.id == 'galao'),
     g = can && c.find((x) => x[2] === gen);
@@ -390,7 +419,10 @@ function label(t) {
   if (!t) return 'Usar';
   const [, k, o] = t;
   if (k == 'npc') return 'Trocar com ' + o.name.split(' ').pop();
-  if (k == 'trap') return 'Montar armadilha';
+  if (k == 'build') return 'Construir';
+  if (k == 'unbuild') return 'Desmontar';
+  if (k == 'gate') return o.open ? 'Fechar porteira' : 'Abrir porteira';
+  if (k == 'mend') return 'Consertar (' + health(o) + '%)';
   if (k == 'sofa') return 'Dormir';
   if (k == 'fix') {
     if (o.fix == 'stove') return 'Cozinhar';
@@ -403,6 +435,7 @@ function label(t) {
   if (P.hands[0] && P.hands[0].id == 'tabua' && o.planks < 3) return 'Pregar tábua';
   if (crowbar() && o.planks) return 'Arrancar tábua';
   if (canRepair(o)) return 'Consertar';
+  if (o.gate) return o.open ? 'Fechar portão' : 'Abrir portão';
   if (o.type == 'door') return o.open ? 'Fechar porta' : 'Abrir porta';
   return o.curtain ? 'Tirar lençol' : hasSheet() ? 'Pendurar lençol' : 'Janela';
 }
@@ -442,18 +475,24 @@ function use() {
   if (!t) return;
   const [, k, o] = t;
   if (k == 'npc') openTrade(o);
-  else if (k == 'trap') buildTrap();
+  else if (k == 'build') openBuild();
+  else if (k == 'unbuild') {
+    removeBuild(o, BUILDS[o.build].boards);
+    snd('crack', 0.7);
+    noise(8);
+    say('Desmontado');
+  }
+  else if (k == 'gate') toggleGate(o);
+  else if (k == 'mend') mend(o);
   else if (k == 'sofa') goToSleep();
-  else if (k == 'fix') ({ stove: cook, barrel: fillBottle, gen: useGen })[o.fix]();
+  else if (k == 'fix') ({ stove: openCook, barrel: fillBottle, gen: useGen })[o.fix]();
   else if (k == 'drop') {
     if (take(o.it)) {
       unDrop(o);
       snd('pick', 0.6);
       say('Pegou: ' + D[o.it.id].n);
     } else
-      say(
-        D[o.it.id].h == 2 ? 'Precisa das duas mãos livres' : 'Não cabe. Libere as mãos ou o bolso',
-      );
+      say(noRoom(o.it));
     refreshLook();
   } else if (k == 'cont') {
     openCont = o;
@@ -480,7 +519,6 @@ function use() {
     o.planks++;
     o.hp = 60;
     o.open = false;
-    if (o.leaf) o.leaf.rotation.y = 0;
     addPlank(o, sideOf(o) * (o.type == 'window' ? 0.3 : 0.14), rnd(-0.12, 0.12));
     [0, 1, 2].forEach((i) => setTimeout(() => snd('hammer', 0.9), i * 220));
     din(1.6);
@@ -496,7 +534,8 @@ function use() {
       return;
     }
     o.open = !o.open;
-    o.leaf.rotation.y = o.open ? -1.7 : 0;
+    // porta dupla: as duas folhas juntas
+    if (o.pair && !o.pair.planks && !o.pair.broken) o.pair.open = o.open;
     snd(o.open ? 'doorOpen' : 'doorClose', 0.7);
     makeGrid();
   } else useWindow(o);
@@ -534,6 +573,7 @@ function toggleDrag() {
       return;
     }
     P.drag = r[0];
+    P.drag.moved = true;
     makeGrid();
     grid.forEach((v, i) => {
       if (v === P.drag) grid[i] = null;

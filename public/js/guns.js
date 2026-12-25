@@ -22,31 +22,75 @@ function finishReload(w) {
   snd('equip', 0.8, 1.3);
 }
 
-// quem está na mira: inimigo mais alinhado; gente amigável só se apontar direto nela
-function aimTarget(w) {
-  const range = D[w.id].gun.range;
-  let best = null,
-    score = 1e9,
-    innocent = null;
-  for (const o of [...zombies, ...survivors]) {
-    if (o.dead) continue;
-    const d = Math.hypot(o.x - P.x, o.z - P.z);
-    if (d > range) continue;
-    let a = Math.atan2(o.x - P.x, o.z - P.z) - P.yaw;
-    a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
-    const friend = o.mood == 'friendly';
-    if (a > (friend ? 0.08 : 0.42) || !sees(P, o)) continue;
-    if (friend) innocent = o;
-    else if (a * 12 + d * 0.4 < score) {
-      score = a * 12 + d * 0.4;
-      best = o;
+/* a mira é o centro da tela: segue o raio da câmera até achar cabeça, corpo ou parede */
+const HEAD_Y = 1.58;
+const aimDir = new THREE.Vector3();
+function sphereHit(o, d, x, y, z, r) {
+  const lx = x - o.x,
+    ly = y - o.y,
+    lz = z - o.z,
+    t = lx * d.x + ly * d.y + lz * d.z;
+  return t > 0 && lx * lx + ly * ly + lz * lz - t * t < r * r ? t : null;
+}
+function aimShot(w) {
+  const o = C.position,
+    d = C.getWorldDirection(aimDir),
+    // começa a contar na altura do jogador, não lá atrás na câmera
+    start = Math.max(0, (P.x - o.x) * d.x + (P.z - o.z) * d.z) + 0.4,
+    end = start + D[w.id].gun.range;
+  let wall = end;
+  for (let t = start; t < end; t += 0.15) {
+    const x = o.x + d.x * t,
+      y = o.y + d.y * t,
+      z = o.z + d.z * t,
+      s = grid[cell(z) * G + cell(x)];
+    if (y <= 0 || (s && y < WH && !seeThrough(s))) {
+      wall = t;
+      break;
     }
   }
-  return best || innocent;
+  const flat = Math.hypot(d.x, d.z) || 1;
+  let best = null,
+    near_ = wall,
+    head = false,
+    soft = null,
+    softT = 0,
+    off = 0.7;
+  for (const q of [...zombies, ...survivors]) {
+    if (q.dead || Math.hypot(q.x - P.x, q.z - P.z) > D[w.id].gun.range) continue;
+    const down = q.down > 0;
+    let t = down ? sphereHit(o, d, q.x, 0.25, q.z, 0.55) : sphereHit(o, d, q.x, HEAD_Y, q.z, 0.23),
+      isHead = !down && t != null;
+    // corpo: cilindro em volta da pessoa
+    const along = ((q.x - o.x) * d.x + (q.z - o.z) * d.z) / (flat * flat),
+      miss = Math.abs((q.x - o.x) * d.z - (q.z - o.z) * d.x) / flat,
+      y = o.y + d.y * along;
+    if (t == null && !down && miss < 0.34 && y > 0 && y < 1.45) t = along;
+    if (along < start - 0.4) continue;
+    if (t != null) {
+      if (t < near_ && sees(P, q)) {
+        best = q;
+        near_ = t;
+        head = isHead;
+      }
+    } else if (q.mood != 'friendly' && miss < off && y > -0.4 && y < 2.3 && along < wall + 0.3 && sees(P, q)) {
+      // ajuda pro dedo: passou raspando, conta no corpo (na cabeça só acertando de verdade)
+      soft = q;
+      softT = along;
+      off = miss;
+    }
+  }
+  if (!best && soft) {
+    best = soft;
+    near_ = softT;
+  }
+  const point = o.clone().addScaledVector(d, near_);
+  if (best === soft && soft) point.set(soft.x, soft.down > 0 ? 0.3 : 1.15, soft.z);
+  return { o: best, head, point };
 }
 
-function damageTarget(o, dmg) {
-  blood(o.x, o.down > 0 ? 0.3 : 1.2, o.z);
+function damageTarget(o, dmg, head) {
+  blood(o.x, o.down > 0 ? 0.3 : head ? 1.6 : 1.2, o.z);
   if (o.mood) return hurtSurvivor(o, dmg, true);
   o.hp -= dmg;
   o.stun = 0.5;
@@ -65,29 +109,30 @@ function shoot(w) {
   }
   w.load--;
   P.cd = gun.cd;
-  const target = aimTarget(w),
+  const hit = aimShot(w),
+    target = hit.o,
     dist = target ? Math.hypot(target.x - P.x, target.z - P.z) : gun.range;
-  const end = target
-    ? { x: target.x, z: target.z }
-    : { x: P.x + Math.sin(P.yaw) * dist, z: P.z + Math.cos(P.yaw) * dist };
-  muzzle(end);
+  muzzle(muzzlePoint(), hit.point);
+  P.kick = gun.spread ? 0.5 : 0.28;
   gunshot(gun.spread ? 1 : 0.8, gun.spread ? 0.6 : 1);
   shake(gun.spread ? 0.16 : 0.07);
-  if (target) {
+  if (gun.spread) {
+    const aim = Math.atan2(hit.point.x - P.x, hit.point.z - P.z);
+    for (const o of [...zombies, ...alive()]) {
+      if (o.dead || (o.mood == 'friendly' && o !== target)) continue;
+      const d = Math.hypot(o.x - P.x, o.z - P.z);
+      let a = Math.atan2(o.x - P.x, o.z - P.z) - aim;
+      a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+      const head = o === target && hit.head;
+      if (d < gun.range && a < 0.26 && sees(P, o))
+        damageTarget(o, gun.dmg * (1 - d / 24) * (head ? 1.4 : 1), head);
+    }
+  } else if (target) {
     // de longe e sem fôlego erra mais; agachado firma a mira
-    const chance = 0.96 - dist * 0.028 - (P.st < 20 ? 0.2 : 0) + (P.sneak ? 0.1 : 0);
-    const head = !gun.spread && Math.random() < (P.sneak ? 0.35 : 0.2);
-    if (gun.spread) {
-      for (const o of [...zombies, ...alive()]) {
-        if (o.dead || (o.mood == 'friendly' && o !== target)) continue;
-        const d = Math.hypot(o.x - P.x, o.z - P.z);
-        let a = Math.atan2(o.x - P.x, o.z - P.z) - P.yaw;
-        a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
-        if (d < gun.range && a < 0.3 && sees(P, o)) damageTarget(o, gun.dmg * (1 - d / 24));
-      }
-    } else if (Math.random() < chance) {
-      damageTarget(target, gun.dmg * rnd(0.85, 1.15) * (head ? 2.2 : 1));
-      if (head) say('Na cabeça!');
+    const chance = 0.98 - Math.max(0, dist - 5) * 0.025 - (P.st < 20 ? 0.2 : 0) + (P.sneak ? 0.08 : 0);
+    if (Math.random() < chance) {
+      damageTarget(target, gun.dmg * rnd(0.85, 1.15) * (hit.head ? 2.5 : 1), hit.head);
+      if (hit.head) say('Na cabeça!');
     }
   }
   noise(gun.noise);

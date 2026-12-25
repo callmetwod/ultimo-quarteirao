@@ -4,21 +4,24 @@
 const SAVE_KEY = 'uq_save';
 let loaded = false;
 const PLAYER =
-  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep'.split(
+  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen'.split(
     ' ',
   );
 
 function snapshot() {
   return {
     v: 1,
+    lay: 3,
     day,
-    made: furnitureCount,
+    keys: allKeys,
     time,
     spawnT,
     camYaw,
     player: Object.fromEntries(PLAYER.map((k) => [k, P[k]])),
-    conts: conts.map(({ id, x, z, hp, items }) => ({ id, x, z, hp, items })),
+    // posição só de quem você arrastou: o resto fica onde o mundo manda
+    conts: conts.map(({ key, x, z, hp, items, moved }) => ({ key, hp, items, ...(moved && { x, z }) })),
     doors: doors.map((o) => ({
+      at: o.x + ',' + o.z,
       planks: (o.plankM || []).map((p) => [p.position.z, p.rotation.z]),
       curtain: o.curtain ? Math.sign(o.curtain.position.z) : 0,
       open: o.open,
@@ -32,14 +35,17 @@ function snapshot() {
       home: s.home,
       hp: s.hp,
       mood: s.mood,
+      bad: s.bad,
+      look: s.look,
       weapon: s.weapon,
       shirt: s.shirt,
       credit: s.credit,
       items: s.items,
       met: s.met,
     })),
-    traps: traps.map(({ x, z, uses }) => ({ x, z, uses })),
+    traps: traps.map(({ x, z, uses, kind }) => ({ x, z, uses, kind })),
     gen: { fuel: gen.fuel, on: gen.on },
+    builds: builds.map(({ build, x, z, horiz, hp, open }) => ({ build, x, z, horiz, hp, open })),
     drops: drops.map(({ it, x, z }) => ({ it, x, z })),
     zombies: zombies
       .filter((q) => !q.dead)
@@ -66,36 +72,50 @@ function clearSave() {
     localStorage.removeItem(SAVE_KEY);
   } catch (e) {}
 }
+/* partida de antes das casas novas: ficam você, seus itens e o dia; o bairro é outro */
+function restoreOld(s) {
+  day = s.day;
+  time = s.time;
+  const { x, z, yaw, seen, base, ...mine } = s.player;
+  Object.assign(P, mine);
+  refreshLook();
+  marks();
+  loaded = true;
+}
 // aplica o save por cima de um mundo recém-criado por reset()
 function restore(s) {
+  if (s.lay != 3) return restoreOld(s);
   day = s.day;
   time = s.time;
   spawnT = s.spawnT;
   camYaw = s.camYaw;
   Object.assign(P, s.player);
   for (const o of [...conts]) {
-    const c = s.conts.find((c) => c.id === o.id);
+    const c = s.conts.find((c) => c.key === o.key);
     if (!c) {
-      if (o.id >= (s.made || 18)) continue; // móvel que ainda não existia nesse save
+      if (!s.keys.includes(o.key)) continue; // móvel que ainda não existia nesse save
       S.remove(o.g);
       solids.splice(solids.indexOf(o), 1);
       conts.splice(conts.indexOf(o), 1);
       continue;
     }
-    Object.assign(o, { x: c.x, z: c.z, hp: c.hp, items: c.items });
-    o.g.position.set(c.x, 0, c.z);
+    Object.assign(o, { hp: c.hp, items: c.items });
+    if (c.x != null) {
+      Object.assign(o, { x: c.x, z: c.z, moved: true });
+      o.g.position.set(c.x, 0, c.z);
+    }
   }
-  doors.forEach((o, i) => {
-    const d = s.doors[i];
-    if (!d) return;
+  for (const o of [...doors]) {
+    const d = s.doors.find((d) => d.at == o.x + ',' + o.z);
+    if (!d) continue;
     d.planks.forEach(([z, tilt]) => addPlank(o, z, tilt));
     o.planks = d.planks.length;
     if (d.curtain) hangSheet(o, d.curtain);
     o.open = d.open;
-    if (o.leaf) o.leaf.rotation.y = d.open ? -1.7 : 0;
+    if (o.leaf) o.leaf.rotation.y = doorAngle(o);
     if (d.broken) breakOpening(o);
     o.hp = d.hp;
-  });
+  }
   [...drops].forEach(unDrop);
   for (const d of s.drops) {
     dropItem(d.it, d.x, d.z);
@@ -106,12 +126,13 @@ function restore(s) {
   if (s.gen) {
     gen.fuel = s.gen.fuel;
     setGen(s.gen.on);
-    for (const t of s.traps) addTrap(t.x, t.z, t.uses);
+    for (const t of s.traps) addTrap(t.x, t.z, t.uses, t.kind);
   } else {
     // partida salva antes da atualização: repõe o que é essencial pras novidades
     dropItem(mk('galao'), -10, 12);
     dropItem(mk('isqueiro'), -9, -9);
   }
+  for (const b of s.builds || []) addBuild(b.build, b.x, b.z, b.horiz, b.hp, b.open);
   zombies.forEach((q) => S.remove(q.m.g));
   zombies = [];
   for (const z of s.zombies) {
@@ -126,6 +147,7 @@ function restore(s) {
     survivors = [];
     for (const p of s.people) addSurvivor(p).met = p.met;
   }
+  for (const o of conts) if (o.show) restock(o);
   makeGrid();
   refreshLook();
   marks();
@@ -135,6 +157,7 @@ function setupMenu() {
   const s = readSave(),
     fresh = $('new');
   if (!s) {
+    $('go').textContent = 'Novo jogo';
     $('go').onclick = start;
     return;
   }

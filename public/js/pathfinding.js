@@ -12,8 +12,10 @@ function makeGrid() {
       for (let z = cell(o.z - o.hd + 0.2); z <= cell(o.z + o.hd - 0.2); z++) grid[z * G + x] = o;
   }
 }
-const passable = (o) => o.type && (o.broken || (o.open && !o.planks));
-const breakable = (o) => o && (o.type || o.kind);
+const passable = (o) => (o.type ? !o.barred && (o.broken || (o.open && !o.planks)) : !!(o.build && o.open));
+const breakable = (o) => o && !o.barred && (o.type || o.kind);
+/* giro da folha: aberta, arrombada ou fechada */
+const doorAngle = (o) => (o.broken ? -2 : o.open ? -1.7 : 0) * (o.side || 1);
 function heapPush(h, item) {
   let i = h.push(item) - 1;
   while (i && h[(i - 1) >> 1][0] > item[0]) {
@@ -83,7 +85,8 @@ function path(ax, az, bx, bz, smash) {
   return out;
 }
 // vidro só deixa ver sem tábua e sem lençol
-const seeThrough = (o) => (o.type == 'window' ? !o.planks && !o.curtain : !o.type && o.sight);
+const seeThrough = (o) =>
+  o.gate ? !o.planks : o.type == 'window' ? !o.planks && !o.curtain : !o.type && o.sight;
 function sees(a, b) {
   const dx = b.x - a.x,
     dz = b.z - a.z,
@@ -155,7 +158,7 @@ function steer(o, g, angle, speed, dt, rate) {
     want = speed * Math.pow(Math.max(0, Math.cos(left)), 2);
   o.v = (o.v || 0) + clamp(want - (o.v || 0), -6 * dt, 3 * dt);
   collide(o, 0.22, Math.sin(g.rotation.y) * o.v * dt, Math.cos(g.rotation.y) * o.v * dt);
-  o.ph += dt * o.v * 4.6;
+  o.ph += stepPhase(o.v, o.v * dt);
 }
 // ninguém ocupa o mesmo lugar: um empurra o outro de leve (desfaz a fila indiana)
 function separate(list, dt) {

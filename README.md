@@ -1,6 +1,6 @@
 # Último Quarteirão
 
-Jogo de sobrevivência zumbi 3D, em terceira pessoa, feito para o celular. A proposta é ser pé no chão:
+Jogo de sobrevivência zumbi 3D, em terceira ou primeira pessoa, feito para o celular. A proposta é ser pé no chão:
 pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 
 **[Jogar no celular](https://ultimo-quarteirao.d4vidmenezes.workers.dev/)**
@@ -8,12 +8,22 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 | | |
 | --- | --- |
 | ![Zumbis na rua](docs/prints/rua.jpg) | ![Geladeira aberta](docs/prints/geladeira.jpg) |
-| ![A escola](docs/prints/escola.jpg) | ![Mapa do bairro](docs/prints/mapa.jpg) |
+| ![Dentro de casa](docs/prints/casa.jpg) | ![Mapa do bairro](docs/prints/mapa.jpg) |
 
 ## O que já tem
 
-- Bairro cercado com casas e galpão; geladeira e armários abrem e mostram os itens
-- Inventário por espaço e peso: mãos, bolsos, agasalho, mochila e arma nas costas
+- Bairro brasileiro: muro e portão, grade na janela, laje, caixa d'água, mercadinho, bar e orelhão
+- Geladeira e armários abrem e mostram os itens; os de vidro e as prateleiras mostram sempre
+- Casas com sala, cozinha, quarto e banheiro, além de mercado, escola e delegacia
+- Câmera no ombro que não vê através da parede, ou primeira pessoa (troca na pausa)
+- Menu inicial e mini tutorial na primeira partida
+- Arma comprida nas costas (com bandoleira ou mochila), pistola e faca na cintura
+- Mira no centro da tela, com tiro na cabeça
+- Cozinha com receitas
+- Roupa protege por parte do corpo: a mordida pode pegar onde não tem pano
+- Inventário em grade, com peso: o que está com você de um lado, o que está no móvel do outro
+- Mapa de memória: o personagem lembra o bairro mais ou menos, e só fica exato depois de passar lá
+- Construção de armadilha, alarme de latas, barricada, estacas, porteira e tapume, vendo a peça antes de montar
 - Zumbis que enxergam, escutam, arrombam portas e agarram
 - Mordida sem cura, fôlego, sangramento, fome e sede
 - Tábuas, lençóis e móveis para fortificar um abrigo e tapar a visão dos zumbis
@@ -21,12 +31,12 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Sons de zumbis, passos, portas e madeira
 - Ciclo de dia e noite, instalável como app (PWA)
 - Partida salva automaticamente no aparelho; morrer apaga o save
-- Sobreviventes amigáveis e hostis, reputação e troca de itens
+- Sobreviventes amigáveis e hostis, reputação e troca em grade; a aparência não entrega quem é hostil
 - Pistola e espingarda, mapa com mercado, farmácia, delegacia, escola, posto, oficina e arredores, chuva
-- Menu de pausa com volume e sensibilidade da câmera
+- Menu de pausa com volume, sensibilidade e modo da câmera
 - Ferimentos (arranhão, corte, pé torcido), sono e som ambiente
 - Armas que quebram, comida que estraga, água da chuva e fogão
-- Casa base, armadilhas, conserto de barricadas e gerador com luz e geladeira
+- Casa base, armadilhas, conserto de barricadas e peças e gerador com luz e geladeira
 
 ## Controles
 
