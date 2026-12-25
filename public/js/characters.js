@@ -233,14 +233,19 @@ function setArm(a, sh, el, tilt) {
 /* andar sem patinar: enquanto o pé está no chão ele recua exatamente na velocidade do corpo,
    e no resto do passo levanta e volta pra frente. A perna dobra por cinemática inversa */
 const PERSON_SCALE = 0.93;
-const stride = (v) =>
-  v > 3.2 ? { len: 1.9, duty: 0.38, lift: 0.26, hip: 0.73 } : { len: 1.1, duty: 0.6, lift: 0.13, hip: 0.765 };
+const mix = (a, b, t) => a + (b - a) * t;
+function stride(v) {
+  if (v > 3.2) return { len: 2.5, duty: 0.32, lift: 0.24, hip: 0.72 };
+  // devagar (agachado) é passinho; andando normal a passada abre e a cadência cai
+  const t = clamp((v - 1.5) / 0.9, 0, 1);
+  return { len: mix(1.1, 1.75, t), duty: mix(0.6, 0.48, t), lift: mix(0.13, 0.11, t), hip: mix(0.765, 0.725, t) };
+}
 // quanto a fase do passo anda pra cada metro percorrido
 const stepPhase = (v, dist) => (dist * Math.PI * 2) / (stride(v).len * PERSON_SCALE);
 /* k: 0 parado, 1 andando. fwd/side: direção do movimento em relação ao corpo */
 function gait(m, phase, { v, k, fwd = 1, side = 0, low = 0 }) {
   const s = stride(v),
-    A = ((s.len * s.duty) / 2) * (low > 0.05 ? 0.85 : 1),
+    A = Math.min(0.4, (s.len * s.duty) / 2) * (low > 0.05 ? 0.85 : 1),
     bob = Math.cos(phase * 2) * (v > 3.2 ? -0.035 : 0.022),
     hip = HIP - low - k * (HIP - s.hip + bob);
   m.hips.position.y = hip;
@@ -290,6 +295,21 @@ let pm = null,
   grab = null,
   openedAt = 0;
 /* monta o jogador de novo com o que ele está vestindo e segurando */
+/* item comum: o fundo apoiado na palma, e reduzido se for grande */
+function carryLevel(g) {
+  const m = g.children[0];
+  g.remove(m);
+  // medido solto, antes de voltar pra mão
+  const b = new THREE.Box3().setFromObject(m),
+    mid = b.getCenter(new THREE.Vector3()),
+    size = b.getSize(new THREE.Vector3()),
+    k = Math.min(1, 0.34 / Math.max(size.x, size.y, size.z));
+  m.scale.multiplyScalar(k);
+  m.position.set(-mid.x * k, -b.min.y * k, -mid.z * k);
+  g.add(m);
+  g.position.set(0, -0.06, 0.02);
+  return g;
+}
 /* a arma guardada, pendurada no corpo */
 function carriedModel(id) {
   const g = new THREE.Group(),
@@ -356,6 +376,7 @@ function refreshLook() {
     pm.hips.add(g);
     box(0.05, gun ? 0.16 : 0.12, 0.11, 0x2c241a, gun ? -0.235 : 0.235, -0.07, 0.02, pm.hips);
   }
+  pm.level = [];
   P.hands.forEach((it, i) => {
     if (!it) return;
     if (it.id == 'tabua') {
@@ -365,6 +386,7 @@ function refreshLook() {
     } else {
       const g = putInHand(pm.arms[D[it.id].h == 2 || i == 0 ? 0 : 1], it.id);
       if (D[it.id].gun) pm.gun = g;
+      else if (!TOOLS[it.id]) pm.level.push(carryLevel(g));
     }
   });
 }

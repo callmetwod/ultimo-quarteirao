@@ -47,6 +47,7 @@ const MUZZLE = { pistola: [0, 0.13, 0.25], espingarda: [0, 0.085, 0.68] };
 function muzzlePoint() {
   const g = pm.gun,
     w = gunInHands();
+  if (w && vm.item && firstPerson()) return vmMuzzle(MUZZLE[w.id]);
   if (!g || !w) return new THREE.Vector3(P.x, 1.25, P.z);
   g.updateWorldMatrix(true, false);
   return g.localToWorld(new THREE.Vector3(...MUZZLE[w.id]));
@@ -55,6 +56,7 @@ function muzzle(from, end) {
   flashLight.position.copy(from);
   flashLight.intensity = 2.5;
   spark.position.copy(from);
+  spark.scale.setScalar(firstPerson() ? 0.4 : 1);
   spark.rotation.set(rnd(0, 3), rnd(0, 3), 0);
   spark.visible = true;
   tracer.geometry.setFromPoints([from, end]);

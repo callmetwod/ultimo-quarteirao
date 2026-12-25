@@ -113,7 +113,10 @@ function update(dt) {
     if (went > 1e-4) {
       moveNow.fwd = (dx * Math.sin(camYaw) + dz * Math.cos(camYaw)) / went;
       moveNow.side = (dx * Math.cos(camYaw) - dz * Math.sin(camYaw)) / went;
+      const foot = Math.floor(walk / Math.PI);
       walk += stepPhase(moveNow.v, went);
+      // o som toca quando o pé encosta no chão
+      if (Math.floor(walk / Math.PI) != foot) snd('step', running_ ? 0.5 : P.sneak ? 0.08 : 0.28);
     }
     stepT -= dt;
     if (stepT <= 0) {
@@ -121,7 +124,6 @@ function update(dt) {
       if (P.drag) din(0.5);
       stepHazards(running_);
       noise(running_ ? 9 : P.sneak ? 1 : P.drag ? 10 : 3.5);
-      snd('step', running_ ? 0.5 : P.sneak ? 0.08 : 0.28);
       if (P.drag) snd('drag', 0.5, 0.7);
     }
   } else moveNow.v = 0;
@@ -175,9 +177,17 @@ function eyes() {
   const fx = Math.sin(camYaw),
     fz = Math.cos(camYaw),
     y = P.sneak ? 1.24 : 1.57;
-  camPos.set(P.x + fx * 0.1, y, P.z + fz * 0.1);
-  if (grab) camAt.set(P.x + fx * 0.9, 1.3, P.z + fz * 0.9);
-  else camAt.set(camPos.x + fx * 3, y - Math.tan(camPitch) * 3, camPos.z + fz * 3);
+  // balanço leve da cabeça no passo
+  camPos.set(P.x + fx * 0.06, y - Math.abs(Math.cos(walk)) * (P.gk || 0) * (moveNow.v > 3.2 ? 0.05 : 0.025), P.z + fz * 0.06);
+  if (grab) {
+    // agarrado: a cabeça recua um pouco e encara quem está mordendo
+    const q = grab.list[0],
+      d = Math.hypot(q.x - P.x, q.z - P.z) || 1,
+      ux = (q.x - P.x) / d,
+      uz = (q.z - P.z) / d;
+    camPos.set(P.x - ux * 0.24, y, P.z - uz * 0.24);
+    camAt.set(q.x, 1.36, q.z);
+  } else camAt.set(camPos.x + fx * 3, y - Math.tan(camPitch) * 3, camPos.z + fz * 3);
 }
 // menu inicial: passeio devagar pela rua
 function tour() {
@@ -251,7 +261,7 @@ function posePlayer(dt) {
   P.gk = (P.gk || 0) + (Math.min(1, v) - (P.gk || 0)) * Math.min(1, dt * 12);
   P.kick = Math.max(0, (P.kick || 0) - dt * 2.2);
   gait(pm, walk, { v, k: P.gk, fwd: moveNow.fwd, side: moveNow.side, low: P.sneak ? 0.14 : 0 });
-  const s = -Math.cos(walk) * P.gk * (run ? 0.95 : 0.55) * moveNow.fwd;
+  const s = -Math.cos(walk) * P.gk * (run ? 0.95 : 0.45) * moveNow.fwd;
   let lean = (P.sneak ? 0.35 : run ? 0.22 : 0.05) + Math.sin(now * 1.8) * 0.012,
     twist = s * 0.14,
     frown = 0;
@@ -324,21 +334,11 @@ function posePlayer(dt) {
     } else if (tilt !== undefined) {
       sh -= 0.08;
       el = -0.65;
-    }
-    if (firstPerson() && !carry && !grab && hit === null && held) {
-      if (gun && D[gun.id].h == 2 && !run && !reloading) {
-        sh -= i ? 0.25 : 0.35;
-        el += i ? 0 : 0.15;
-      } else if (!gun) {
-        sh -= two ? 0.45 : 0.8;
-        el -= 0.1;
-      }
-    }
-    a.p.userData.base = a.p.userData.base || a.p.position.clone();
-    a.p.position.copy(a.p.userData.base);
-    if (firstPerson()) {
-      a.p.position.y += 0.07;
-      a.p.position.z += 0.17;
+    } else if (held) {
+      // item comum: cotovelo dobrado, levando na frente do corpo
+      sh = -0.22 + swingS * 0.12 + breath;
+      el = -1.3;
+      roll = (i ? -1 : 1) * 0.04;
     }
     a.p.rotation.order = 'YXZ';
     setArm(a, sh, el, tilt);
@@ -353,6 +353,12 @@ function posePlayer(dt) {
     pm.gun.parent.getWorldQuaternion(handQ);
     gunQ.setFromEuler(gunE.set(aim, P.yaw, 0, 'YXZ'));
     pm.gun.quaternion.copy(handQ.invert().multiply(gunQ));
+  }
+  // e ele fica sempre em pé, sem girar junto com o braço
+  for (const g of pm.level) {
+    g.parent.updateWorldMatrix(true, false);
+    g.parent.getWorldQuaternion(handQ);
+    g.quaternion.copy(handQ.invert().multiply(gunQ.setFromEuler(gunE.set(0, P.yaw, 0, 'YXZ'))));
   }
   pm.neck.rotation.set(-lean * 0.6 + down * 0.6, -twist, 0);
   const blink = now % 2.4 < 0.11;
@@ -415,10 +421,8 @@ function draw(dt) {
   reticle();
   // encostado na parede a câmera chega perto demais: esconde o personagem
   pm.g.visible = !openCont && (firstPerson() || Math.hypot(C.position.x - P.x, C.position.y - 1.5, C.position.z - P.z) > 0.6);
-  // nos olhos o próprio peito e a cabeça tapariam a visão: ficam só braços e pernas
-  const own = !firstPerson();
-  pm.neck.visible = own;
-  for (const part of pm.spine.children) if (!part.userData.joint) part.visible = own;
+  // nos olhos o corpo de cima some (as mãos são desenhadas à parte); olhando pra baixo vê as pernas
+  pm.spine.visible = !firstPerson();
   sun.position.set(P.x + 8, 9, P.z + 5);
   sun.target.position.set(P.x, 0, P.z);
   $('hp').style.width = clamp(P.hp, 0, 100) + '%';
@@ -483,6 +487,7 @@ function draw(dt) {
     .join(' · ');
   $('gTxt').textContent = P.drag ? 'Soltar móvel' : 'Arrastar';
   R.render(S, C);
+  if (firstPerson()) vmRender(dt);
 }
 function die(turned) {
   const eaten = grab && grab.eating;

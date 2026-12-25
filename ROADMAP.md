@@ -64,6 +64,11 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Passada sem patinar e novas poses segurando armas
 - [x] Primeira pessoa, menu inicial e mini tutorial
 
+## Beta 0.14 · Primeira pessoa e movimento
+- [x] Primeira pessoa refeita no estilo do Unturned: só mãos e item na tela, com golpe, recuo, recarga e balanço
+- [x] Andar normal com passada mais longa, sem parecer corrida
+- [x] Item apoiado na mão, na frente do corpo
+
 ## 1.0 · Acabamento
 - [ ] Definir o lugar do Brasil que inspira o mapa
 - [ ] Objetivo e história
@@ -72,3 +77,4 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 ## Depois
 - [ ] Desmembramento: acertar braço, perna ou cabeça muda o que o zumbi consegue fazer
 - [ ] Mais modelos de casa
+- [ ] Pular muro, com animação própria (avaliar adaptar animações gratuitas pro nosso boneco)
