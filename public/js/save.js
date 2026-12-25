@@ -12,6 +12,7 @@ function snapshot() {
   return {
     v: 1,
     day,
+    made: furnitureCount,
     time,
     spawnT,
     camYaw,
@@ -75,6 +76,7 @@ function restore(s) {
   for (const o of [...conts]) {
     const c = s.conts.find((c) => c.id === o.id);
     if (!c) {
+      if (o.id >= (s.made || 18)) continue; // móvel que ainda não existia nesse save
       S.remove(o.g);
       solids.splice(solids.indexOf(o), 1);
       conts.splice(conts.indexOf(o), 1);
@@ -85,6 +87,7 @@ function restore(s) {
   }
   doors.forEach((o, i) => {
     const d = s.doors[i];
+    if (!d) return;
     d.planks.forEach(([z, tilt]) => addPlank(o, z, tilt));
     o.planks = d.planks.length;
     if (d.curtain) hangSheet(o, d.curtain);

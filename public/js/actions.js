@@ -172,6 +172,9 @@ function attack() {
     return;
   }
   if (P.cd > 0 || P.drag) return;
+  const gw = gunInHands();
+  // com zumbi colado, a arma vira porrete
+  if (gw && !(front(1.1, 0.9).length && !gw.load)) return shoot(gw);
   if (P.hands[0] && P.hands[0].id == 'tabua') drop();
   const w = P.hands.find((i) => i && D[i.id].dmg),
     d = w ? D[w.id] : { dmg: 7, reach: 1.2, cd: 0.7, noise: 2, kb: 0.2 },
@@ -186,6 +189,7 @@ function attack() {
     hurtSurvivor(best, d.dmg * rnd(0.8, 1.2) * (tired ? 0.5 : 1), true);
     best.wind = 0;
     snd('hit', 0.8);
+    blood(best.x, 1.2, best.z);
     if (w) wearOut(w);
   } else if (best) {
     const down = best.down > 0;
@@ -197,6 +201,8 @@ function attack() {
       if (Math.random() < (d.kb || 0) * 0.5) best.down = 2.5;
     }
     snd('hit', 0.8);
+    blood(best.x, down ? 0.3 : 1.2, best.z);
+    shake(0.04);
     if (best.hp <= 0) kill(best);
     if (w) wearOut(w);
   }
@@ -243,6 +249,8 @@ function wearItem(it) {
 }
 const usable = () => P.hands.find((i) => i && useLabel(i));
 function useHeld() {
+  const w = gunInHands();
+  if (w && canReload(w)) return startReload();
   const it = usable();
   if (grab || !it) return;
   const verb = useLabel(it);

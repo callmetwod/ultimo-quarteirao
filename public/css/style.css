@@ -20,7 +20,7 @@ body {
     sans-serif;
   touch-action: none;
 }
-canvas {
+body > canvas {
   position: fixed;
   inset: 0;
   display: block;
@@ -66,7 +66,7 @@ button:active {
   position: fixed;
   left: 10%;
   right: 10%;
-  top: calc(150px + env(safe-area-inset-top));
+  top: calc(188px + env(safe-area-inset-top));
   text-align: center;
   text-shadow: 0 1px 4px #000;
   pointer-events: none;
@@ -178,7 +178,7 @@ button:active {
   position: fixed;
   left: 0;
   right: 0;
-  top: calc(190px + env(safe-area-inset-top));
+  top: calc(216px + env(safe-area-inset-top));
   text-align: center;
   color: #ff7a66;
   font-weight: 700;
@@ -347,6 +347,73 @@ button:active {
   color: #c9a45c;
   vertical-align: middle;
 }
+#aim {
+  position: fixed;
+  display: none;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 2px solid #ff6a4d;
+  border-radius: 50%;
+  pointer-events: none;
+}
+#map {
+  position: static;
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  margin: 10px auto 0;
+  border-radius: 8px;
+}
+body > #compass {
+  position: fixed;
+  inset: auto;
+  left: 50%;
+  top: calc(130px + env(safe-area-inset-top));
+  width: 220px;
+  height: 30px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.it img {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  background: linear-gradient(#2b3035, #202428);
+  border: 1px solid #ffffff2b;
+  border-radius: 4px;
+}
+.slots b {
+  width: 14px !important;
+  height: 14px !important;
+}
+#panel,
+button,
+#pause button {
+  border-radius: 6px;
+}
+button.act,
+#gbtn,
+#bPause {
+  border-radius: 50%;
+}
+@media (orientation: landscape) {
+  #pause > div {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    column-gap: 20px;
+    max-width: 580px !important;
+    align-content: center;
+  }
+  #pause > div > * {
+    grid-column: 2;
+  }
+  #map {
+    grid-column: 1 !important;
+    grid-row: 1 / span 7;
+    align-self: center;
+  }
+}
 #screen {
   z-index: 4;
   position: fixed;
@@ -435,5 +502,18 @@ button:active {
 @media (orientation: portrait) {
   #grab {
     padding-bottom: calc(220px + env(safe-area-inset-bottom));
+  }
+}
+@media (orientation: landscape) {
+  body > #compass {
+    top: calc(6px + env(safe-area-inset-top));
+    width: 260px;
+    height: 35px;
+  }
+  #msg {
+    top: calc(52px + env(safe-area-inset-top));
+  }
+  #state {
+    top: calc(80px + env(safe-area-inset-top));
   }
 }

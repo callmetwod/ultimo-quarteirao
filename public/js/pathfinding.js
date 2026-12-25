@@ -14,6 +14,29 @@ function makeGrid() {
 }
 const passable = (o) => o.type && (o.broken || (o.open && !o.planks));
 const breakable = (o) => o && (o.type || o.kind);
+function heapPush(h, item) {
+  let i = h.push(item) - 1;
+  while (i && h[(i - 1) >> 1][0] > item[0]) {
+    h[i] = h[(i - 1) >> 1];
+    i = (i - 1) >> 1;
+  }
+  h[i] = item;
+}
+function heapPop(h) {
+  const top = h[0],
+    last = h.pop();
+  if (h.length) {
+    let i = 0;
+    for (let c = 1; c < h.length; c = i * 2 + 1) {
+      if (c + 1 < h.length && h[c + 1][0] < h[c][0]) c++;
+      if (h[c][0] >= last[0]) break;
+      h[i] = h[c];
+      i = c;
+    }
+    h[i] = last;
+  }
+  return top;
+}
 // Sem permissão pra arrombar, leva até o ponto alcançável mais próximo do alvo
 function path(ax, az, bx, bz, smash) {
   const s = cell(az) * G + cell(ax),
@@ -24,10 +47,8 @@ function path(ax, az, bx, bz, smash) {
   let it = 0,
     best = s,
     bestDist = Math.abs((s % G) - (t % G)) + Math.abs(((s / G) | 0) - ((t / G) | 0));
-  while (open.length && it++ < 1600) {
-    let m = 0;
-    for (let i = 1; i < open.length; i++) if (open[i][0] < open[m][0]) m = i;
-    const c = open.splice(m, 1)[0][1];
+  while (open.length && it++ < 2600) {
+    const c = heapPop(open)[1];
     if (c == t) break;
     const cx = c % G,
       cz = (c / G) | 0;
@@ -52,7 +73,7 @@ function path(ax, az, bx, bz, smash) {
           best = n;
           bestDist = left;
         }
-        open.push([g + left, n]);
+        heapPush(open, [g + left, n]);
       }
     }
   }
@@ -93,6 +114,68 @@ function collide(o, r, dx, dz) {
     if (!hit) {
       o.x = nx;
       o.z = nz;
+    }
+  }
+}
+
+/* ---------- jeito de andar ---------- */
+// dá pra ir em linha reta? (com folga de um corpo dos dois lados)
+function clearLine(ax, az, bx, bz, r = 0.3) {
+  const dx = bx - ax,
+    dz = bz - az,
+    d = Math.hypot(dx, dz);
+  if (!d) return true;
+  const px = (-dz / d) * r,
+    pz = (dx / d) * r;
+  for (let t = 0.25; t <= d; t += 0.25)
+    for (const s of [-1, 0, 1]) {
+      const x = ax + (dx * t) / d + px * s,
+        z = az + (dz * t) / d + pz * s;
+      if (grid[cell(z) * G + cell(x)]) return false;
+    }
+  return true;
+}
+// corta o zigue-zague da grade: pula direto pro ponto mais adiante que dá pra ver
+function shortcut(o) {
+  for (let i = Math.min(o.path.length - 1, 8); i > 0; i--)
+    if (clearLine(o.x, o.z, o.path[i][0], o.path[i][1])) {
+      o.path.splice(0, i);
+      break;
+    }
+}
+// vira aos poucos; devolve o quanto ainda falta virar
+function turnTo(g, angle, dt, rate) {
+  const d = Math.atan2(Math.sin(angle - g.rotation.y), Math.cos(angle - g.rotation.y));
+  g.rotation.y += clamp(d, -rate * dt, rate * dt);
+  return d - clamp(d, -rate * dt, rate * dt);
+}
+// anda pra frente, ganhando e perdendo velocidade; numa curva fechada quase para
+function steer(o, g, angle, speed, dt, rate) {
+  const left = turnTo(g, angle, dt, rate),
+    want = speed * Math.pow(Math.max(0, Math.cos(left)), 2);
+  o.v = (o.v || 0) + clamp(want - (o.v || 0), -6 * dt, 3 * dt);
+  collide(o, 0.22, Math.sin(g.rotation.y) * o.v * dt, Math.cos(g.rotation.y) * o.v * dt);
+  o.ph += dt * o.v * 4.6;
+}
+// ninguém ocupa o mesmo lugar: um empurra o outro de leve (desfaz a fila indiana)
+function separate(list, dt) {
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i];
+    if (a.dead || a.down > 0) continue;
+    for (let j = i + 1; j < list.length; j++) {
+      const b = list[j];
+      if (b.dead || b.down > 0) continue;
+      let dx = b.x - a.x,
+        dz = b.z - a.z;
+      const d = Math.hypot(dx, dz);
+      if (d >= 0.6) continue;
+      if (d < 0.01) {
+        dx = 0.01;
+        dz = 0;
+      }
+      const k = ((0.6 - d) / (d || 0.01)) * Math.min(1, dt * 4);
+      collide(a, 0.22, -dx * k * 0.5, -dz * k * 0.5);
+      collide(b, 0.22, dx * k * 0.5, dz * k * 0.5);
     }
   }
 }

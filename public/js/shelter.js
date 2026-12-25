@@ -6,6 +6,20 @@ const HOUSES = [
   { x0: 5, x1: 12, z0: -12, z1: -5 },
   { x0: 6, x1: 14, z0: 7, z1: 14 },
   { x0: -13, x1: -8, z0: 8, z1: 13 },
+  { x0: -30, x1: -19, z0: -28, z1: -20, name: 'Mercado' },
+  { x0: 20, x1: 27, z0: -28, z1: -22, name: 'Farmácia' },
+  { x0: 18, x1: 27, z0: 20, z1: 28, name: 'Delegacia' },
+  { x0: -28, x1: -21, z0: 18, z1: 25 },
+  { x0: 34, x1: 41, z0: -12, z1: -6, name: 'Posto' },
+  { x0: -46, x1: -33, z0: -18, z1: -9, name: 'Escola' },
+  { x0: -45, x1: -36, z0: 10, z1: 17, name: 'Oficina' },
+  { x0: -22, x1: -15, z0: 37, z1: 43 },
+  { x0: 7, x1: 14, z0: 37, z1: 43 },
+  { x0: 20, x1: 27, z0: 38, z1: 44 },
+  { x0: -44, x1: -37, z0: 38, z1: 44 },
+  { x0: -16, x1: -9, z0: -46, z1: -40 },
+  { x0: 8, x1: 15, z0: -45, z1: -39 },
+  { x0: 34, x1: 41, z0: 22, z1: 28 },
 ];
 const houseAt = (x, z) => HOUSES.findIndex((h) => x >= h.x0 && x <= h.x1 && z >= h.z0 && z <= h.z1);
 const inBase = () => P.base !== null && houseAt(P.x, P.z) === P.base;
@@ -39,8 +53,15 @@ function buildShelter() {
     [11, 13],
   ]) {
     const g = fixture('stove', x, z, 0.8).g;
-    box(0.8, 0.9, 0.6, 0xd8d8d2, 0, 0.45, 0, g);
+    box(0.8, 0.86, 0.6, 0xd2d2ca, 0, 0.43, 0, g);
+    box(0.84, 0.06, 0.64, 0x8d8a80, 0, 0.89, 0, g);
+    box(0.84, 0.28, 0.08, 0xd2d2ca, 0, 1.04, -0.28, g);
+    box(0.6, 0.4, 0.02, 0x2a2d31, 0, 0.38, 0.31, g);
+    box(0.5, 0.04, 0.05, 0xb8bec4, 0, 0.63, 0.33, g);
+    for (let i = 0; i < 4; i++) box(0.05, 0.05, 0.04, 0x17181a, -0.24 + i * 0.16, 0.76, 0.32, g);
     for (const a of [-0.2, 0.2]) cyl(0.12, 0.12, 0.05, 0x22262a, a, 0.93, 0, g, 8);
+    box(0.24, 0.14, 0.24, 0x55595e, 0.2, 1.02, 0, g);
+    bake(g);
   }
   for (const [x, z] of [
     [-14, -10],
@@ -50,10 +71,19 @@ function buildShelter() {
     const g = fixture('barrel', x, z, 0.8).g;
     cyl(0.38, 0.34, 0.95, 0x35586b, 0, 0.48, 0, g, 10);
     cyl(0.33, 0.33, 0.02, 0x6fb7e0, 0, 0.95, 0, g, 10);
+    for (const y of [0.14, 0.5, 0.86]) cyl(0.39, 0.39, 0.05, 0x23343f, 0, y, 0, g, 10);
+    box(0.06, 0.06, 0.14, 0xb8bec4, 0, 0.22, 0.4, g);
+    bake(g);
   }
   gen = Object.assign(fixture('gen', -14, -6, 0.9), { fuel: 0, on: false });
   box(0.9, 0.5, 0.55, 0xb9862f, 0, 0.35, 0, gen.g);
   box(0.4, 0.2, 0.4, 0x22262a, -0.15, 0.7, 0, gen.g);
+  for (const x of [-0.5, 0.5]) box(0.05, 0.8, 0.6, 0x2e3236, x, 0.45, 0, gen.g);
+  box(1.05, 0.05, 0.05, 0x2e3236, 0, 0.86, -0.28, gen.g);
+  box(0.24, 0.2, 0.03, 0x2a2d31, 0.22, 0.38, 0.29, gen.g);
+  box(0.06, 0.06, 0.02, 0x3f8f55, 0.16, 0.42, 0.31, gen.g);
+  cyl(0.06, 0.06, 0.3, 0x55595e, 0.3, 0.7, -0.1, gen.g, 6);
+  bake(gen.g);
   lamp = new THREE.PointLight(0xffc878, 0, 11);
   lamp.position.set(-8, 2.1, -8);
   S.add(lamp);

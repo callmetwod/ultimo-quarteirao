@@ -56,7 +56,10 @@ function show() {
   const row = (it, sub) => {
     const r = el('div');
     r.className = 'it';
-    const s = el('span', itemName(it), r),
+    const pic = el('img', null, r);
+    pic.src = thumb(it.id);
+    pic.alt = '';
+    const s = el('span', itemName(it) + (D[it.id].gun ? ' · ' + it.load + ' bala(s)' : ''), r),
       d = D[it.id];
     el(
       'small',

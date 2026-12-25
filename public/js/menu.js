@@ -25,6 +25,7 @@ function pause() {
   $('knob').style.transform = '';
   $('base').hidden = houseAt(P.x, P.z) < 0 || inBase();
   $('pause').style.display = 'flex';
+  drawMap();
 }
 function resume() {
   paused = false;

@@ -18,6 +18,7 @@ addEventListener('resize', () => {
 });
 const camPos = new THREE.Vector3(),
   camAt = new THREE.Vector3();
+const warm = new THREE.Color(0x8a6a52);
 function update(dt) {
   time += dt / 420;
   if (time >= 1) {
@@ -30,19 +31,25 @@ function update(dt) {
   const light = clamp(Math.sin(((time - 0.2) * Math.PI) / 0.62) * 1.6, 0, 1);
   hemi.intensity = 0.3 + 0.35 * light;
   sun.intensity = 0.12 + 0.7 * light;
-  S.background.setHSL(0.58, 0.09, 0.08 + 0.33 * light);
+  S.background.setHSL(0.56, 0.11, 0.07 + 0.38 * light);
+  // amanhecer e entardecer puxam pro laranja
+  const dusk = light > 0 && light < 1 ? Math.sin(light * Math.PI) : 0;
+  sun.color.setHSL(0.09, 0.55 + dusk * 0.4, 0.78 - dusk * 0.18);
+  if (dusk) S.background.lerp(warm, dusk * 0.35);
   S.fog.color.copy(S.background);
+  if (raining) sun.intensity *= 0.5;
   if (gen.on) lamp.intensity = 1.1 - light * 0.75; // de dia a lâmpada quase some
   spawnT -= dt;
   if (spawnT <= 0) {
-    spawnT = night ? 9 : 28;
+    spawnT = night ? 7 : 22;
     const alive = zombies.filter((q) => !q.dead).length;
-    if (alive < Math.min(34, 10 + day * 4 + (night ? 6 : 0))) spawnZ(night && Math.random() < 0.6);
+    if (alive < Math.min(80, 44 + day * 5 + (night ? 10 : 0))) spawnZ(night && Math.random() < 0.6);
   }
   P.food = Math.max(0, P.food - dt * 0.13);
   P.water = Math.max(0, P.water - dt * 0.19);
   if (P.food <= 0 || P.water <= 0) P.hp -= dt * 0.8;
   else if (P.food > 50 && P.water > 50) P.hp = Math.min(100, P.hp + dt * 0.25);
+  if (raining) spawnT += dt * 0.3;
   P.cd -= dt;
   P.swing -= dt;
   P.grace -= dt;
@@ -122,6 +129,9 @@ function update(dt) {
   shelterTick(dt);
   updateZ(dt, night);
   survivorsTick(dt);
+  gunsTick(dt);
+  weatherTick(dt);
+  tipsTick(dt);
   for (const o of conts)
     if (o.door)
       o.door.rotation.y += ((o.open ? -1.9 : 0) - o.door.rotation.y) * Math.min(1, dt * 9);
@@ -155,7 +165,8 @@ function shoulder() {
   const px = P.x - fz * side,
     pz = P.z + fx * side,
     py = (wide ? 1.65 : 1.95) - (P.sneak ? 0.3 : 0),
-    len = wide ? 2.8 : 3.3,
+    aiming = !!gunInHands(),
+    len = (wide ? 2.8 : 3.3) - (aiming ? 0.6 : 0),
     full = len * Math.cos(camPitch);
   let d = 0;
   while (d < full && !blocked(px - fx * (d + 0.1), pz - fz * (d + 0.1))) d += 0.1;
@@ -165,6 +176,75 @@ function shoulder() {
 let flashT = 0,
   lastHp = 100;
 const flash = () => (flashT = 0.35);
+// ponto de mira em cima de quem vai levar o tiro
+const aimPos = new THREE.Vector3();
+function reticle() {
+  const w = running && !grab && !openCont && gunInHands(),
+    t = w && aimTarget(w),
+    el = $('aim');
+  el.style.display = t ? 'block' : 'none';
+  if (!t) return;
+  aimPos.set(t.x, t.down > 0 ? 0.3 : 1.25, t.z).project(C);
+  el.style.left = ((aimPos.x + 1) / 2) * innerWidth + 'px';
+  el.style.top = ((1 - aimPos.y) / 2) * innerHeight + 'px';
+}
+/* caminhada, golpe, mira e agachamento do jogador */
+function posePlayer() {
+  const now = performance.now() / 1000,
+    amp = walk ? 0.6 : 0,
+    s = Math.sin(walk) * amp,
+    carry = (P.hands[0] && P.hands[0].id == 'tabua') || P.drag,
+    two = P.hands[0] && D[P.hands[0].id].h == 2,
+    gun = gunInHands(),
+    hit = P.swing > 0 ? 1 - P.swing / 0.3 : null;
+  walkLegs(pm, walk, amp, P.sneak ? 1.1 : 0);
+  pm.hips.position.y =
+    HIP - (P.sneak ? 0.13 : 0) + (walk ? Math.abs(Math.cos(walk)) * 0.035 - 0.01 : 0);
+  let lean = (P.sneak ? 0.35 : 0.05) + Math.sin(now * 1.8) * 0.012,
+    twist = s * 0.12,
+    frown = 0;
+  pm.arms.forEach((a, i) => {
+    const held = P.hands[i],
+      swingS = i ? s : -s;
+    let sh = swingS * 0.9 - (held ? 0.15 : 0),
+      el = held ? -0.4 : -0.25 - Math.max(0, -swingS) * 0.4,
+      tilt = held && TOOLS[held.id] && !D[held.id].gun ? 0.62 + swingS * 0.15 : undefined;
+    if (carry || P.shove > 0 || grab) {
+      sh = -1.4;
+      el = -0.2;
+      if (grab) sh += Math.sin(now * 25 + i * 2) * 0.18;
+    } else if (gun && (i == 0 || D[gun.id].h == 2)) {
+      sh = reloading ? -0.7 : -1.55;
+      el = reloading && i ? -1 : 0;
+      tilt = undefined;
+    } else if (hit !== null && (i == 0 || two)) {
+      // levanta, desce com força e volta
+      const key = (a0, a1, a2, a3) =>
+        hit < 0.2
+          ? a0 + ((a1 - a0) * hit) / 0.2
+          : hit < 0.55
+            ? a1 + ((a2 - a1) * (hit - 0.2)) / 0.35
+            : a2 + ((a3 - a2) * (hit - 0.55)) / 0.45;
+      sh = key(sh, -2.55, -0.95, sh);
+      el = key(el, -1.05, -0.12, el);
+      if (tilt !== undefined) tilt = key(tilt, -0.75, 2.15, tilt);
+      if (i == 0) {
+        twist = key(twist, -0.45, 0.45, twist);
+        lean = key(lean, lean, lean + 0.22, lean);
+        frown = 1;
+      }
+    }
+    setArm(a, sh, el, tilt);
+    a.p.rotation.z = (i ? 1 : -1) * (two && i == 0 ? 0.05 : 0.14);
+  });
+  pm.spine.rotation.set(lean, twist, 0);
+  pm.neck.rotation.set(-lean * 0.6, -twist, 0);
+  const blink = now % 2.4 < 0.11;
+  pm.lids.forEach((l) => (l.visible = blink));
+  pm.brows.forEach((b) => {
+    b.rotation.z = b.userData.d * 0.3 * (frown || grab ? 1 : 0);
+  });
+}
 function draw(dt) {
   if (P.hp < lastHp - 3) flash();
   lastHp = P.hp;
@@ -175,23 +255,7 @@ function draw(dt) {
   const g = pm.g;
   g.position.set(P.x, 0, P.z);
   g.rotation.y = P.yaw;
-  const s = Math.sin(walk) * 0.6;
-  if (P.shove > 0) {
-  }
-  pm.legs[0].p.rotation.x = s;
-  pm.legs[1].p.rotation.x = -s;
-  const carry = (P.hands[0] && P.hands[0].id == 'tabua') || P.drag;
-  pm.arms.forEach(
-    (a, i) =>
-      (a.p.rotation.x =
-        carry || P.shove > 0 || grab
-          ? -1.45
-          : P.swing > 0 && (i == 0 || (P.hands[0] && D[P.hands[0].id].h == 2))
-            ? -2.2 * (P.swing / 0.3)
-            : (i ? s : -s) * 0.5 - (P.hands[i] ? 0.35 : 0)),
-  );
-  pm.body.position.y = P.sneak ? -0.22 : 0;
-  pm.body.rotation.x = P.sneak ? 0.18 : 0;
+  posePlayer();
   /* câmera */
   if (openCont) {
     const o = openCont,
@@ -205,6 +269,15 @@ function draw(dt) {
   }
   C.position.lerp(camPos, Math.min(1, dt * 14));
   C.lookAt(camAt);
+  if (shakeAmount) {
+    C.position.x += rnd(-1, 1) * shakeAmount * 0.3;
+    C.position.y += rnd(-1, 1) * shakeAmount * 0.3;
+    C.rotation.x += rnd(-1, 1) * shakeAmount * 0.05;
+  }
+  fxTick(paused ? 0 : dt);
+  sceneryTick(dt);
+  hudTick();
+  reticle();
   // encostado na parede a câmera chega perto demais: esconde o personagem
   pm.g.visible = !openCont && Math.hypot(C.position.x - P.x, C.position.z - P.z) > 0.55;
   sun.position.set(P.x + 8, 9, P.z + 5);
@@ -237,12 +310,20 @@ function draw(dt) {
   if (held) $('dTxt').textContent = held.id == 'tabua' ? 'Largar tábua' : 'Largar';
   const item = usable(),
     keep = stowLabel();
-  $('bItem').style.display = item ? '' : 'none';
-  if (item) $('iTxt').textContent = useLabel(item);
+  const loadable = gunInHands() && canReload(gunInHands());
+  $('bItem').style.display = item || loadable ? '' : 'none';
+  if (loadable) $('iTxt').textContent = reloading ? 'Recarregando' : 'Recarregar';
+  else if (item) $('iTxt').textContent = useLabel(item);
   $('bStow').style.display = keep ? '' : 'none';
   if (keep) $('sTxt').textContent = keep;
   const wp = P.hands.find((i) => i && D[i.id].dmg);
-  $('aTxt').textContent = wp ? D[wp.id].n.split(' ')[0] : 'Socar';
+  const gw = gunInHands(),
+    box_ = gw && ammoFor(gw);
+  $('aTxt').textContent = gw
+    ? 'Atirar ' + gw.load + '/' + (box_ ? box_.uses : 0)
+    : wp
+      ? D[wp.id].n.split(' ')[0]
+      : 'Socar';
   $('bDrag').style.display =
     P.drag ||
     (!held &&
@@ -320,8 +401,8 @@ function reset() {
   doors = [];
   drops = [];
   zombies = [];
-  held = [];
-  packMesh = null;
+  furnitureCount = 0;
+  pm = null;
   closePanel();
   Object.assign(P, {
     x: -8,
@@ -351,6 +432,11 @@ function reset() {
   grab = null;
   wake();
   sleepWarn = 0;
+  reloading = null;
+  raining = false;
+  S.fog.near = 14;
+  S.fog.far = 42;
+  weatherT = rnd(120, 300);
   resume();
   dinTotal = 0;
   dinLast = -99;
@@ -364,10 +450,11 @@ function reset() {
   spawnT = 30;
   camYaw = Math.PI;
   build();
-  pm = person(0xb08468, 0x6d7269, 0x303b52, false);
+  buildScenery();
+  buildFx();
   makeGrid();
   refreshLook();
-  for (let i = 0; i < 14; i++) spawnZ(false);
+  for (let i = 0; i < 52; i++) spawnZ(false);
   pm.g.position.set(P.x, 0, P.z);
   C.position.set(P.x, 4.6, P.z + 4.4);
 }

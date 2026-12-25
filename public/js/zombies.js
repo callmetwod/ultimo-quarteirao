@@ -16,12 +16,19 @@ function spawnZ(chase) {
       indoor(x, z) ||
       (P.base !== null && Math.hypot(x - baseCenter().x, z - baseCenter().z) < 15))
   );
-  const m = person(
-    0x7c8a6c,
-    pick([0x4c4650, 0x5c4c3c, 0x39453f, 0x6a3a34]),
-    pick([0x2b2f38, 0x3a3428]),
-    true,
-  );
+  const side = () => pick([-1, 1, 0]),
+    bare = side(),
+    m = person({
+      zombie: true,
+      skin: pick([0x879271, 0x7c8a6c, 0x8f9480]),
+      shirt: pick([0x4c4650, 0x5c4c3c, 0x39453f, 0x6a3a34, 0x55584f]),
+      pants: pick([0x2b2f38, 0x3a3428, 0x33404a]),
+      hair: pick([0x34301f, 0x2b2118, 0x4a4438, null]),
+      sleeves: Math.random() < 0.6,
+      ribs: Math.random() < 0.35,
+      torn: side(),
+      bare,
+    });
   zombies.push({
     x,
     z,
@@ -35,6 +42,9 @@ function spawnZ(chase) {
     down: 0,
     dead: 0,
     ph: rnd(0, 6),
+    t: rnd(0, 9),
+    v: 0,
+    pace: rnd(0.78, 1.18),
     rage: 0,
     wait: 0,
     heard: false,
@@ -64,6 +74,7 @@ function wanderAway(q) {
   return null;
 }
 function noise(r, x, z) {
+  if (raining) r *= 0.7;
   for (const q of zombies)
     if (!q.dead && Math.hypot(q.x - (x ?? P.x), q.z - (z ?? P.z)) < r) {
       q.goal = { x: x ?? P.x, z: z ?? P.z };
@@ -77,7 +88,10 @@ function breakOpening(o) {
   if (o.curtain) dropCurtain(o);
   if (o.glass) o.glass.visible = false;
   if (o.leaf) o.leaf.rotation.y = -2;
-  if (o.type == 'window') o.g.scale.y = 0.5;
+  if (o.type == 'window' && !o.cracked) {
+    o.cracked = true;
+    shards(o);
+  }
 }
 function breakHit(o, dmg) {
   o.hp -= dmg;
@@ -105,6 +119,10 @@ function breakHit(o, dmg) {
   makeGrid();
 }
 function updateZ(dt, night) {
+  separate(
+    zombies.filter((q) => !(grab && grab.list.includes(q))),
+    dt,
+  );
   for (let i = zombies.length - 1; i >= 0; i--) {
     const q = zombies[i],
       g = q.m.g;
@@ -113,7 +131,7 @@ function updateZ(dt, night) {
       q.m.body.rotation.x = -Math.min(1.55, q.dead * 5);
       q.m.body.position.y = 0.12 * Math.min(1, q.dead * 3);
       if (q.dead > 25) {
-        S.remove(g);
+        dispose(q.m);
         zombies.splice(i, 1);
       }
       continue;
@@ -123,13 +141,15 @@ function updateZ(dt, night) {
       const up = q.down < 0.5 ? Math.max(0, q.down / 0.5) : 1;
       q.m.body.rotation.x = -1.5 * up;
       q.m.body.position.y = 0.14 * up;
+      poseZ(q, dt);
       continue;
     }
     q.m.body.rotation.x = 0;
     q.m.body.position.y = 0;
     if (grab && grab.list.includes(q)) {
       g.rotation.y = Math.atan2(P.x - q.x, P.z - q.z);
-      q.m.body.rotation.x = 0.25 + Math.sin(performance.now() / 60) * 0.08;
+      q.m.body.rotation.x = 0.12 + Math.sin(performance.now() / 60) * 0.08;
+      poseZ(q, dt);
       continue;
     }
     const d = Math.hypot(P.x - q.x, P.z - q.z);
@@ -150,11 +170,14 @@ function updateZ(dt, night) {
       if (q.wait <= 0) q.goal = wanderAway(q);
     }
     // casa com luz acesa é vista de longe mesmo à noite
-    const view = (night && !(gen.on && houseAt(P.x, P.z) === 0) ? 8 : 13) * (P.sneak ? 0.5 : 1),
+    const view =
+        (night && !(gen.on && houseAt(P.x, P.z) === 0) ? 8 : 13) *
+        (raining ? 0.75 : 1) *
+        (P.sneak ? 0.5 : 1),
       front =
         ((P.x - q.x) * Math.sin(g.rotation.y) + (P.z - q.z) * Math.cos(g.rotation.y)) / (d || 1);
     if (q.think <= 0) {
-      q.think = rnd(0.5, 0.9);
+      q.think = d > 30 ? rnd(1.8, 2.6) : rnd(0.5, 0.9); // longe pensa menos
       if ((d < 1.8 && sees(q, P)) || (d < view && (front > 0.2 || q.aware) && sees(q, P))) {
         if (!q.aware) {
           snd('zombie', near(q));
@@ -169,7 +192,8 @@ function updateZ(dt, night) {
           x: clamp(q.x + rnd(-5, 5), 1 - N, N - 1),
           z: clamp(q.z + rnd(-5, 5), 1 - N, N - 1),
         };
-      q.path = q.goal && d < 60 ? path(q.x, q.z, q.goal.x, q.goal.z, canBreak(q)) : [];
+      q.path = q.goal && d < 45 ? path(q.x, q.z, q.goal.x, q.goal.z, canBreak(q)) : [];
+      shortcut(q);
       // chegou o mais perto que dava: desiste
       if (q.goal && !q.path.length) q.goal = null;
     }
@@ -196,20 +220,47 @@ function updateZ(dt, night) {
           breakHit(o, 11);
           q.path = path(q.x, q.z, q.goal.x, q.goal.z, true);
         }
-      } else if (Math.hypot(tx - q.x, tz - q.z) < 0.15) {
+      } else if (Math.hypot(tx - q.x, tz - q.z) < 0.3) {
         q.path.shift();
-        tx = null;
+        shortcut(q);
+        [tx, tz] = q.path[0] || [null, null];
       }
     }
     if (tx !== null && q.stun <= 0) {
-      const a = Math.atan2(tx - q.x, tz - q.z);
-      g.rotation.y = a;
-      collide(q, 0.22, Math.sin(a) * sp * dt, Math.cos(a) * sp * dt);
-      q.ph += dt * sp * 5;
-    }
-    q.m.legs[0].p.rotation.x = Math.sin(q.ph) * 0.45;
-    q.m.legs[1].p.rotation.x = -Math.sin(q.ph) * 0.45;
-    q.m.body.rotation.z = Math.sin(q.ph * 0.5) * 0.08;
+      // cada um no seu passo, cambaleando quando não está atrás de ninguém
+      const sway = Math.sin(q.t * 0.9 + q.pace * 20) * (q.aware ? 0.12 : 0.4);
+      steer(q, g, Math.atan2(tx - q.x, tz - q.z) + sway, sp * q.pace, dt, q.aware ? 5 : 2.5);
+    } else q.v = 0;
     g.position.set(q.x, 0, q.z);
+    // longe, dentro da neblina: nem desenha
+    g.visible = d < 46;
+    if (g.visible) poseZ(q, dt);
   }
+}
+/* manca, braços esticados, cabeça torta; investe quando bate ou agarra */
+function poseZ(q, dt) {
+  q.t += dt;
+  const m = q.m,
+    held = grab && grab.list.includes(q),
+    bang = q.banging && q.cd > 0.75 ? (q.cd - 0.75) / 0.45 : 0,
+    s = Math.sin(q.ph),
+    flinch = q.stun > 0 ? Math.min(1, q.stun * 2) : 0;
+  const amp = q.down > 0 ? 0 : Math.min(0.6, q.v * 0.42);
+  walkLegs(m, q.ph, amp, 0.05);
+  m.legs[1].p.rotation.x *= 0.6; // perna ruim
+  m.hips.position.y = HIP - 0.02 + Math.abs(Math.cos(q.ph)) * 0.05 * amp;
+  m.spine.rotation.set(
+    0.2 + amp * 0.15 - flinch * 0.6 + bang * 0.2,
+    s * amp * 0.2,
+    Math.sin(q.ph * 0.5) * 0.14 * amp + Math.sin(q.t * 1.1) * 0.03,
+  );
+  m.neck.rotation.set(-0.12 - flinch * 0.4, 0, 0.22 + Math.sin(q.t * 1.7) * 0.08);
+  m.arms.forEach((a, i) => {
+    let sh = (i ? -0.9 : -1.2) + Math.sin(q.t * 2 + i * 2) * 0.12 + flinch * 0.5;
+    if (held) sh = -1.55 + Math.sin(q.t * 18 + i * 3) * 0.2;
+    else if (bang) sh = -2.3 + (1 - bang) * 1.3;
+    else if (!q.aware && !q.heard) sh = sh * 0.35 + s * (i ? 0.15 : -0.15);
+    setArm(a, sh, i ? -0.5 : -0.3);
+    a.p.rotation.z = (i ? 1 : -1) * 0.12;
+  });
 }
