@@ -429,11 +429,12 @@ function draw(dt) {
   pm.spine.visible = !firstPerson();
   sun.position.set(P.x + 8, 9, P.z + 5);
   sun.target.position.set(P.x, 0, P.z);
-  $('hp').style.width = clamp(P.hp, 0, 100) + '%';
-  $('en').style.width = P.st + '%';
-  $('fo').style.width = P.food + '%';
-  $('wa').style.width = P.water + '%';
-  $('sl').style.width = P.sleep + '%';
+  // vida, fome e sede ficam; fôlego e sono só aparecem quando importam
+  ring('hp', P.hp, true);
+  ring('en', P.st, P.st < 99);
+  ring('fo', P.food, true);
+  ring('wa', P.water, true);
+  ring('sl', P.sleep, P.sleep < 50);
   const h = (time * 24) | 0,
     m = ((((time * 24) % 1) * 6) | 0) * 10;
   $('info').textContent =
@@ -443,9 +444,6 @@ function draw(dt) {
     String(h).padStart(2, '0') +
     ':' +
     String(m).padStart(2, '0') +
-    ' · ' +
-    P.kills +
-    ' mortos' +
     (P.base === null || inBase()
       ? ''
       : ' · base ' + Math.round(Math.hypot(baseCenter().x - P.x, baseCenter().z - P.z)) + ' m');
@@ -471,6 +469,7 @@ function draw(dt) {
     : wp
       ? D[wp.id].n.split(' ')[0]
       : 'Socar';
+  $('bHit').classList.toggle('lbl', !!gw); // a legenda só importa com a munição
   $('bDrag').style.display =
     P.drag ||
     (!held &&
@@ -493,6 +492,13 @@ function draw(dt) {
   placeTick();
   R.render(S, C);
   if (firstPerson()) vmRender(dt);
+}
+function ring(id, value, show) {
+  const el = $(id),
+    v = Math.round(clamp(value, 0, 100));
+  el.hidden = !show;
+  el.style.setProperty('--v', v);
+  el.classList.toggle('low', v < 35);
 }
 function die(turned) {
   const eaten = grab && grab.eating;
@@ -541,6 +547,7 @@ function loop(t) {
     if (msgT > 0 && (msgT -= dt) <= 0) $('msg').textContent = '';
   }
   ambientTick(dt);
+  radioTick(running && !paused ? dt : 0);
   draw(dt);
   requestAnimationFrame(loop);
 }
@@ -553,6 +560,7 @@ function reset() {
   drops = [];
   zombies = [];
   cancelPlacing();
+  radioReset();
   builds = [];
   furnitureCount = 0;
   pm = null;

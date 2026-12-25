@@ -28,6 +28,7 @@ function pause() {
   // na prévia não tem mapa nem partida salva pra apagar
   $('restart').hidden = $('map').hidden = document.querySelector('.maptip').hidden = preview;
   $('toMenu').hidden = !preview;
+  $('msg').textContent = '';
   $('pause').style.display = 'flex';
   drawMap();
 }

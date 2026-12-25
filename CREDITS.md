@@ -9,3 +9,7 @@ Todos os sons são CC0 (domínio público). Os créditos são voluntários.
 | `step*`, `door-*`, `cloth`, `swing`, `chop`, `knife`, `wear*`, `pick`, `drop`, `bag`, `equip`, `fridge-*`, `cabinet-*` | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | [Kenney](https://kenney.nl) |
 
 Motor 3D: [Three.js](https://threejs.org/) (licença MIT).
+
+## Fontes
+
+Oswald e Barlow Condensed, sob SIL Open Font License 1.1 (`public/fonts/LICENSE.txt`).

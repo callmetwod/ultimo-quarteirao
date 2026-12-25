@@ -86,7 +86,9 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Cenário de Ravena (Sabará, MG) andável, com a capital queimando ao longe
 - [ ] História 1: o cara do interior (dias de preparo e 2 a 3 finais)
 - [ ] Vozes (rádio, vizinhos) em áudio pré-gerado
-- [ ] Interface nova: menu e controles
+- [x] Interface nova: menu limpo com faixa de notícia, anéis de status, controles redesenhados (beta 0.16)
+- [x] Transmissões de rádio em legenda
+- [ ] Arrastar e redimensionar os botões
 
 ## Depois
 - [ ] Desmembramento: acertar braço, perna ou cabeça muda o que o zumbi consegue fazer
