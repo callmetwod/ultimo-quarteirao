@@ -439,20 +439,25 @@ button.act,
   z-index: 4;
   position: fixed;
   inset: 0;
-  background: #0d0f11ee;
+  background: linear-gradient(#0d0f11e6, #0d0f1166 45%, #0d0f11f2);
   display: flex;
-  align-items: center;
   justify-content: center;
   padding: 22px;
   touch-action: pan-y;
   overflow: auto;
 }
-#screen div {
+#screen.sub {
+  background: #0d0f11f2;
+}
+#screen > div {
+  width: 100%;
   max-width: 420px;
+  margin: auto;
 }
 #screen h1 {
-  font-size: 26px;
-  margin-bottom: 10px;
+  font-size: 30px;
+  margin-bottom: 8px;
+  text-shadow: 0 2px 8px #000;
 }
 #screen p,
 #screen li {
@@ -463,16 +468,74 @@ button.act,
 #screen ul {
   padding-left: 18px;
 }
-#screen #new {
-  background: #23272b;
+#screen label {
+  display: block;
+  margin-top: 14px;
+}
+#screen input {
+  width: 100%;
 }
 #screen button {
-  margin-top: 14px;
+  margin-top: 12px;
   width: 100%;
   padding: 14px;
   background: #6b3b32;
 }
+#screen button.alt {
+  background: #23272bee;
+}
+#screen [hidden] {
+  display: none;
+}
+#vHome {
+  margin-top: 22vh;
+}
+body.menu :is(#hud, #acts, #stick, #compass, #bPause, #msg, #state, #info) {
+  visibility: hidden;
+}
+#tut {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(228px + env(safe-area-inset-top));
+  width: min(320px, 86vw);
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #c9a45c88;
+  background: #0d0f11e0;
+  text-align: center;
+  z-index: 1;
+}
+#tut[hidden] {
+  display: none;
+}
+#tut b {
+  color: #f0c879;
+}
+#tut button {
+  margin-top: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+}
+.hint {
+  animation: hint 1s ease-in-out infinite;
+}
+@keyframes hint {
+  50% {
+    box-shadow: 0 0 0 8px #f0c87977;
+  }
+}
 @media (orientation: landscape) {
+  #vHome {
+    margin-top: 0;
+  }
+  #tut {
+    top: 56px;
+  }
+  #screen button {
+    margin-top: 8px;
+    padding: 10px;
+  }
   #panel {
     left: auto;
     top: 0;

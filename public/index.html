@@ -14,11 +14,11 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <meta
       name="claude:search"
-      content="Jogo de sobrevivência zumbi 3D em terceira pessoa para celular. Explore casas, abra geladeiras e armários, administre mãos, bolsos e mochila, e fortifique um abrigo. Visual low poly sombrio."
+      content="Jogo de sobrevivência zumbi 3D em terceira ou primeira pessoa para celular. Explore casas, abra geladeiras e armários, administre mãos, bolsos e mochila, e fortifique um abrigo. Visual low poly sombrio."
     />
     <link rel="stylesheet" href="css/style.css" />
   </head>
-  <body>
+  <body class="menu">
     <div id="hud">
       Vida
       <div class="bar"><i id="hp" style="background: #b4483c"></i></div>
@@ -110,18 +110,29 @@
           >Sensibilidade da câmera <input id="sens" type="range" min="0.4" max="2" step="0.1"
         /></label>
         <button id="resume">Continuar</button>
+        <button id="view"></button>
         <button id="base" hidden>Marcar esta casa como base</button>
         <button id="restart">Recomeçar do zero</button>
       </div>
     </div>
     <div id="screen">
       <div>
-        <h1>Último Quarteirão <small>beta 0.12</small></h1>
-        <p>Sobreviva o máximo de dias num bairro cercado.</p>
+        <h1>Último Quarteirão <small>beta 0.13</small></h1>
+        <p id="tagline">Sobreviva o máximo de dias num bairro cercado.</p>
+        <section id="vHome">
+          <p id="best"></p>
+          <button id="go">Novo jogo</button>
+          <button id="new" class="alt" hidden>Novo jogo</button>
+          <button id="howBtn" class="alt">Como jogar</button>
+          <button id="optBtn" class="alt">Opções</button>
+        </section>
+        <section id="vHow" hidden>
         <ul>
           <li>Joystick anda. Arraste o resto da tela pra girar a câmera.</li>
+          <li>Com arma de fogo, o pontinho no centro é a mira. Na cabeça o estrago é bem maior.</li>
           <li><b>Usar</b> abre portas, geladeira e armários, pega itens e prega tábuas.</li>
           <li>Sem mochila, você só tem as mãos e os bolsos.</li>
+          <li>Arma comprida vai nas costas com bandoleira ou mochila. Pistola e faca, na cintura.</li>
           <li>Pra pregar: tábua nas mãos, martelo e pregos com você, perto de porta ou janela.</li>
           <li>
             Tábua ou lençol na janela impede que te vejam. Barulho contínuo atrai quem arromba.
@@ -139,10 +150,20 @@
           <li>Armas de fogo estão na delegacia. Tiro resolve, mas chama todo mundo.</li>
           <li>Correr e martelar fazem barulho. Agachar é silencioso.</li>
         </ul>
-        <p id="best"></p>
-        <button id="go">Começar</button>
-        <button id="new" hidden>Novo jogo</button>
+          <button id="tutAgain" class="alt">Repetir o tutorial no próximo jogo</button>
+          <button class="back">Voltar</button>
+        </section>
+        <section id="vOpts" hidden>
+          <label>Volume <input id="vol2" type="range" min="0" max="1" step="0.05" /></label>
+          <label>Sensibilidade da câmera <input id="sens2" type="range" min="0.4" max="2" step="0.1" /></label>
+          <button id="view2" class="alt"></button>
+          <button class="back">Voltar</button>
+        </section>
       </div>
+    </div>
+    <div id="tut" hidden>
+      <p id="tutTxt" aria-live="polite"></p>
+      <button id="tutSkip">Pular tutorial</button>
     </div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="js/utils.js"></script>

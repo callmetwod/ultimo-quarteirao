@@ -11,7 +11,7 @@ let running = false,
 // como o jogador está se movendo de verdade (pra animação não patinar)
 const moveNow = { v: 0, fwd: 1, side: 0 };
 const isWide = () => innerWidth > innerHeight;
-const defaultPitch = () => (isWide() ? 0.2 : 0.36);
+const defaultPitch = () => (opts.fp ? 0.08 : isWide() ? 0.2 : 0.36);
 let wasWide = isWide();
 addEventListener('resize', () => {
   if (wasWide == isWide()) return;
@@ -145,6 +145,7 @@ function update(dt) {
   gunsTick(dt);
   weatherTick(dt);
   tipsTick(dt);
+  tutorialTick();
   for (const o of doors)
     if (o.leaf) o.leaf.rotation.y += (doorAngle(o) - o.leaf.rotation.y) * Math.min(1, dt * 7);
   for (const o of conts)
@@ -165,8 +166,26 @@ function roomOf(x, z) {
 }
 const inRoom = (h, x, z) => !h || (x > h.x0 + 0.62 && x < h.x1 - 0.62 && z > h.z0 + 0.62 && z < h.z1 - 0.62);
 // com arma, a câmera abaixa pra mira (o centro da tela) alcançar o peito e a cabeça
-const aimPitch = () => clamp(camPitch - (isWide() ? 0.12 : 0.24), -0.25, 0.6);
-const aimDrop = () => clamp(Math.atan(Math.tan(aimPitch()) * 0.6), -0.3, 0.5);
+const aimPitch = () => (opts.fp ? camPitch : clamp(camPitch - (isWide() ? 0.12 : 0.24), -0.25, 0.6));
+const aimDrop = () => (opts.fp ? camPitch : clamp(Math.atan(Math.tan(aimPitch()) * 0.6), -0.3, 0.5));
+/* 1ª pessoa: a câmera fica nos olhos do personagem */
+const firstPerson = () => opts.fp && !openCont && running;
+function eyes() {
+  hideSigns();
+  const fx = Math.sin(camYaw),
+    fz = Math.cos(camYaw),
+    y = P.sneak ? 1.24 : 1.57;
+  camPos.set(P.x + fx * 0.1, y, P.z + fz * 0.1);
+  if (grab) camAt.set(P.x + fx * 0.9, 1.3, P.z + fz * 0.9);
+  else camAt.set(camPos.x + fx * 3, y - Math.tan(camPitch) * 3, camPos.z + fz * 3);
+}
+// menu inicial: passeio devagar pela rua
+function tour() {
+  const x = -10 + Math.sin(performance.now() / 16000) * 13;
+  camPos.set(x, 3.4, 1.5);
+  camAt.set(x + 7, 1.2, -4);
+  C.position.copy(camPos);
+}
 function shoulder() {
   hideSigns();
   const room = roomOf(P.x, P.z),
@@ -306,6 +325,21 @@ function posePlayer(dt) {
       sh -= 0.08;
       el = -0.65;
     }
+    if (firstPerson() && !carry && !grab && hit === null && held) {
+      if (gun && D[gun.id].h == 2 && !run && !reloading) {
+        sh -= i ? 0.25 : 0.35;
+        el += i ? 0 : 0.15;
+      } else if (!gun) {
+        sh -= two ? 0.45 : 0.8;
+        el -= 0.1;
+      }
+    }
+    a.p.userData.base = a.p.userData.base || a.p.position.clone();
+    a.p.position.copy(a.p.userData.base);
+    if (firstPerson()) {
+      a.p.position.y += 0.07;
+      a.p.position.z += 0.17;
+    }
     a.p.rotation.order = 'YXZ';
     setArm(a, sh, el, tilt);
     a.p.rotation.y = yaw;
@@ -348,14 +382,19 @@ function draw(dt) {
     camPos.set(o.x + Math.sin(f) * d, h ? WH - 0.25 : 2.7, o.z + Math.cos(f) * d);
     camAt.set(o.x, 0.95, o.z);
     offsetView();
+  } else if (document.body.classList.contains('menu')) tour();
+  else if (opts.fp) {
+    eyes();
+    if (bagOpen || trading) offsetView();
   } else {
     shoulder();
     if (bagOpen || trading) offsetView();
   }
-  C.position.lerp(camPos, Math.min(1, dt * 14));
+  // nos olhos a câmera não pode atrasar
+  C.position.lerp(camPos, firstPerson() ? 1 : Math.min(1, dt * 14));
   // dentro de casa abre um pouco o ângulo, pra caber o cômodo
   const indoors_ = !!roomOf(P.x, P.z),
-    fov = (C.aspect < 1 ? 64 : 46) + (indoors_ && !openCont ? 10 : 0);
+    fov = firstPerson() ? (C.aspect < 1 ? 74 : 60) : (C.aspect < 1 ? 64 : 46) + (indoors_ && !openCont ? 10 : 0);
   if (Math.abs(C.fov - fov) > 0.05) {
     C.fov += (fov - C.fov) * Math.min(1, dt * 6);
     C.updateProjectionMatrix();
@@ -375,7 +414,11 @@ function draw(dt) {
   hudTick();
   reticle();
   // encostado na parede a câmera chega perto demais: esconde o personagem
-  pm.g.visible = !openCont && Math.hypot(C.position.x - P.x, C.position.y - 1.5, C.position.z - P.z) > 0.6;
+  pm.g.visible = !openCont && (firstPerson() || Math.hypot(C.position.x - P.x, C.position.y - 1.5, C.position.z - P.z) > 0.6);
+  // nos olhos o próprio peito e a cabeça tapariam a visão: ficam só braços e pernas
+  const own = !firstPerson();
+  pm.neck.visible = own;
+  for (const part of pm.spine.children) if (!part.userData.joint) part.visible = own;
   sun.position.set(P.x + 8, 9, P.z + 5);
   sun.target.position.set(P.x, 0, P.z);
   $('hp').style.width = clamp(P.hp, 0, 100) + '%';
@@ -456,14 +499,16 @@ function die(turned) {
   } catch (e) {}
   const sc = $('screen');
   sc.style.display = 'flex';
+  document.body.classList.add('menu');
+  menuView('vHome');
+  endTutorial();
   sc.querySelector('h1').textContent = turned
     ? 'Você virou um deles'
     : eaten
       ? 'Você foi devorado'
       : 'Você morreu';
-  sc.querySelector('p').textContent =
+  $('tagline').textContent =
     'Sobreviveu até o dia ' + day + ' e derrubou ' + P.kills + ' zumbis.';
-  sc.querySelector('ul').style.display = 'none';
   $('best').textContent = 'Recorde anterior: ' + (b ? 'dia ' + b : 'nenhum');
   $('go').textContent = 'Jogar de novo';
   $('go').onclick = restart;
@@ -571,7 +616,9 @@ function start() {
     startAmbient();
   } catch (e) {}
   $('screen').style.display = 'none';
+  document.body.classList.remove('menu');
   running = true;
+  startTutorial(!loaded);
   say(loaded ? 'Jogo carregado. Dia ' + day : 'Ache o galpão: lá tem martelo e pregos.');
   loaded = false;
 }

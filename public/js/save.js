@@ -157,6 +157,7 @@ function setupMenu() {
   const s = readSave(),
     fresh = $('new');
   if (!s) {
+    $('go').textContent = 'Novo jogo';
     $('go').onclick = start;
     return;
   }
