@@ -60,7 +60,7 @@ function stove(x, z, face) {
 function buildShelter() {
   traps = [];
   for (const [x, z] of [
-    [-17, -10],
+    [-17, -16],
     [17.3, -6],
     [5, 12],
   ]) {
@@ -71,7 +71,7 @@ function buildShelter() {
     box(0.06, 0.06, 0.14, 0xb8bec4, 0, 0.22, 0.4, g);
     bake(g);
   }
-  gen = Object.assign(fixture('gen', -17, -5, 0.9), { fuel: 0, on: false });
+  gen = Object.assign(fixture('gen', -17, -2, 0.9), { fuel: 0, on: false });
   box(0.9, 0.5, 0.55, 0xb9862f, 0, 0.35, 0, gen.g);
   box(0.4, 0.2, 0.4, 0x22262a, -0.15, 0.7, 0, gen.g);
   for (const x of [-0.5, 0.5]) box(0.05, 0.8, 0.6, 0x2e3236, x, 0.45, 0, gen.g);
