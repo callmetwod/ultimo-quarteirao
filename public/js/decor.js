@@ -197,6 +197,30 @@ const DECOR = {
       put(g, 0.36, 0.46 + (i % 2) * 0.16, 0.02, c, -0.78 + i * 0.52, 1.55 - (i % 2) * 0.08, i % 2 ? 0.2 : -0.2),
     );
   }],
+  sanitario: [0.45, 0.6, (g) => {
+    put(g, 0.3, 0.3, 0.34, WHITE, 0, 0.15, 0.04);
+    put(g, 0.42, 0.14, 0.48, WHITE, 0, 0.37, 0.06);
+    put(g, 0.44, 0.04, 0.5, 0xf4f2ea, 0, 0.45, 0.06);
+    put(g, 0.44, 0.4, 0.18, WHITE, 0, 0.62, -0.26);
+    put(g, 0.08, 0.02, 0.05, STEEL, 0, 0.84, -0.26);
+    cyl(0.07, 0.07, 0.11, 0xf1ede2, 0.34, 0.62, -0.28, g, 9).rotation.z = QUARTER;
+  }],
+  lavatorio: [0.55, 0.42, (g) => {
+    put(g, 0.14, 0.7, 0.14, WHITE, 0, 0.35, -0.06);
+    put(g, 0.54, 0.14, 0.4, WHITE, 0, 0.77, 0);
+    put(g, 0.38, 0.02, 0.26, 0x9fc4d4, 0, 0.85, 0.02);
+    put(g, 0.04, 0.14, 0.04, STEEL, 0, 0.92, -0.15);
+    put(g, 0.46, 0.6, 0.03, WOOD, 0, 1.45, -0.19);
+    put(g, 0.4, 0.54, 0.02, 0xbfd4dc, 0, 1.45, -0.17);
+  }],
+  chuveiro: [0, 0, (g) => {
+    put(g, 0.95, 0.04, 0.95, 0xc3c8cc, 0, 0.08, 0);
+    cyl(0.06, 0.06, 0.02, 0x55595e, 0, 0.11, 0, g, 8);
+    put(g, 0.04, 0.04, 0.4, STEEL, 0.25, 2.1, 0.3);
+    cyl(0.1, 0.13, 0.08, 0xe4e2da, 0.25, 2.04, 0.12, g, 9);
+    put(g, 0.03, 0.03, 1, 0x55595e, -0.47, 2, 0);
+    for (let i = 0; i < 4; i++) put(g, 0.03, 1.5, 0.13, i % 2 ? 0x6fa8b8 : 0x8cc0cc, -0.47, 1.22, -0.42 + i * 0.13);
+  }],
   vaso: [0.36, 0, (g) => {
     cyl(0.18, 0.13, 0.3, 0xa85c38, 0, 0.15, 0, g, 9);
     for (let i = 0; i < 6; i++)
@@ -230,38 +254,12 @@ function decorate() {
   for (const g of Object.values(decorGroups)) S.add(bake(g));
 }
 function placeDecor() {
-  /* casa 1 (abrigo): cozinha no fundo, quarto à direita, sala na entrada */
-  decor('pia', -7.85, -10.18);
-  decor('botijao', -8.55, -10.25);
-  decor('cama', -6.15, -9.45, 0, 0x8a3a4a);
-  decor('mesa', -10.15, -8, 0, 0xb04a3a);
-  decor('rack', -8, -8.55);
-  decor('tapete', -8, -7.7, 0, 0x6a3a3a);
-  decor('ventilador', -10.9, -7.1, 0.9);
-  decor('quadro', -4.52, -8.5, -QUARTER, 0x5a8a3a);
-  decor('relogio', -11.48, -8, QUARTER);
-  decor('calendario', -7, -10.48);
-  decor('varal', -14.4, -2.6);
-  decor('vaso', -9.2, -4.3);
-  /* casa 2 */
-  decor('pia', 8, -11.18);
-  decor('botijao', 9.65, -11.25);
-  decor('cama', 10.5, -8.5, -QUARTER, 0x3d5a80);
-  decor('mesa', 7.6, -9.2, 0, 0x3d7a5a);
-  decor('rack', 7.2, -5.78, Math.PI);
-  decor('ventilador', 10.9, -10, -0.6);
-  decor('quadro', 9, -5.52, Math.PI, 0x8a5a3a);
-  decor('tanque', 14, -12.6);
-  decor('varal', 13.6, -9.2, QUARTER);
-  /* casa 3 */
-  decor('cama', 7.3, 9.3, 0, 0x8a6a2e);
-  decor('rack', 9, 11.9, Math.PI);
-  decor('tapete', 9, 11, 0, 0x3a5a6a);
-  decor('pia', 12, 13.18, Math.PI);
-  decor('mesa', 12.2, 10.6, 0, 0xc9a22e);
-  decor('quadro', 6.52, 11.5, QUARTER, 0x3a7a4a);
-  decor('relogio', 13.48, 11, -QUARTER);
-  decor('vaso', 10.4, 6.3);
+  for (const d of homeDecor) decor(...d);
+  /* quintais */
+  decor('varal', -14, -3);
+  decor('vaso', -8.5, -5);
+  decor('tanque', 17.3, -9);
+  decor('vaso', 11.6, 6.3);
   /* mercadinho */
   decor('caixa', -27.4, -21.9);
   decor('hortifruti', -20.3, -22.4, -QUARTER);
@@ -279,12 +277,6 @@ function placeDecor() {
   decor('banco', 18.85, 21.9, QUARTER);
   decor('calendario', 26.48, 25, -QUARTER);
   decor('relogio', 24.5, 27.48, Math.PI);
-  /* bar do Zé, com a casa dele nos fundos */
-  decor('balcao', -26.1, 22.4, 0, 0x8a2f26);
-  decor('boteco', -22.6, 20.3, 0, 0xb0302a);
-  decor('boteco', -22.6, 22.4, 0, 0xc9a22e);
-  decor('calendario', -27.48, 20.5, QUARTER);
-  decor('relogio', -21.52, 21.5, -QUARTER);
   /* posto */
   decor('balcao', 39.6, -8.1, -QUARTER, 0x7a5a22);
   decor('fardos', 34.9, -11);
@@ -300,24 +292,6 @@ function placeDecor() {
   decor('calendario', -44.48, 13.5, QUARTER);
   /* galpão */
   decor('pneus', -12, 9.2);
-  /* casas menores */
-  for (const [x, z, south] of [
-    [-22, 37],
-    [7, 37],
-    [20, 38],
-    [-44, 38],
-    [-16, -46, true],
-    [8, -45, true],
-    [34, 22],
-  ]) {
-    const far = south ? z + 1 : z + 5,
-      back = south ? 0 : Math.PI;
-    decor('pia', x + 2.05, far + (south ? -0.18 : 0.18), back);
-    decor('solteiro', x + 1.2, south ? z + 4.45 : z + 1.55, south ? Math.PI : 0, pick([0x8a3a4a, 0x3d5a80, 0x3d7a5a]));
-    decor('rack', x + 5, south ? z + 5.22 : z + 0.78, south ? Math.PI : 0);
-    decor('botijao', x + 4, far + (south ? -0.25 : 0.25));
-    decor('quadro', x + 0.52, z + 3, QUARTER, 0x8a5a3a);
-  }
 }
 
 /* móveis novos entram sempre depois de todos os outros, pra não mudar a ordem do save */

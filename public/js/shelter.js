@@ -2,24 +2,24 @@
 // Fogão, barril de chuva, gerador, armadilhas e casa base
 
 const HOUSES = [
-  { x0: -12, x1: -4, z0: -11, z1: -5 },
-  { x0: 5, x1: 12, z0: -12, z1: -5 },
-  { x0: 6, x1: 14, z0: 7, z1: 14 },
+  { x0: -16, x1: -5, z0: -15, z1: -6 },
+  { x0: 5, x1: 16, z0: -14, z1: -5 },
+  { x0: 6, x1: 17, z0: 7, z1: 16 },
   { x0: -13, x1: -8, z0: 8, z1: 13 },
   { x0: -30, x1: -19, z0: -28, z1: -20, name: 'Mercado' },
   { x0: 20, x1: 27, z0: -28, z1: -22, name: 'Farmácia' },
   { x0: 18, x1: 27, z0: 20, z1: 28, name: 'Delegacia' },
-  { x0: -28, x1: -21, z0: 18, z1: 25 },
+  { x0: -30, x1: -19, z0: 16, z1: 25 },
   { x0: 34, x1: 41, z0: -12, z1: -6, name: 'Posto' },
   { x0: -46, x1: -33, z0: -18, z1: -9, name: 'Escola' },
   { x0: -45, x1: -36, z0: 10, z1: 17, name: 'Oficina' },
-  { x0: -22, x1: -15, z0: 37, z1: 43 },
-  { x0: 7, x1: 14, z0: 37, z1: 43 },
-  { x0: 20, x1: 27, z0: 38, z1: 44 },
-  { x0: -44, x1: -37, z0: 38, z1: 44 },
-  { x0: -16, x1: -9, z0: -46, z1: -40 },
-  { x0: 8, x1: 15, z0: -45, z1: -39 },
-  { x0: 34, x1: 41, z0: 22, z1: 28 },
+  { x0: -24, x1: -13, z0: 36, z1: 45 },
+  { x0: 6, x1: 17, z0: 36, z1: 45 },
+  { x0: 22, x1: 33, z0: 36, z1: 45 },
+  { x0: -44, x1: -33, z0: 36, z1: 45 },
+  { x0: -18, x1: -7, z0: -45, z1: -36 },
+  { x0: 6, x1: 17, z0: -45, z1: -36 },
+  { x0: 33, x1: 44, z0: 17, z1: 26 },
 ];
 const houseAt = (x, z) => HOUSES.findIndex((h) => x >= h.x0 && x <= h.x1 && z >= h.z0 && z <= h.z1);
 const inBase = () => P.base !== null && houseAt(P.x, P.z) === P.base;
@@ -44,29 +44,25 @@ function fixture(fix, x, z, size) {
   fixtures.push(o);
   return o;
 }
+function stove(x, z, face) {
+  const g = fixture('stove', x, z, 0.8).g;
+  g.rotation.y = face;
+  box(0.8, 0.86, 0.6, 0xd2d2ca, 0, 0.43, 0, g);
+  box(0.84, 0.06, 0.64, 0x8d8a80, 0, 0.89, 0, g);
+  box(0.84, 0.28, 0.08, 0xd2d2ca, 0, 1.04, -0.28, g);
+  box(0.6, 0.4, 0.02, 0x2a2d31, 0, 0.38, 0.31, g);
+  box(0.5, 0.04, 0.05, 0xb8bec4, 0, 0.63, 0.33, g);
+  for (let i = 0; i < 4; i++) box(0.05, 0.05, 0.04, 0x17181a, -0.24 + i * 0.16, 0.76, 0.32, g);
+  for (const a of [-0.2, 0.2]) cyl(0.12, 0.12, 0.05, 0x22262a, a, 0.93, 0, g, 8);
+  box(0.24, 0.14, 0.24, 0x55595e, 0.2, 1.02, 0, g);
+  bake(g);
+}
 function buildShelter() {
-  fixtures = [];
   traps = [];
   for (const [x, z] of [
-    [-9, -10],
-    [9, -11],
-    [11, 13],
-  ]) {
-    const g = fixture('stove', x, z, 0.8).g;
-    box(0.8, 0.86, 0.6, 0xd2d2ca, 0, 0.43, 0, g);
-    box(0.84, 0.06, 0.64, 0x8d8a80, 0, 0.89, 0, g);
-    box(0.84, 0.28, 0.08, 0xd2d2ca, 0, 1.04, -0.28, g);
-    box(0.6, 0.4, 0.02, 0x2a2d31, 0, 0.38, 0.31, g);
-    box(0.5, 0.04, 0.05, 0xb8bec4, 0, 0.63, 0.33, g);
-    for (let i = 0; i < 4; i++) box(0.05, 0.05, 0.04, 0x17181a, -0.24 + i * 0.16, 0.76, 0.32, g);
-    for (const a of [-0.2, 0.2]) cyl(0.12, 0.12, 0.05, 0x22262a, a, 0.93, 0, g, 8);
-    box(0.24, 0.14, 0.24, 0x55595e, 0.2, 1.02, 0, g);
-    bake(g);
-  }
-  for (const [x, z] of [
-    [-14, -10],
-    [14, -6],
-    [16, 9],
+    [-17, -10],
+    [17.3, -6],
+    [5, 12],
   ]) {
     const g = fixture('barrel', x, z, 0.8).g;
     cyl(0.38, 0.34, 0.95, 0x35586b, 0, 0.48, 0, g, 10);
@@ -75,7 +71,7 @@ function buildShelter() {
     box(0.06, 0.06, 0.14, 0xb8bec4, 0, 0.22, 0.4, g);
     bake(g);
   }
-  gen = Object.assign(fixture('gen', -14, -6, 0.9), { fuel: 0, on: false });
+  gen = Object.assign(fixture('gen', -17, -5, 0.9), { fuel: 0, on: false });
   box(0.9, 0.5, 0.55, 0xb9862f, 0, 0.35, 0, gen.g);
   box(0.4, 0.2, 0.4, 0x22262a, -0.15, 0.7, 0, gen.g);
   for (const x of [-0.5, 0.5]) box(0.05, 0.8, 0.6, 0x2e3236, x, 0.45, 0, gen.g);

@@ -147,7 +147,7 @@ const blocked = (x, z) =>
       Math.abs(x - o.x) < o.hw + 0.12 &&
       Math.abs(z - o.z) < o.hd + 0.12,
   );
-/* cômodo onde o jogador está: dentro de casa a câmera não passa das paredes nem do forro */
+/* casa onde o jogador está: a câmera não passa das paredes nem do forro */
 function roomOf(x, z) {
   return HOUSES.find((h) => x > h.x0 + 0.4 && x < h.x1 - 0.4 && z > h.z0 + 0.4 && z < h.z1 - 0.4);
 }
@@ -171,9 +171,10 @@ function shoulder() {
     fz = Math.cos(camYaw);
   // deitado: enquadramento "por cima do ombro", personagem à esquerda e olhar quase reto
   const wide = isWide();
-  let side = wide ? (room ? 0.65 : 0.8) : 0.6;
-  while (side > 0 && !free(P.x - fz * side, P.z + fx * side)) side -= 0.1;
-  side = Math.max(0, side);
+  const reach = wide ? (room ? 0.65 : 0.8) : 0.6;
+  // anda pro lado aos poucos, pra não pular por cima de uma parede fina
+  let side = 0;
+  while (side < reach && free(P.x - fz * (side + 0.1), P.z + fx * (side + 0.1))) side += 0.1;
   const px = P.x - fz * side,
     pz = P.z + fx * side,
     py = (wide ? 1.65 : 1.95) - (P.sneak ? 0.3 : 0),
@@ -182,8 +183,10 @@ function shoulder() {
     full = len * Math.cos(camPitch);
   let d = 0;
   while (d < full && free(px - fx * (d + 0.1), pz - fz * (d + 0.1))) d += 0.1;
-  camPos.set(px - fx * d, Math.min(top, py + len * Math.sin(camPitch) + (full - d) * 0.35), pz - fz * d);
-  camAt.set(px + fx * 3, py - Math.tan(camPitch) * 3, pz + fz * 3);
+  // encostado na parede: a câmera sobe e olha mais pra baixo, pra não perder o personagem
+  const tight = Math.max(0, 1.4 - d);
+  camPos.set(px - fx * d, Math.min(top, py + len * Math.sin(camPitch) + (full - d) * 0.35 + tight * 0.35), pz - fz * d);
+  camAt.set(px + fx * 3, py - Math.tan(camPitch) * 3 - tight * 0.7, pz + fz * 3);
 }
 let flashT = 0,
   lastHp = 100;
@@ -305,7 +308,7 @@ function draw(dt) {
   hudTick();
   reticle();
   // encostado na parede a câmera chega perto demais: esconde o personagem
-  pm.g.visible = !openCont && Math.hypot(C.position.x - P.x, C.position.y - 1.5, C.position.z - P.z) > 0.85;
+  pm.g.visible = !openCont && Math.hypot(C.position.x - P.x, C.position.y - 1.5, C.position.z - P.z) > 0.6;
   sun.position.set(P.x + 8, 9, P.z + 5);
   sun.target.position.set(P.x, 0, P.z);
   $('hp').style.width = clamp(P.hp, 0, 100) + '%';
@@ -432,8 +435,8 @@ function reset() {
   pm = null;
   closePanel();
   Object.assign(P, {
-    x: -8,
-    z: -2,
+    x: -10,
+    z: -3,
     yaw: Math.PI,
     hp: 100,
     food: 80,

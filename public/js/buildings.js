@@ -170,15 +170,19 @@ function gateModel(o) {
   bake(o.g);
 }
 function doorModel(o, col) {
-  const wood = 0x6a472e,
-    frame = shade(col, 0.55),
+  const wood = o.inner ? 0x8a6a4a : 0x6a472e,
+    frame = o.inner ? 0x5a4432 : shade(col, 0.55),
+    deep = o.inner ? 0.18 : 0.3,
     s = o.side || 1; // 1 = dobradiça à esquerda; -1 = à direita (porta dupla)
   // na porta dupla não existe batente no meio
-  for (const d of [-1, 1]) if (o.side !== d) put(o.g, 0.07, 2.16, 0.3, frame, d * 0.5, 1.08, 0);
-  put(o.g, o.side ? 1 : 1.06, 0.16, 0.34, frame, 0, 2.12, 0);
-  put(o.g, 1, WH - 2.2, 0.5, shade(col, 0.92), 0, (WH + 2.2) / 2, 0);
-  put(o.g, 1.02, 0.12, 0.54, shade(col, 0.66), 0, WH - 0.04, 0);
-  put(o.g, 1, 0.05, 0.6, 0x5a564e, 0, 0.025, 0);
+  for (const d of [-1, 1]) if (o.side !== d) put(o.g, 0.07, 2.16, deep, frame, d * 0.5, 1.08, 0);
+  put(o.g, o.side ? 1 : 1.06, 0.16, deep + 0.04, frame, 0, 2.12, 0);
+  if (o.inner) put(o.g, 1.14, WH - 2.2, 0.14, o.inner, 0, (WH + 2.2) / 2, 0);
+  else {
+    put(o.g, 1, WH - 2.2, 0.5, shade(col, 0.92), 0, (WH + 2.2) / 2, 0);
+    put(o.g, 1.02, 0.12, 0.54, shade(col, 0.66), 0, WH - 0.04, 0);
+    put(o.g, 1, 0.05, 0.6, 0x5a564e, 0, 0.025, 0);
+  }
   o.leaf = new THREE.Group();
   o.leaf.position.x = -0.48 * s;
   o.leaf.userData.keep = true;

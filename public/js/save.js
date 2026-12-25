@@ -11,15 +11,17 @@ const PLAYER =
 function snapshot() {
   return {
     v: 1,
-    lay: 2,
+    lay: 3,
     day,
-    made: furnitureCount,
+    keys: allKeys,
     time,
     spawnT,
     camYaw,
     player: Object.fromEntries(PLAYER.map((k) => [k, P[k]])),
-    conts: conts.map(({ id, x, z, hp, items }) => ({ id, x, z, hp, items })),
+    // posição só de quem você arrastou: o resto fica onde o mundo manda
+    conts: conts.map(({ key, x, z, hp, items, moved }) => ({ key, hp, items, ...(moved && { x, z }) })),
     doors: doors.map((o) => ({
+      at: o.x + ',' + o.z,
       planks: (o.plankM || []).map((p) => [p.position.z, p.rotation.z]),
       curtain: o.curtain ? Math.sign(o.curtain.position.z) : 0,
       open: o.open,
@@ -70,30 +72,42 @@ function clearSave() {
     localStorage.removeItem(SAVE_KEY);
   } catch (e) {}
 }
+/* partida de antes das casas novas: ficam você, seus itens e o dia; o bairro é outro */
+function restoreOld(s) {
+  day = s.day;
+  time = s.time;
+  const { x, z, yaw, seen, base, ...mine } = s.player;
+  Object.assign(P, mine);
+  refreshLook();
+  marks();
+  loaded = true;
+}
 // aplica o save por cima de um mundo recém-criado por reset()
 function restore(s) {
+  if (s.lay != 3) return restoreOld(s);
   day = s.day;
   time = s.time;
   spawnT = s.spawnT;
   camYaw = s.camYaw;
   Object.assign(P, s.player);
   for (const o of [...conts]) {
-    const c = s.conts.find((c) => c.id === o.id);
+    const c = s.conts.find((c) => c.key === o.key);
     if (!c) {
-      if (o.id >= (s.made || 18)) continue; // móvel que ainda não existia nesse save
+      if (!s.keys.includes(o.key)) continue; // móvel que ainda não existia nesse save
       S.remove(o.g);
       solids.splice(solids.indexOf(o), 1);
       conts.splice(conts.indexOf(o), 1);
       continue;
     }
-    // save de antes da casa nova: fica com os itens, mas no lugar novo
-    if (s.lay != 2) Object.assign(c, { x: o.x, z: o.z });
-    Object.assign(o, { x: c.x, z: c.z, hp: c.hp, items: c.items });
-    o.g.position.set(c.x, 0, c.z);
+    Object.assign(o, { hp: c.hp, items: c.items });
+    if (c.x != null) {
+      Object.assign(o, { x: c.x, z: c.z, moved: true });
+      o.g.position.set(c.x, 0, c.z);
+    }
   }
-  doors.forEach((o, i) => {
-    const d = s.doors[i];
-    if (!d) return;
+  for (const o of [...doors]) {
+    const d = s.doors.find((d) => d.at == o.x + ',' + o.z);
+    if (!d) continue;
     d.planks.forEach(([z, tilt]) => addPlank(o, z, tilt));
     o.planks = d.planks.length;
     if (d.curtain) hangSheet(o, d.curtain);
@@ -101,7 +115,7 @@ function restore(s) {
     if (o.leaf) o.leaf.rotation.y = doorAngle(o);
     if (d.broken) breakOpening(o);
     o.hp = d.hp;
-  });
+  }
   [...drops].forEach(unDrop);
   for (const d of s.drops) {
     dropItem(d.it, d.x, d.z);

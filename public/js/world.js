@@ -3,6 +3,7 @@
 
 const N = 48;
 let furnitureCount = 0,
+  allKeys = [],
   solids = [],
   conts = [],
   doors = [],
@@ -14,7 +15,7 @@ function solid(o) {
 }
 const aabb = (x, z, w, d, extra) => solid(Object.assign({ x, z, hw: w / 2, hd: d / 2 }, extra));
 
-function opening(x, z, horiz, type, col, out, gate, side, barred) {
+function opening(x, z, horiz, type, col, out, gate, side, barred, inner) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   if (!horiz) g.rotation.y = Math.PI / 2;
@@ -22,8 +23,9 @@ function opening(x, z, horiz, type, col, out, gate, side, barred) {
   const o = {
     x,
     z,
-    hw: 0.5,
-    hd: 0.5,
+    hw: inner && !horiz ? 0.1 : 0.5,
+    hd: inner && horiz ? 0.1 : 0.5,
+    inner,
     type,
     g,
     planks: 0,
@@ -239,6 +241,7 @@ function furniture(kind, x, z, face, must, glass) {
   bake(g);
   solid(o);
   o.id = furnitureCount++;
+  o.key = kind + '@' + x.toFixed(1) + ',' + z.toFixed(1);
   conts.push(o);
   if (k.cap) {
     const roll = Math.random(),
@@ -349,11 +352,7 @@ function buildTown() {
   furniture('armario', 23, 27, Math.PI, ['espingarda', 'cartucho']);
   furniture('armario', 26, 27, Math.PI, ['municao']);
   furniture('comoda', 26, 22, -Math.PI / 2, ['isqueiro']);
-  house(-28, 18, 8, 8, 0xc4817a, ['4,0'], ['2,0', '6,0', '0,4', '7,4'], 'plaster', 'ceramica');
-  furniture('geladeira', -27, 24, Math.PI);
-  furniture('cozinha', -25, 24, Math.PI);
-  furniture('roupa', -23, 24, Math.PI);
-  furniture('sofa', -25, 21, 0);
+  home(-30, 16, 0xc4817a, 'n', 'B', true);
   for (const [x, z] of [
     [-27, -8],
     [-26, 6],
@@ -406,33 +405,19 @@ function fence() {
 
 function build() {
   seed = 7;
+  fixtures = [];
+  homeDecor = [];
   box(2 * N + 14, 0.2, 2 * N + 14, 0x3f4a30, 0, -0.11, 0);
   box(4, 0.02, 2 * N, 0x2e3033, 0, 0.005, 0);
   box(2 * N, 0.02, 3, 0x2e3033, 0, 0.008, 2);
   box(2 * N, 0.02, 3, 0x2e3033, 0, 0.009, SOUTH);
   fence();
   /* casa 1 (abrigo) */
-  house(-12, -11, 9, 7, 0xc9b48a, ['4,6'], ['2,6', '6,6', '0,3', '8,3', '4,0'], 'plaster', 'ceramica');
-  furniture('geladeira', -11, -10, 0, ['agua']);
-  furniture('cozinha', -10, -10, 0, ['isqueiro', 'arroz']);
-  furniture('roupa', -5, -10, 0, ['escolar']);
-  furniture('sofa', -8, -7, Math.PI);
-  furniture('comoda', -11, -6, Math.PI / 2, ['lencol']);
-  furniture('estante', -5, -7, -Math.PI / 2);
+  home(-16, -15, 0xc9b48a, 's', 'A', false);
   /* casa 2 */
-  house(5, -12, 8, 8, 0xa85c38, ['0,4'], ['0,2', '3,7', '5,7', '7,4', '3,0'], 'brick', 'claro');
-  furniture('geladeira', 6, -11, 0);
-  furniture('cozinha', 7, -11, 0);
-  furniture('banheiro', 11, -11, 0);
-  furniture('roupa', 11, -6, Math.PI);
-  furniture('comoda', 8, -7, 0);
+  home(5, -14, 0xa85c38, 's', 'B', false, 'brick');
   /* casa 3 */
-  house(6, 7, 9, 8, 0x6f9a8c, ['3,0'], ['1,0', '6,0', '0,4', '8,4', '4,7'], 'plaster', 'claro');
-  furniture('roupa', 7, 13, Math.PI);
-  furniture('cozinha', 13, 13, Math.PI);
-  furniture('banheiro', 13, 8, -Math.PI / 2);
-  furniture('estante', 10, 13, Math.PI);
-  furniture('sofa', 9, 10, 0);
+  home(6, 7, 0x6f9a8c, 'n', 'A', true);
   /* galpão */
   house(-13, 8, 6, 6, 0x8a5038, ['3,0'], ['5,3'], 'brick');
   furniture('ferramentas', -12, 12, Math.PI / 2, ['martelo', 'pregos']);
@@ -448,9 +433,9 @@ function build() {
   buildOutskirts(); // sempre por último: o save guarda móveis e portas pela ordem
   /* carros e árvores */
   [
-    [3, 9, 0x3d6a8a, 'fusca'],
-    [-3, -15, 0x39506a, 'picape'],
-    [13, 3, 0x3f7a68, 'kombi'],
+    [2.4, 9, 0x3d6a8a, 'fusca'],
+    [-1.2, -22, 0x39506a, 'picape'],
+    [23, 2.4, 0x3f7a68, 'kombi'],
   ].forEach(([x, z, c, t]) => car(x, z, c, t));
   [
     [-17, -16],
@@ -468,53 +453,71 @@ function build() {
   extraFurniture();
   decorate();
   buildWalls();
+  allKeys = conts.map((o) => o.key);
 }
 
 /* lotes das casas: [x0, x1, z0, z1, lado do portão, posição do portão].
    A ordem é a dos portões no save: casa nova entra sempre no fim */
 const LOTS = [
-  [-16, -3, -13, -1, 's', -8],
-  [5, 17, 5, 16, 'n', 9],
-  [-24, -13, 35, 45, 'n', -19],
-  [5, 16, 35, 45, 'n', 10],
-  [-46, -35, 36, 46, 'n', -41],
-  [-18, -7, -47, -38, 's', -13],
-  [6, 17, -47, -37, 's', 11],
-  [3, 16, -14, -3, 'w', -8],
-  [18, 29, 36, 46, 'n', 23],
-  [32, 43, 20, 30, 'n', 37],
+  [-18, -3, -17, -1, 's', -10],
+  [4, 19, 5, 18, 'n', 13],
+  [-26, -11, 34, 47, 'n', -20],
+  [4, 19, 34, 47, 'n', 10],
+  [-46, -31, 34, 47, 'n', -37],
+  [-20, -5, -47, -34, 's', -11],
+  [4, 19, -47, -34, 's', 10],
+  [3, 18, -16, -3, 's', 9],
+  [20, 35, 34, 47, 'n', 29],
+  [31, 46, 15, 28, 'n', 37],
 ];
 const WALL_COLORS = [0xb8a47e, 0x8aa49a, 0x8298ac, 0xc2a664, 0x97ad85, 0xb98a84, 0x9a90ae];
 const inLot = (x, z) => LOTS.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 
 /* muro em volta do terreno, com um portão de grade na frente */
 function muro([x0, x1, z0, z1, gateSide, gate], col) {
-  const g = new THREE.Group();
-  const piece = (x, z, along, side) => {
-    if (side == gateSide && (along ? x : z) == gate) {
-      opening(x, z, along, 'door', col, 0, true);
-      const o = doors[doors.length - 1];
-      o.open = true;
-      o.leaf.rotation.y = doorAngle(o);
-      return;
-    }
-    const w = along ? 1 : 0.24,
-      d = along ? 0.24 : 1;
-    if (solids.some((s) => !s.lot && Math.abs(x - s.x) < s.hw + w / 2 - 0.15 && Math.abs(z - s.z) < s.hd + d / 2 - 0.15))
-      return;
-    put(g, w, 1.25, d, shade(col, 0.9 + speck(x, z, 1) * 0.16), x, 0.62, z);
-    put(g, along ? 1.02 : 0.32, 0.1, along ? 0.32 : 1.02, 0x6e6a62, x, 1.3, z);
-    if (speck(x, z, 2) < 0.22) put(g, along ? 0.4 : 0.27, 0.3, along ? 0.27 : 0.4, 0xa85c38, x, 0.5, z);
-    aabb(x, z, along ? 1 : 0.3, along ? 0.3 : 1, { sight: true, lot: true });
+  const g = new THREE.Group(),
+    wall = shade(col, 0.96),
+    T = 0.24;
+  /* um trecho reto de muro, de a até b, na linha 'at' */
+  const run = (along, at, a, b) => {
+    const len = b - a,
+      mid = (a + b) / 2,
+      x = along ? mid : at,
+      z = along ? at : mid;
+    put(g, along ? len : T, 1.25, along ? T : len, wall, x, 0.62, z);
+    put(g, along ? len : 0.32, 0.1, along ? 0.32 : len, 0x6e6a62, x, 1.3, z);
+    aabb(x, z, along ? len : 0.3, along ? 0.3 : len, { sight: true, lot: true });
   };
-  for (let x = x0; x <= x1; x++) {
-    piece(x, z0, true, 'n');
-    piece(x, z1, true, 's');
+  for (const [side, along, at, from, to] of [
+    ['n', true, z0, x0, x1],
+    ['s', true, z1, x0, x1],
+    ['w', false, x0, z0, z1],
+    ['e', false, x1, z0, z1],
+  ]) {
+    // os lados em x vão até a quina de fora; os em z encostam neles
+    const lo = along ? from - T / 2 : from + T / 2,
+      hi = along ? to + T / 2 : to - T / 2,
+      cuts = [lo];
+    for (let p = from; p < to; p++) if (p + 0.5 > lo) cuts.push(p + 0.5);
+    cuts.push(hi);
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const a = cuts[i],
+        b = cuts[i + 1],
+        p = Math.round((a + b) / 2);
+      if (side == gateSide && p == gate) {
+        opening(along ? p : at, along ? at : p, along, 'door', col, 0, true);
+        const o = doors[doors.length - 1];
+        o.open = true;
+        o.leaf.rotation.y = doorAngle(o);
+      } else run(along, at, a, b);
+    }
   }
-  for (let z = z0 + 1; z < z1; z++) {
-    piece(x0, z, false, 'w');
-    piece(x1, z, false, 'e');
-  }
+  // pilar em cada quina
+  for (const x of [x0, x1])
+    for (const z of [z0, z1]) {
+      put(g, 0.34, 1.42, 0.34, shade(col, 0.82), x, 0.71, z);
+      put(g, 0.42, 0.08, 0.42, 0x6e6a62, x, 1.45, z);
+    }
   bake(g);
   S.add(g);
 }
@@ -562,13 +565,13 @@ function buildOutskirts() {
   aabb(-32, 13, 2, 3, { sight: true });
   for (let i = 0; i < 4; i++) dropItem(mk('tabua'), -37, 12);
 
-  home(-22, 37, 0x6f93b0);
-  home(7, 37, 0xd0ab55);
-  home(20, 38, 0xa85c38, false, 'brick');
-  home(-44, 38, 0x8fae78);
-  home(-16, -46, 0xc4817a, true);
-  home(8, -45, 0x8b7fa8, true);
-  home(34, 22, 0xd3c9b0);
+  home(-24, 36, 0x6f93b0, 'n', 'B', false);
+  home(6, 36, 0xd0ab55, 'n', 'A', false);
+  home(22, 36, 0xa85c38, 'n', 'A', true, 'brick');
+  home(-44, 36, 0x8fae78, 'n', 'B', true);
+  home(-18, -45, 0xc4817a, 's', 'A', true);
+  home(6, -45, 0x8b7fa8, 's', 'B', false);
+  home(33, 17, 0xd3c9b0, 'n', 'A', false);
 
   camp(38, -38);
   for (const [x, z, c, t] of [
@@ -587,27 +590,6 @@ function buildOutskirts() {
     if (Math.hypot(x - 38, z + 38) < 6) continue;
     tree(x, z);
   }
-}
-/* casa pequena dos arredores; back = porta virada pro sul */
-function home(x, z, col, south, style = 'plaster') {
-  house(
-    x,
-    z,
-    8,
-    7,
-    col,
-    [south ? '3,6' : '3,0'],
-    [south ? '1,6' : '1,0', south ? '5,6' : '5,0', '0,3', '7,3'],
-    style,
-    x % 2 ? 'ceramica' : 'claro',
-  );
-  const far = south ? z + 1 : z + 5,
-    face = south ? 0 : Math.PI;
-  const one = (list, k) => list[(speck(x, z, k) * list.length) | 0];
-  furniture(one(['geladeira', 'cozinha'], 1), x + 1, far, face);
-  furniture(one(['cozinha', 'banheiro'], 2), x + 3, far, face);
-  furniture(one(['roupa', 'estante', 'comoda'], 3), x + 6, far, face);
-  furniture('sofa', x + 5, z + 3, face);
 }
 function pumps(x, z) {
   const g = new THREE.Group();

@@ -550,6 +550,7 @@ function toggleDrag() {
       return;
     }
     P.drag = r[0];
+    P.drag.moved = true;
     makeGrid();
     grid.forEach((v, i) => {
       if (v === P.drag) grid[i] = null;
