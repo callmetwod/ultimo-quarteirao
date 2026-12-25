@@ -403,6 +403,46 @@ function fence() {
     }
 }
 
+/* canteiro de obra abandonado: é onde tábua aparece de monte */
+function worksite(cx, cz) {
+  const g = new THREE.Group(),
+    brick = 0xa85c38,
+    steel = 0x6f767d,
+    wood = 0x8a6a42;
+  g.position.set(cx, 0, cz);
+  put(g, 6.4, 0.06, 4.6, 0x8d8a80, 0, 0.03, 0); // contrapiso
+  // parede pela metade, subindo em degraus
+  for (let row = 0; row < 7; row++)
+    for (let i = 0; i < 9 - row; i++)
+      put(g, 0.46, 0.17, 0.22, shade(brick, 0.85 + speck(i, row, 3) * 0.3), -2.9 + i * 0.48 + (row % 2) * 0.2, 0.15 + row * 0.18, -2.1);
+  // andaime
+  for (const x of [1.5, 2.9]) for (const z of [-2.1, -1.3]) put(g, 0.07, 2.1, 0.07, steel, x, 1.05, z);
+  for (const y of [1.0, 2.05]) put(g, 1.6, 0.06, 0.95, wood, 2.2, y, -1.7);
+  // monte de areia, pilha de tijolo e sacos de cimento
+  for (let i = 0; i < 3; i++) put(g, 1.5 - i * 0.45, 0.18, 1.3 - i * 0.4, shade(0xc9a96e, 1 - i * 0.05), 2.2, 0.15 + i * 0.18, 1.3);
+  for (let row = 0; row < 3; row++)
+    for (let i = 0; i < 3; i++) put(g, 0.3, 0.16, 0.44, shade(brick, 0.9 + speck(i, row, 5) * 0.25), -2.7 + i * 0.32, 0.14 + row * 0.17, 1.6);
+  for (let i = 0; i < 3; i++) put(g, 0.62, 0.17, 0.36, 0xb9b4a6, -2.5 + (i == 2 ? 0.3 : i * 0.66), i == 2 ? 0.32 : 0.15, 0.4);
+  // estrado onde as tábuas ficam
+  for (const x of [-0.45, 0.45]) put(g, 0.1, 0.08, 1.9, shade(wood, 0.6), x, 0.1, 0.6);
+  bake(g);
+  S.add(g);
+  signBoard('OBRA', '#a8741c', cx - 1.3, 1.75, cz - 1.95, 0);
+  for (const x of [-1.2, 0]) box(0.07, 1.6, 0.07, steel, cx - 1.3 + x * 1.5 + 0.9, 0.8, cz - 1.98);
+  aabb(cx - 1, cz - 2.1, 4, 0.3);
+  aabb(cx + 2.2, cz - 1.7, 1.6, 0.9);
+  aabb(cx + 2.2, cz + 1.3, 1.3, 1.1, { sight: true });
+  aabb(cx - 2.4, cz + 1.6, 1, 0.5, { sight: true });
+  for (let i = 0; i < 9; i++) {
+    dropItem(mk('tabua'), cx, cz);
+    const d = drops[drops.length - 1];
+    d.x = cx;
+    d.z = cz - 0.2 + (i % 5) * 0.34 + (i > 4 ? 0.17 : 0);
+    d.m.position.set(d.x, i > 4 ? 0.23 : 0.14, d.z);
+    d.m.rotation.y = speck(i, 2, 1) * 0.12 - 0.06;
+  }
+}
+
 function build() {
   seed = 7;
   fixtures = [];
@@ -423,7 +463,6 @@ function build() {
   furniture('ferramentas', -12, 12, Math.PI / 2, ['martelo', 'pregos']);
   furniture('ferramentas', -9, 12, Math.PI);
   for (let i = 0; i < 5; i++) dropItem(mk('tabua'), -11, 10);
-  for (let i = 0; i < 3; i++) dropItem(mk('tabua'), -9, -2);
   dropItem(mk('pedecabra'), -5, 6);
   dropItem(mk('galao'), -10, 12);
   dropItem(mk('galao'), 11, 4);
@@ -431,6 +470,7 @@ function build() {
   spawnSurvivors();
   buildTown();
   buildOutskirts(); // sempre por último: o save guarda móveis e portas pela ordem
+  worksite(-11, -21);
   /* carros e árvores */
   [
     [2.4, 9, 0x3d6a8a, 'fusca'],

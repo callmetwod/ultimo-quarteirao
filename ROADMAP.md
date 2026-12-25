@@ -75,6 +75,7 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Consertar peças danificadas
 - [x] Zumbi não fica mais empurrando uma barreira baixa sem atacar
 - [x] Inventário com o nome do móvel na faixa e espaços maiores
+- [x] Canteiro de obra com pilha de tábuas, no lugar das tábuas soltas
 
 ## 1.0 · Acabamento
 - [ ] Definir o lugar do Brasil que inspira o mapa
@@ -83,4 +84,5 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 ## Depois
 - [ ] Desmembramento: acertar braço, perna ou cabeça muda o que o zumbi consegue fazer
 - [ ] Mais modelos de casa
+- [ ] Carro pra dirigir
 - [ ] Pular muro, com animação própria (avaliar adaptar animações gratuitas pro nosso boneco)
