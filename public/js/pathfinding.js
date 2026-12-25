@@ -12,8 +12,10 @@ function makeGrid() {
       for (let z = cell(o.z - o.hd + 0.2); z <= cell(o.z + o.hd - 0.2); z++) grid[z * G + x] = o;
   }
 }
-const passable = (o) => o.type && (o.broken || (o.open && !o.planks));
-const breakable = (o) => o && (o.type || o.kind);
+const passable = (o) => o.type && !o.barred && (o.broken || (o.open && !o.planks));
+const breakable = (o) => o && !o.barred && (o.type || o.kind);
+/* giro da folha: aberta, arrombada ou fechada */
+const doorAngle = (o) => (o.broken ? -2 : o.open ? -1.7 : 0) * (o.side || 1);
 function heapPush(h, item) {
   let i = h.push(item) - 1;
   while (i && h[(i - 1) >> 1][0] > item[0]) {

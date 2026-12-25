@@ -36,7 +36,7 @@ const tooSoon = () => performance.now() - openedAt < 400;
 function refresh() {
   refreshLook();
   if (openCont) restock(openCont);
-  if (bagOpen || openCont) show();
+  if (bagOpen || openCont || trading) show();
 }
 /* tira o item de onde estiver e devolve uma função que desfaz */
 function detach(it, from) {
@@ -50,7 +50,13 @@ function detach(it, from) {
   bag[from.key] = null;
   return () => (bag[from.key] = it);
 }
+const TRADE_DIM = [6, 5];
 function moveItem(it, from, to, x, y) {
+  const s = trading,
+    buying = s && from.theirs && !to.theirs,
+    offering = s && to.theirs && !from.theirs;
+  if (buying && s.credit < valueOf(it)) return say('Falta crédito. Ofereça alguma coisa antes');
+  if (offering && it.inv && it.inv.length) return say('Esvazie antes de oferecer');
   if (to.type == 'grid' && to.max && D[it.id].s > to.max) return say('Grande demais pra esse bolso');
   if (to.type == 'grid' && (it === to.holder || (to.pocket && it.inv && it.inv.length)))
     return say('Esvazie antes de guardar');
@@ -77,7 +83,11 @@ function moveItem(it, from, to, x, y) {
   if (!ok) {
     undo();
     say(to.type == 'grid' ? 'Não cabe aí' : 'Não dá pra pôr aí');
-  } else snd('pick', 0.6);
+  } else {
+    if (buying) s.credit -= valueOf(it);
+    if (offering) s.credit += sellValue(it);
+    snd('pick', 0.6);
+  }
   refresh();
 }
 function dragStart(e, tile, it, from) {
@@ -202,7 +212,8 @@ function mineSide(par) {
       { type: 'grid', list: pk.it.inv, dim: gridFor(pk.it), max: pk.d.max, pocket: true, mine: true },
       'só item pequeno'.slice(0, pk.d.max < 3 ? 99 : 0),
     );
-  node('h4', null, par, 'Vestindo');
+  const worn_ = node('h4', null, par, 'Vestindo');
+  node('small', null, worn_, 'segura ' + Math.round(protTotal(0) * 100) + '% das mordidas, ' + Math.round(protTotal(1) * 100) + '% dos arranhões');
   const worn = node('div', 'slotrow', par);
   for (const [k, n] of [
     ['torso', 'Tronco'],
@@ -210,10 +221,11 @@ function mineSide(par) {
     ['hands', 'Luvas'],
     ['back', 'Mochila'],
   ])
-    slot(worn, n, P.wear[k], { type: 'worn', key: k }, true);
+    slot(worn, n + (P.wear[k] && D[P.wear[k].id].cap ? ' · ' + D[P.wear[k].id].cap : ''), P.wear[k], { type: 'worn', key: k }, true);
 }
 /* onde está o item selecionado */
 function whereIs(it) {
+  if (trading && trading.items.includes(it)) return { type: 'theirs', list: trading.items, dim: TRADE_DIM, theirs: true };
   if (openCont && openCont.items.includes(it)) return { type: 'cont' };
   const h = P.hands.indexOf(it);
   if (h >= 0) return { type: 'hand', key: h };
@@ -240,13 +252,15 @@ function actionBar(p) {
     'small',
     null,
     info,
-    (at.type == 'cont' ? 'no móvel · ' : 'com você · ') +
+    (at.type == 'cont' ? 'no móvel · ' : at.type == 'theirs' ? 'com ' + trading.name + ' · ' : 'com você · ') +
       (d.dmg ? stats(d) + ' · ' : '') +
-      (d.prot ? 'proteção ' + Math.round(d.prot * 100) + '% · ' : '') +
+      (d.wear ? spaceText(d) + ' · ' : '') +
       weightOf(it).toFixed(1) +
       ' kg' +
       (d.gun ? ' · ' + it.load + ' bala(s)' : ''),
   );
+  if (d.cover) node('small', 'cover', info, coverText(d));
+  else if (d.wear) node('small', 'cover', info, 'não protege de mordida nem arranhão');
   const row = node('div', 'btns', bar);
   const btn = (txt, sound, fn, main) => {
     const b = node('button', main ? 'main' : '', row, txt);
@@ -257,6 +271,30 @@ function actionBar(p) {
       refresh();
     };
   };
+  if (trading) {
+    const s = trading;
+    if (at.type == 'theirs')
+      btn(
+        '← Pegar (−' + valueOf(it) + ')',
+        null,
+        () => {
+          if (s.credit < valueOf(it)) return say('Falta crédito. Ofereça alguma coisa antes');
+          if (!take(it)) return say('Não cabe em você agora');
+          s.items.splice(s.items.indexOf(it), 1);
+          s.credit -= valueOf(it);
+          snd('pick', 0.6);
+        },
+        true,
+      );
+    else if (at.type != 'worn')
+      btn(
+        'Oferecer (+' + sellValue(it) + ') →',
+        null,
+        () => moveItem(it, at, { type: 'grid', list: s.items, dim: TRADE_DIM, theirs: true }),
+        true,
+      );
+    return;
+  }
   if (at.type == 'cont') {
     btn(
       '← Pegar',
@@ -339,12 +377,12 @@ function show() {
   p.className = 'inv';
   p.innerHTML = '';
   drops_.clear();
-  const head = node('h2', null, p, openCont ? openCont.k.n : 'Inventário');
-  node('small', null, head, load().toFixed(1) + ' kg com você');
+  const head = node('h2', null, p, trading ? 'Troca com ' + trading.name : openCont ? openCont.k.n : 'Inventário');
+  node('small', null, head, trading ? 'crédito ' + trading.credit : load().toFixed(1) + ' kg com você');
   node('button', null, head, 'Fechar').onclick = () => !tooSoon() && closePanel();
   const cols = node('div', 'cols', p),
     mine = node('section', 'side mine', cols);
-  node('h3', null, mine, openCont ? 'COM VOCÊ' : 'NO CORPO E NAS MÃOS');
+  node('h3', null, mine, openCont || trading ? 'COM VOCÊ' : 'NO CORPO E NAS MÃOS');
   mineSide(mine);
   if (openCont) {
     const other = node('section', 'side other', cols);
@@ -353,6 +391,16 @@ function show() {
       type: 'grid',
       list: openCont.items,
       dim: openCont.k.grid,
+    });
+  }
+  if (trading) {
+    const other = node('section', 'side other', cols);
+    node('h3', null, other, 'COM ' + trading.name.toUpperCase());
+    gridBox(other, 'Arraste pra oferecer ou pegar', {
+      type: 'grid',
+      list: trading.items,
+      dim: TRADE_DIM,
+      theirs: true,
     });
   }
   actionBar(p);

@@ -724,6 +724,27 @@ button.act,
 #panel .note {
   color: #9a958a;
 }
+.it.recipe img {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  object-fit: contain;
+  background: #353c42;
+  border-radius: 6px;
+}
+.need i {
+  display: inline-block;
+  font-style: normal;
+  margin-right: 8px;
+  color: #8fbf74;
+}
+.need i.no {
+  color: #c97a6a;
+}
+.info_ small.cover {
+  display: block;
+  margin-left: 0;
+}
 .it button:disabled {
   opacity: 0.35;
 }

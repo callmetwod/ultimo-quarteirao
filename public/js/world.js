@@ -14,7 +14,7 @@ function solid(o) {
 }
 const aabb = (x, z, w, d, extra) => solid(Object.assign({ x, z, hw: w / 2, hd: d / 2 }, extra));
 
-function opening(x, z, horiz, type, col, out, gate) {
+function opening(x, z, horiz, type, col, out, gate, side, barred) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   if (!horiz) g.rotation.y = Math.PI / 2;
@@ -33,6 +33,8 @@ function opening(x, z, horiz, type, col, out, gate) {
     sight: type == 'window',
     out,
     gate,
+    side,
+    barred,
   };
   if (gate) gateModel(o);
   else if (type == 'door') doorModel(o, col);
@@ -41,10 +43,24 @@ function opening(x, z, horiz, type, col, out, gate) {
   doors.push(o);
 }
 
+/* casas e comércios com grade nas janelas (índice em HOUSES) */
+const BARRED = [1, 5, 6, 12, 14, 16];
+const PAINT = [0xded4bc, 0xc9dcd3, 0xe8d3bd, 0xd5d8c4, 0xd9ccd8];
 /* style: 'wood' (tábuas), 'brick' (tijolo) ou 'plaster' (reboco) */
 function house(x0, z0, w, d, col, doorAt, windows, style = 'wood', tiles = false) {
-  const shell = new THREE.Group();
-  floorBoards(shell, x0, z0, w, d, tiles);
+  const shell = new THREE.Group(),
+    n = houseAt(x0, z0),
+    shop = !!HOUSES[n].name,
+    paint = shop ? 0xd8d8d0 : PAINT[n % PAINT.length],
+    cx = x0 + (w - 1) / 2,
+    cz = z0 + (d - 1) / 2,
+    doubles = [];
+  floorBoards(shell, x0, z0, w, d, tiles === true ? 'frio' : tiles);
+  // forro e lâmpada no teto
+  put(shell, w - 1, 0.05, d - 1, 0xc9c3b2, cx, WH - 0.01, cz);
+  for (let i = x0 + 1.5; i < x0 + w - 2; i += 1.5) put(shell, 0.07, 0.04, d - 1, 0x9a8f7a, i, WH - 0.05, cz);
+  put(shell, 0.03, 0.22, 0.03, 0x2a2d31, cx, WH - 0.13, cz);
+  put(shell, 0.14, 0.14, 0.14, 0xf2e6b0, cx, WH - 0.29, cz);
   for (let i = 0; i < w; i++)
     for (let j = 0; j < d; j++) {
       if (!(i == 0 || j == 0 || i == w - 1 || j == d - 1)) continue;
@@ -52,19 +68,36 @@ function house(x0, z0, w, d, col, doorAt, windows, style = 'wood', tiles = false
         x = x0 + i,
         z = z0 + j,
         horiz = j == 0 || j == d - 1;
-      if (doorAt.includes(k)) opening(x, z, horiz, 'door', col);
-      else if (windows.includes(k))
-        opening(x, z, horiz, 'window', col, horiz ? (j ? 1 : -1) : i ? 1 : -1);
+      if (doorAt.includes(k)) {
+        const side = doorAt.includes(i + 1 + ',' + j) ? 1 : doorAt.includes(i - 1 + ',' + j) ? -1 : 0;
+        opening(x, z, horiz, 'door', col, 0, false, side);
+        if (side) doubles.push(doors[doors.length - 1]);
+      } else if (windows.includes(k))
+        opening(x, z, horiz, 'window', col, horiz ? (j ? 1 : -1) : i ? 1 : -1, false, 0, BARRED.includes(n));
       else {
         const out = [];
         if (i == 0) out.push([-1, 0]);
         if (i == w - 1) out.push([1, 0]);
         if (j == 0) out.push([0, -1]);
         if (j == d - 1) out.push([0, 1]);
-        wallBlock(shell, x, z, col, out, style);
+        const inn = [],
+          corner = out.length > 1;
+        if (!corner) {
+          if (i == 0) inn.push([1, 0]);
+          if (i == w - 1) inn.push([-1, 0]);
+          if (j == 0) inn.push([0, 1]);
+          if (j == d - 1) inn.push([0, -1]);
+        }
+        // azulejo na parede da cozinha (a do fundo das casas) e nos comércios de comida
+        const tile = (!shop && j == 0 && i <= w / 2) || n == 4 || n == 5 ? 0x9fbfc4 : 0;
+        wallBlock(shell, x, z, col, out, style, inn, paint, tile);
         aabb(x, z, 1, 1, { wall: true });
       }
     }
+  for (let i = 0; i + 1 < doubles.length; i += 2) {
+    doubles[i].pair = doubles[i + 1];
+    doubles[i + 1].pair = doubles[i];
+  }
   bake(shell);
   S.add(shell);
 }
@@ -175,17 +208,23 @@ const KIND = {
     loot: ['barra', 'agua', 'faca', 'feijao'],
   },
 };
-function furniture(kind, x, z, face, must) {
+function furniture(kind, x, z, face, must, glass) {
   const k = KIND[kind],
     g = new THREE.Group();
   g.position.set(x, 0, z);
   g.rotation.y = face;
   S.add(g);
+  // o sofá é comprido: a colisão acompanha o lado pra onde está virado
+  const side = Math.abs(Math.sin(face)) > 0.5,
+    long = kind == 'sofa' ? 0.67 : k.w / 2,
+    deep = kind == 'sofa' ? 0.4 : k.w / 2;
   const o = {
     x,
     z,
-    hw: k.w / 2,
-    hd: k.w / 2,
+    hw: side ? deep : long,
+    hd: side ? long : deep,
+    glassDoor: glass,
+    show: glass || kind == 'prateleira' || kind == 'estante',
     kind,
     k,
     g,
@@ -210,6 +249,7 @@ function furniture(kind, x, z, face, must) {
       o.items.unshift(mk(id));
     });
   }
+  if (o.show) restock(o);
   return o;
 }
 function add2(o, it) {
@@ -221,7 +261,8 @@ function itemMesh(id) {
     g = new THREE.Group(),
     a = new THREE.Group();
   g.add(a);
-  if (TOOLS[id]) {
+  if (ITEM_MODELS[id]) ITEM_MODELS[id](a);
+  else if (TOOLS[id]) {
     // deitado no chão ou na prateleira, centralizado
     TOOLS[id](a);
     if (d.gun) a.rotation.set(0, Math.PI / 2, Math.PI / 2);
@@ -238,12 +279,7 @@ function itemMesh(id) {
     box(0.012, 0.04, 0.012, 0x4a3420, 0, 0.17, 0, a);
   } else if (id == 'tabua') box(1.1, 0.08, 0.22, d.c, 0, 0.05, 0, a);
   else if (d.wear == 'back') packModel(d.c, a).scale.setScalar(id == 'trilha' ? 0.78 : 0.62);
-  else if (d.wear) box(0.26, 0.09, 0.24, d.c, 0, 0.05, 0, a);
-  else {
-    const s = d.s > 2 ? 0.22 : 0.12;
-    box(s, s * 0.6, s * 0.8, d.c, 0, s * 0.3, 0, a);
-    if (d.heal && id == 'kit') box(0.1, 0.02, 0.03, 0xffffff, 0, s * 0.62, 0, a);
-  }
+  else box(0.14, 0.09, 0.11, d.c, 0, 0.045, 0, a);
   return bake(g);
 }
 function restock(o) {
@@ -298,22 +334,22 @@ function buildTown() {
     'plaster',
     true,
   );
-  signBoard('MERCADINHO SÃO JORGE', '#8a3b2f', -24.5, 2.3, -19.42, 0);
+  signBoard('MERCADINHO SÃO JORGE', '#8a3b2f', -24.5, 2.48, -19.42, 0);
   for (const x of [-28, -26, -24, -22]) furniture('prateleira', x, -27, 0);
   furniture('prateleira', -27, -24, 0);
-  furniture('geladeira', -21, -27, 0, ['agua', 'agua']);
+  furniture('geladeira', -21, -27, 0, ['agua', 'refri', 'agua'], true);
   house(20, -28, 8, 7, 0xa9b3a8, ['3,6'], ['1,6', '5,6', '0,3', '7,3'], 'plaster', true);
-  signBoard('DROGARIA POPULAR', '#2f6b45', 23.5, 2.3, -21.42, 0);
+  signBoard('DROGARIA POPULAR', '#2f6b45', 23.5, 2.48, -21.42, 0);
   furniture('farmacia', 21, -27, 0, ['atadura', 'kit']);
   furniture('farmacia', 23, -27, 0, ['atadura']);
   furniture('farmacia', 25, -27, 0);
   house(18, 20, 10, 9, 0x5d6878, ['4,0'], ['2,0', '7,0', '0,4', '9,4'], 'brick', true);
-  signBoard('POLÍCIA CIVIL', '#2a3a5a', 22.5, 2.3, 19.42, Math.PI);
+  signBoard('POLÍCIA CIVIL', '#2a3a5a', 22.5, 2.48, 19.42, Math.PI);
   furniture('armario', 20, 27, Math.PI, ['pistola', 'municao']);
   furniture('armario', 23, 27, Math.PI, ['espingarda', 'cartucho']);
   furniture('armario', 26, 27, Math.PI, ['municao']);
   furniture('comoda', 26, 22, -Math.PI / 2, ['isqueiro']);
-  house(-28, 18, 8, 8, 0xc4817a, ['4,0'], ['2,0', '6,0', '0,4', '7,4'], 'plaster', true);
+  house(-28, 18, 8, 8, 0xc4817a, ['4,0'], ['2,0', '6,0', '0,4', '7,4'], 'plaster', 'ceramica');
   furniture('geladeira', -27, 24, Math.PI);
   furniture('cozinha', -25, 24, Math.PI);
   furniture('roupa', -23, 24, Math.PI);
@@ -376,7 +412,7 @@ function build() {
   box(2 * N, 0.02, 3, 0x2e3033, 0, 0.009, SOUTH);
   fence();
   /* casa 1 (abrigo) */
-  house(-12, -11, 9, 7, 0xc9b48a, ['4,6'], ['2,6', '6,6', '0,3', '8,3', '4,0'], 'plaster');
+  house(-12, -11, 9, 7, 0xc9b48a, ['4,6'], ['2,6', '6,6', '0,3', '8,3', '4,0'], 'plaster', 'ceramica');
   furniture('geladeira', -11, -10, 0, ['agua']);
   furniture('cozinha', -10, -10, 0, ['isqueiro', 'arroz']);
   furniture('roupa', -5, -10, 0, ['escolar']);
@@ -384,14 +420,14 @@ function build() {
   furniture('comoda', -11, -6, Math.PI / 2, ['lencol']);
   furniture('estante', -5, -7, -Math.PI / 2);
   /* casa 2 */
-  house(5, -12, 8, 8, 0xa85c38, ['0,4'], ['0,2', '3,7', '5,7', '7,4', '3,0'], 'brick');
+  house(5, -12, 8, 8, 0xa85c38, ['0,4'], ['0,2', '3,7', '5,7', '7,4', '3,0'], 'brick', 'claro');
   furniture('geladeira', 6, -11, 0);
   furniture('cozinha', 7, -11, 0);
   furniture('banheiro', 11, -11, 0);
   furniture('roupa', 11, -6, Math.PI);
   furniture('comoda', 8, -7, 0);
   /* casa 3 */
-  house(6, 7, 9, 8, 0x6f9a8c, ['3,0'], ['1,0', '6,0', '0,4', '8,4', '4,7'], 'plaster', true);
+  house(6, 7, 9, 8, 0x6f9a8c, ['3,0'], ['1,0', '6,0', '0,4', '8,4', '4,7'], 'plaster', 'claro');
   furniture('roupa', 7, 13, Math.PI);
   furniture('cozinha', 13, 13, Math.PI);
   furniture('banheiro', 13, 8, -Math.PI / 2);
@@ -429,46 +465,70 @@ function build() {
     [-5, 0],
     [17, 8],
   ].forEach(([x, z]) => tree(x, z));
+  extraFurniture();
+  decorate();
   buildWalls();
 }
 
-/* muro baixo com portão de grade na frente das casas */
-function muro(x0, x1, z, gate, col) {
+/* lotes das casas: [x0, x1, z0, z1, lado do portão, posição do portão].
+   A ordem é a dos portões no save: casa nova entra sempre no fim */
+const LOTS = [
+  [-16, -3, -13, -1, 's', -8],
+  [5, 17, 5, 16, 'n', 9],
+  [-24, -13, 35, 45, 'n', -19],
+  [5, 16, 35, 45, 'n', 10],
+  [-46, -35, 36, 46, 'n', -41],
+  [-18, -7, -47, -38, 's', -13],
+  [6, 17, -47, -37, 's', 11],
+  [3, 16, -14, -3, 'w', -8],
+  [18, 29, 36, 46, 'n', 23],
+  [32, 43, 20, 30, 'n', 37],
+];
+const WALL_COLORS = [0xb8a47e, 0x8aa49a, 0x8298ac, 0xc2a664, 0x97ad85, 0xb98a84, 0x9a90ae];
+const inLot = (x, z) => LOTS.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
+
+/* muro em volta do terreno, com um portão de grade na frente */
+function muro([x0, x1, z0, z1, gateSide, gate], col) {
   const g = new THREE.Group();
-  for (let x = x0; x <= x1; x++) {
-    if (x == gate) {
-      opening(x, z, true, 'door', col, 0, true);
+  const piece = (x, z, along, side) => {
+    if (side == gateSide && (along ? x : z) == gate) {
+      opening(x, z, along, 'door', col, 0, true);
       const o = doors[doors.length - 1];
       o.open = true;
-      o.leaf.rotation.y = -1.7;
-      continue;
+      o.leaf.rotation.y = doorAngle(o);
+      return;
     }
-    if (solids.some((s) => Math.abs(x - s.x) < s.hw + 0.4 && Math.abs(z - s.z) < s.hd + 0.15)) continue;
-    put(g, 1, 0.95, 0.22, shade(col, 0.9 + speck(x, z, 1) * 0.16), x, 0.48, z);
-    put(g, 1.02, 0.1, 0.3, 0x6e6a62, x, 1, z);
-    if (speck(x, z, 2) < 0.25) put(g, 0.4, 0.3, 0.24, 0xa85c38, x, 0.4, z);
-    aabb(x, z, 1, 0.3, { sight: true });
+    const w = along ? 1 : 0.24,
+      d = along ? 0.24 : 1;
+    if (solids.some((s) => !s.lot && Math.abs(x - s.x) < s.hw + w / 2 - 0.15 && Math.abs(z - s.z) < s.hd + d / 2 - 0.15))
+      return;
+    put(g, w, 1.25, d, shade(col, 0.9 + speck(x, z, 1) * 0.16), x, 0.62, z);
+    put(g, along ? 1.02 : 0.32, 0.1, along ? 0.32 : 1.02, 0x6e6a62, x, 1.3, z);
+    if (speck(x, z, 2) < 0.22) put(g, along ? 0.4 : 0.27, 0.3, along ? 0.27 : 0.4, 0xa85c38, x, 0.5, z);
+    aabb(x, z, along ? 1 : 0.3, along ? 0.3 : 1, { sight: true, lot: true });
+  };
+  for (let x = x0; x <= x1; x++) {
+    piece(x, z0, true, 'n');
+    piece(x, z1, true, 's');
+  }
+  for (let z = z0 + 1; z < z1; z++) {
+    piece(x0, z, false, 'w');
+    piece(x1, z, false, 'e');
   }
   bake(g);
   S.add(g);
 }
 function buildWalls() {
-  muro(-13, -3, -1, -8, 0xb8a47e);
-  muro(5, 15, 5, 9, 0x8aa49a);
-  muro(-23, -14, 35, -19, 0x8298ac);
-  muro(6, 15, 35, 10, 0xc2a664);
-  muro(-45, -36, 36, -41, 0x97ad85);
-  muro(-17, -8, -38, -13, 0xb98a84);
-  muro(7, 16, -37, 11, 0x9a90ae);
+  LOTS.forEach((lot, i) => muro(lot, WALL_COLORS[i % WALL_COLORS.length]));
 }
 
 /* arredores: posto, escola, oficina, ruas novas e um acampamento */
 function buildOutskirts() {
   house(34, -12, 8, 7, 0xa8904f, ['3,6'], ['1,6', '6,6', '0,3', '7,3'], 'plaster', true);
-  signBoard('POSTO 48', '#7a5a22', 37.5, 2.3, -5.42, 0);
+  signBoard('POSTO 48', '#7a5a22', 37.5, 2.48, -5.42, 0);
   furniture('prateleira', 36, -11, 0, ['refri']);
   furniture('prateleira', 38, -11, 0, ['barra']);
-  furniture('geladeira', 40, -11, 0, ['refri', 'agua']);
+  furniture('geladeira', 40, -11, 0, ['refri', 'agua'], true);
   furniture('ferramentas', 35, -8, Math.PI / 2, ['isqueiro']);
   pumps(37, -2.5);
   dropItem(mk('galao'), 41, -3);
@@ -485,7 +545,7 @@ function buildOutskirts() {
     'brick',
     true,
   );
-  signBoard('ESCOLA MUNICIPAL', '#2f4a6b', -39.5, 2.3, -8.42, 0);
+  signBoard('ESCOLA MUNICIPAL', '#2f4a6b', -39.5, 2.48, -8.42, 0);
   for (const x of [-44, -42, -37, -35]) furniture('armario', x, -17, 0);
   furniture('estante', -45, -14, Math.PI / 2);
   furniture('estante', -34, -14, -Math.PI / 2);
@@ -494,7 +554,7 @@ function buildOutskirts() {
   furniture('comoda', -38, -13, 0);
 
   house(-45, 10, 10, 8, 0x60665a, ['4,0', '5,0'], ['2,0', '7,0', '0,4', '9,4'], 'wood', true);
-  signBoard('OFICINA DO TONHO', '#5a3a2a', -40.5, 2.3, 9.42, Math.PI);
+  signBoard('OFICINA DO TONHO', '#5a3a2a', -40.5, 2.48, 9.42, Math.PI);
   for (const x of [-43, -41, -39]) furniture('ferramentas', x, 16, Math.PI);
   furniture('prateleira', -37, 16, Math.PI, ['pregos']);
   furniture('sofa', -43, 12, Math.PI / 2);
@@ -539,12 +599,14 @@ function home(x, z, col, south, style = 'plaster') {
     [south ? '3,6' : '3,0'],
     [south ? '1,6' : '1,0', south ? '5,6' : '5,0', '0,3', '7,3'],
     style,
+    x % 2 ? 'ceramica' : 'claro',
   );
   const far = south ? z + 1 : z + 5,
     face = south ? 0 : Math.PI;
-  furniture(pick(['geladeira', 'cozinha']), x + 1, far, face);
-  furniture(pick(['cozinha', 'banheiro']), x + 3, far, face);
-  furniture(pick(['roupa', 'estante', 'comoda']), x + 6, far, face);
+  const one = (list, k) => list[(speck(x, z, k) * list.length) | 0];
+  furniture(one(['geladeira', 'cozinha'], 1), x + 1, far, face);
+  furniture(one(['cozinha', 'banheiro'], 2), x + 3, far, face);
+  furniture(one(['roupa', 'estante', 'comoda'], 3), x + 6, far, face);
   furniture('sofa', x + 5, z + 3, face);
 }
 function pumps(x, z) {

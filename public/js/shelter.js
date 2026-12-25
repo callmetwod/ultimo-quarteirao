@@ -109,35 +109,78 @@ function useGen() {
   }
 }
 const lighter = () => carried().find((i) => i.id == 'isqueiro');
-function cook() {
-  const have = (id) => carried().find((i) => i.id == id),
-    fire = lighter();
+const RECIPES = [
+  { out: 'agua', need: ['suja'], info: 'ferve a água da torneira ou da chuva' },
+  { out: 'arrozc', need: ['arroz', 'agua'], give: ['garrafa'] },
+  { out: 'feijaoq', need: ['feijao'] },
+  { out: 'prato', need: ['arroz', 'feijao', 'agua'], give: ['garrafa'], info: 'o que mais sustenta' },
+];
+/* os itens que a receita vai gastar, ou null se faltar algum */
+function ingredients(r) {
+  const left = carried(),
+    used = r.need.map((id) => {
+      const i = left.findIndex((it) => it.id == id);
+      return i < 0 ? null : left.splice(i, 1)[0];
+    });
+  return used.every(Boolean) ? used : null;
+}
+function cook(r) {
+  const fire = lighter(),
+    used = ingredients(r);
   if (!fire) return say('Precisa de um isqueiro com você');
-  const rice = have('arroz'),
-    water = have('agua'),
-    beans = have('feijao'),
-    dirty = have('suja');
-  let made;
-  if (rice && water) {
-    removeFromMe(rice);
-    removeFromMe(water);
-    made = ['arrozc', 'garrafa'];
-  } else if (dirty) {
-    removeFromMe(dirty);
-    made = ['agua'];
-  } else if (beans) {
-    removeFromMe(beans);
-    made = ['feijaoq'];
-  } else return say('Traga água suja, feijão, ou arroz com água limpa');
+  if (!used) return say('Faltam ingredientes');
+  used.forEach(removeFromMe);
   if (--fire.uses <= 0) removeFromMe(fire);
-  for (const id of made) {
+  for (const id of [r.out, ...(r.give || [])]) {
     const it = mk(id);
     if (!take(it)) dropItem(it, P.x, P.z);
   }
   snd('cloth', 0.5, 0.6);
   noise(3);
-  say(made[0] == 'agua' ? 'Água fervida' : 'Preparou: ' + D[made[0]].n);
+  say(r.out == 'agua' ? 'Água fervida' : 'Preparou: ' + D[r.out].n);
   refreshLook();
+  saveGame();
+}
+function openCook() {
+  closePanel();
+  openedAt = performance.now();
+  drawCook();
+}
+function drawCook() {
+  const p = $('panel'),
+    fire = lighter(),
+    have = carried().map((i) => i.id);
+  p.style.display = 'block';
+  p.innerHTML = '';
+  const head = node('h2', null, p, 'Cozinhar');
+  node('button', null, head, 'Fechar').onclick = () => performance.now() - openedAt > 400 && closePanel();
+  node('small', 'note', p, fire ? 'Isqueiro: ' + fire.uses + ' uso(s)' : 'Falta um isqueiro com você');
+  for (const r of RECIPES) {
+    const row = node('div', 'it recipe', p);
+    node('img', null, row).src = thumb(r.out);
+    const txt = node('span', null, row, D[r.out].n),
+      d = D[r.out];
+    node(
+      'small',
+      null,
+      txt,
+      [d.food ? 'fome +' + d.food : '', d.drink ? 'sede +' + d.drink : '', r.info || ''].filter(Boolean).join(' · '),
+    );
+    const list = node('small', 'need', txt),
+      pool = [...have];
+    for (const id of r.need) {
+      const i = pool.indexOf(id);
+      if (i >= 0) pool.splice(i, 1);
+      node('i', i < 0 ? 'no' : 'ok', list, (i < 0 ? '✗ ' : '✓ ') + D[id].n);
+    }
+    const b = node('button', null, row, 'Cozinhar');
+    b.disabled = !fire || !ingredients(r);
+    b.onclick = () => {
+      if (performance.now() - openedAt < 400) return;
+      cook(r);
+      drawCook();
+    };
+  }
 }
 function fillBottle() {
   const bottle = carried().find((i) => i.id == 'garrafa');

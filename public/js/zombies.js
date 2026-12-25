@@ -23,6 +23,10 @@ function spawnZ(chase) {
       skin: pick([0x879271, 0x7c8a6c, 0x8f9480]),
       shirt: pick([0x4c4650, 0x5c4c3c, 0x39453f, 0x6a3a34, 0x55584f]),
       pants: pick([0x2b2f38, 0x3a3428, 0x33404a]),
+      shorts: Math.random() < 0.3,
+      sandals: Math.random() < 0.2,
+      tank: Math.random() < 0.12,
+      stripes: Math.random() < 0.18 ? 0x8a867a : null,
       hair: pick([0x34301f, 0x2b2118, 0x4a4438, null]),
       sleeves: Math.random() < 0.6,
       ribs: Math.random() < 0.35,
@@ -87,7 +91,6 @@ function breakOpening(o) {
   o.broken = true;
   if (o.curtain) dropCurtain(o);
   if (o.glass) o.glass.visible = false;
-  if (o.leaf) o.leaf.rotation.y = -2;
   if (o.type == 'window' && !o.cracked) {
     o.cracked = true;
     shards(o);

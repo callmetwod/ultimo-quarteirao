@@ -110,6 +110,8 @@ function fxTick(dt) {
     for (let i = 0; i < a.count; i++) {
       let y = a.getY(i) - dt * 11;
       if (y < 0) y += 8;
+      // debaixo de telhado não chove
+      if (y < 4.2 && houseAt(P.x + a.getX(i), P.z + a.getZ(i)) >= 0) y = rnd(4.2, 8);
       a.setY(i, y);
     }
     a.needsUpdate = true;

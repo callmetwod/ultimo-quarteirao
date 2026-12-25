@@ -11,6 +11,7 @@ const PLAYER =
 function snapshot() {
   return {
     v: 1,
+    lay: 2,
     day,
     made: furnitureCount,
     time,
@@ -32,6 +33,8 @@ function snapshot() {
       home: s.home,
       hp: s.hp,
       mood: s.mood,
+      bad: s.bad,
+      look: s.look,
       weapon: s.weapon,
       shirt: s.shirt,
       credit: s.credit,
@@ -83,6 +86,8 @@ function restore(s) {
       conts.splice(conts.indexOf(o), 1);
       continue;
     }
+    // save de antes da casa nova: fica com os itens, mas no lugar novo
+    if (s.lay != 2) Object.assign(c, { x: o.x, z: o.z });
     Object.assign(o, { x: c.x, z: c.z, hp: c.hp, items: c.items });
     o.g.position.set(c.x, 0, c.z);
   }
@@ -93,7 +98,7 @@ function restore(s) {
     o.planks = d.planks.length;
     if (d.curtain) hangSheet(o, d.curtain);
     o.open = d.open;
-    if (o.leaf) o.leaf.rotation.y = d.open ? -1.7 : 0;
+    if (o.leaf) o.leaf.rotation.y = doorAngle(o);
     if (d.broken) breakOpening(o);
     o.hp = d.hp;
   });
@@ -128,6 +133,7 @@ function restore(s) {
     survivors = [];
     for (const p of s.people) addSurvivor(p).met = p.met;
   }
+  for (const o of conts) if (o.show) restock(o);
   makeGrid();
   refreshLook();
   marks();

@@ -46,6 +46,15 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Barricada, tapume e portões que dá pra reforçar
 - [x] Botão de pausa no topo central
 
+## Beta 0.12 · Dentro de casa
+- [x] Câmera no ombro que fica dentro do cômodo, com teto, sem chover lá dentro
+- [x] Muro fechando o terreno todo, portão animado, porta dupla e grade em algumas janelas
+- [x] Interiores brasileiros: cama, rack com TV, pia de granito, botijão, mesa com toalha, balcões
+- [x] Itens à vista nos móveis abertos e de vidro, e um ícone próprio pra cada item
+- [x] Tela de receitas no fogão
+- [x] Roupa mostra os espaços e protege por parte do corpo
+- [x] Troca em grade, e não dá pra saber pela cara quem é hostil
+
 ## 1.0 · Acabamento
 - [ ] Definir o lugar do Brasil que inspira o mapa
 - [ ] Objetivo e história

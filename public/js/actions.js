@@ -75,17 +75,21 @@ function escape() {
     P.bleed = true;
     say('Se soltou, mas está sangrando. Use uma atadura');
   } else if (!P.scratch && Math.random() < 0.3) {
-    P.scratch = 40;
-    say('Se soltou, mas levou um arranhão');
+    const zone = rollZone();
+    if (Math.random() < protAt(zone, 1)) say('Se soltou. ' + pieceAt(zone) + ' segurou o arranhão');
+    else {
+      P.scratch = 40;
+      say('Se soltou, mas levou um arranhão ' + ZONES[zone].one);
+    }
   } else say('Você se soltou!');
 }
 function bite() {
-  let prot = 0;
-  for (const w of Object.values(P.wear)) if (w && D[w.id].prot) prot += D[w.id].prot;
-  if (!grab.blocked && Math.random() < prot) {
+  // a mordida pega num lugar do corpo: só a roupa que cobre ali pode segurar
+  const zone = rollZone();
+  if (!grab.blocked && Math.random() < protAt(zone)) {
     grab.blocked = true;
     grab.t = 1.3;
-    say('A roupa segurou a mordida!');
+    say(pieceAt(zone) + ' segurou a mordida ' + ZONES[zone].one + '!');
     snd('cloth', 0.8);
     return;
   }
@@ -110,14 +114,15 @@ function bite() {
   endGrab();
   snd('attack', 1, 0.7);
   if (navigator.vibrate) navigator.vibrate([200, 80, 400]);
-  infect();
+  infect(zone);
   saveGame(); // fechar o jogo não desfaz a mordida
 }
-function infect() {
+function infect(zone) {
+  const where = zone ? ' ' + ZONES[zone].one.toUpperCase() : '';
   if (!P.inf) {
     P.inf = 75;
     P.bleed = true;
-    say('VOCÊ FOI MORDIDO. Não tem cura.');
+    say('MORDIDA' + where + (zone && protAt(zone) ? ': passou pela roupa.' : '.') + ' Não tem cura.');
   } else say('Outra mordida. Você já está infectado');
 }
 function kill(q) {
@@ -455,7 +460,7 @@ function use() {
     say('Desmontado');
   }
   else if (k == 'sofa') goToSleep();
-  else if (k == 'fix') ({ stove: cook, barrel: fillBottle, gen: useGen })[o.fix]();
+  else if (k == 'fix') ({ stove: openCook, barrel: fillBottle, gen: useGen })[o.fix]();
   else if (k == 'drop') {
     if (take(o.it)) {
       unDrop(o);
@@ -491,7 +496,6 @@ function use() {
     o.planks++;
     o.hp = 60;
     o.open = false;
-    if (o.leaf) o.leaf.rotation.y = 0;
     addPlank(o, sideOf(o) * (o.type == 'window' ? 0.3 : 0.14), rnd(-0.12, 0.12));
     [0, 1, 2].forEach((i) => setTimeout(() => snd('hammer', 0.9), i * 220));
     din(1.6);
@@ -507,7 +511,8 @@ function use() {
       return;
     }
     o.open = !o.open;
-    o.leaf.rotation.y = o.open ? -1.7 : 0;
+    // porta dupla: as duas folhas juntas
+    if (o.pair && !o.pair.planks && !o.pair.broken) o.pair.open = o.open;
     snd(o.open ? 'doorOpen' : 'doorClose', 0.7);
     makeGrid();
   } else useWindow(o);

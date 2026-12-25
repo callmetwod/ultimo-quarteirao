@@ -8,12 +8,15 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 | | |
 | --- | --- |
 | ![Zumbis na rua](docs/prints/rua.jpg) | ![Geladeira aberta](docs/prints/geladeira.jpg) |
-| ![A escola](docs/prints/escola.jpg) | ![Mapa do bairro](docs/prints/mapa.jpg) |
+| ![Dentro de casa](docs/prints/casa.jpg) | ![Mapa do bairro](docs/prints/mapa.jpg) |
 
 ## O que já tem
 
 - Bairro brasileiro: muro e portão, grade na janela, laje, caixa d'água, mercadinho, bar e orelhão
-- Geladeira e armários abrem e mostram os itens
+- Geladeira e armários abrem e mostram os itens; os de vidro e as prateleiras mostram sempre
+- Interiores de casa, mercado, escola e delegacia, com câmera no ombro que não vê através da parede
+- Cozinha com receitas
+- Roupa protege por parte do corpo: a mordida pode pegar onde não tem pano
 - Inventário em grade, com peso: o que está com você de um lado, o que está no móvel do outro
 - Mapa de memória: o personagem lembra o bairro mais ou menos, e só fica exato depois de passar lá
 - Construção de armadilha, barricada e tapume
@@ -24,7 +27,7 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Sons de zumbis, passos, portas e madeira
 - Ciclo de dia e noite, instalável como app (PWA)
 - Partida salva automaticamente no aparelho; morrer apaga o save
-- Sobreviventes amigáveis e hostis, reputação e troca de itens
+- Sobreviventes amigáveis e hostis, reputação e troca em grade; a aparência não entrega quem é hostil
 - Pistola e espingarda, mapa com mercado, farmácia, delegacia, escola, posto, oficina e arredores, chuva
 - Menu de pausa com volume e sensibilidade da câmera
 - Ferimentos (arranhão, corte, pé torcido), sono e som ambiente

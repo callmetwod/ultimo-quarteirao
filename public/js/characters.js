@@ -15,8 +15,8 @@ function joint(p, x = 0, y = 0, z = 0) {
   return g;
 }
 
-/* look: skin, shirt, pants, boot, jacket, hair, brow, beard, cap, mask, gloves, longHair,
-   sleeves (manga comprida), pack [cor, tamanho], zombie, ribs, torn, bare */
+/* look: skin, shirt, pants, boot, jacket, hair, brow, beard, cap, gloves, longHair,
+   shorts, sandals (chinelo), tank (regata), stripes, sleeves (manga comprida), pack [cor, tamanho], zombie, ribs, torn, bare */
 function person(o) {
   const g = new THREE.Group(),
     body = new THREE.Group();
@@ -40,11 +40,19 @@ function person(o) {
     b(th, 0.19, L, 0.2, o.pants, 0, -L / 2, 0);
     b(th, 0.11, 0.1, 0.012, dk(o.pants), 0, -0.13, 0.104);
     b(th, 0.11, 0.018, 0.014, lt(o.pants), 0, -0.08, 0.106);
-    b(kn, 0.185, L - 0.14, 0.195, o.pants, 0, -(L - 0.14) / 2, 0);
-    if (o.torn === d) {
+    b(kn, 0.185, L - 0.14, 0.195, o.shorts ? o.skin : o.pants, 0, -(L - 0.14) / 2, 0);
+    if (o.shorts) b(kn, 0.198, 0.07, 0.208, o.pants, 0, -0.03, 0);
+    else if (o.torn === d) {
       b(kn, 0.13, 0.1, 0.012, o.skin, 0, -0.07, 0.102);
       b(kn, 0.05, 0.04, 0.014, 0x5a1512, 0.02, -0.09, 0.103);
     } else b(kn, 0.13, 0.11, 0.012, dk(o.pants), 0, -0.02, 0.102);
+    if (o.sandals) {
+      const sole = o.zombie ? 0x3a4a52 : [0x2f5d7c, 0x17130f, 0x3d7a5a][Math.abs(o.skin) % 3];
+      b(kn, 0.17, 0.09, 0.24, o.skin, 0, -L + 0.085, 0.025);
+      b(kn, 0.19, 0.035, 0.28, sole, 0, -L + 0.0175, 0.028);
+      b(kn, 0.182, 0.025, 0.035, sole, 0, -L + 0.13, 0.07);
+      return { p: th, kn };
+    }
     b(kn, 0.202, 0.13, 0.26, boot, 0, -L + 0.085, 0.025);
     b(kn, 0.215, 0.035, 0.285, 0x17130f, 0, -L + 0.0175, 0.028);
     b(kn, 0.205, 0.035, 0.21, lt(boot), 0, -L + 0.165, 0);
@@ -69,6 +77,9 @@ function person(o) {
     b(spine, 0.14, 0.05, 0.02, dk(o.shirt), 0, 0.6, 0.126);
     b(spine, 0.11, 0.1, 0.012, dk(o.shirt), -0.11, 0.38, 0.128);
   }
+  if (o.stripes && !o.jacket)
+    for (const y of [0.14, 0.3, 0.46]) b(spine, 0.446, 0.07, 0.256, o.stripes, 0, y, 0);
+  if (o.tank) b(spine, 0.2, 0.09, 0.262, o.skin, 0, 0.58, 0);
   if (o.zombie) {
     b(spine, 0.14, 0.2, 0.012, 0x5a1512, 0.1, 0.42, 0.129);
     b(spine, 0.06, 0.09, 0.014, o.skin, 0.15, 0.1, 0.128);
@@ -129,10 +140,6 @@ function person(o) {
     for (const d of [-1, 1]) b(head, 0.06, 0.1, 0.415, o.beard, d * 0.18, 0.13, 0);
     b(head, 0.15, 0.03, 0.015, o.beard, 0, 0.12, 0.21);
   }
-  if (o.mask) {
-    b(head, 0.418, 0.18, 0.418, o.mask, 0, 0.095, 0);
-    b(head, 0.12, 0.12, 0.03, o.mask, 0, 0, 0.19).rotation.z = 0.78;
-  }
   const hair = o.cap || o.hair;
   if (hair) {
     b(head, 0.435, 0.09, 0.435, hair, 0, 0.45, 0);
@@ -161,8 +168,8 @@ function person(o) {
       hd = joint(el, 0, -A + 0.05),
       bare = o.bare === d,
       sleeve = o.sleeves && !bare ? top : o.skin;
-    b(sh, 0.155, A, 0.175, bare ? o.shirt : top, 0, -A / 2 + 0.04, 0);
-    b(sh, 0.17, 0.05, 0.19, dk(top), 0, 0.06, 0);
+    b(sh, 0.155, A, 0.175, o.tank ? o.skin : bare ? o.shirt : top, 0, -A / 2 + 0.04, 0);
+    if (!o.tank) b(sh, 0.17, 0.05, 0.19, dk(top), 0, 0.06, 0);
     b(el, 0.148, A, 0.168, sleeve, 0, -A / 2, 0);
     if (bare) {
       b(el, 0.03, 0.14, 0.012, 0x5a1512, 0, -0.13, 0.087);

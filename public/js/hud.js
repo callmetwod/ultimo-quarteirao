@@ -83,7 +83,10 @@ function thumb(id) {
   const b = new THREE.Box3().setFromObject(m),
     mid = b.getCenter(new THREE.Vector3()),
     far = b.getSize(new THREE.Vector3()).length() * 1.85;
-  c.position.set(mid.x + far * 0.45, mid.y + far * 0.6, mid.z + far * 0.66);
+  // roupa dobrada no chão se vê de cima; o resto, de frente e um pouco do alto
+  if (['jaqueta', 'moletom', 'jeans', 'cargo', 'luvas'].includes(id))
+    c.position.set(mid.x, mid.y + far, mid.z + far * 0.25);
+  else c.position.set(mid.x + far * 0.45, mid.y + far * 0.6, mid.z + far * 0.66);
   c.lookAt(mid);
   r.render(s, c);
   s.remove(m);

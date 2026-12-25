@@ -133,6 +133,8 @@ function update(dt) {
   gunsTick(dt);
   weatherTick(dt);
   tipsTick(dt);
+  for (const o of doors)
+    if (o.leaf) o.leaf.rotation.y += (doorAngle(o) - o.leaf.rotation.y) * Math.min(1, dt * 7);
   for (const o of conts)
     if (o.door)
       o.door.rotation.y += ((o.open ? -1.9 : 0) - o.door.rotation.y) * Math.min(1, dt * 9);
@@ -145,15 +147,23 @@ const blocked = (x, z) =>
       Math.abs(x - o.x) < o.hw + 0.12 &&
       Math.abs(z - o.z) < o.hd + 0.12,
   );
+/* cômodo onde o jogador está: dentro de casa a câmera não passa das paredes nem do forro */
+function roomOf(x, z) {
+  return HOUSES.find((h) => x > h.x0 + 0.4 && x < h.x1 - 0.4 && z > h.z0 + 0.4 && z < h.z1 - 0.4);
+}
+const inRoom = (h, x, z) => !h || (x > h.x0 + 0.62 && x < h.x1 - 0.62 && z > h.z0 + 0.62 && z < h.z1 - 0.62);
 function shoulder() {
+  hideSigns();
+  const room = roomOf(P.x, P.z),
+    free = (x, z) => !blocked(x, z) && inRoom(room, x, z),
+    top = room ? WH - 0.22 : 9;
   if (grab) {
     const mx = P.x + Math.sin(camYaw) * 0.4,
       mz = P.z + Math.cos(camYaw) * 0.4,
       y = camYaw + Math.PI + 1.1;
     let d = 0;
-    while (d < 2.5 && !blocked(mx + Math.sin(y) * (d + 0.1), mz + Math.cos(y) * (d + 0.1)))
-      d += 0.1;
-    camPos.set(mx + Math.sin(y) * d, 2.3 + (2.5 - d) * 0.5, mz + Math.cos(y) * d);
+    while (d < 2.5 && free(mx + Math.sin(y) * (d + 0.1), mz + Math.cos(y) * (d + 0.1))) d += 0.1;
+    camPos.set(mx + Math.sin(y) * d, Math.min(top, 2.3 + (2.5 - d) * 0.5), mz + Math.cos(y) * d);
     camAt.set(mx, 1.05, mz);
     return;
   }
@@ -161,8 +171,9 @@ function shoulder() {
     fz = Math.cos(camYaw);
   // deitado: enquadramento "por cima do ombro", personagem à esquerda e olhar quase reto
   const wide = isWide();
-  let side = wide ? 0.8 : 0.6;
-  while (side > 0 && blocked(P.x - fz * side, P.z + fx * side)) side -= 0.1;
+  let side = wide ? (room ? 0.65 : 0.8) : 0.6;
+  while (side > 0 && !free(P.x - fz * side, P.z + fx * side)) side -= 0.1;
+  side = Math.max(0, side);
   const px = P.x - fz * side,
     pz = P.z + fx * side,
     py = (wide ? 1.65 : 1.95) - (P.sneak ? 0.3 : 0),
@@ -170,8 +181,8 @@ function shoulder() {
     len = (wide ? 2.8 : 3.3) - (aiming ? 0.6 : 0),
     full = len * Math.cos(camPitch);
   let d = 0;
-  while (d < full && !blocked(px - fx * (d + 0.1), pz - fz * (d + 0.1))) d += 0.1;
-  camPos.set(px - fx * d, py + len * Math.sin(camPitch) + (full - d) * 0.35, pz - fz * d);
+  while (d < full && free(px - fx * (d + 0.1), pz - fz * (d + 0.1))) d += 0.1;
+  camPos.set(px - fx * d, Math.min(top, py + len * Math.sin(camPitch) + (full - d) * 0.35), pz - fz * d);
   camAt.set(px + fx * 3, py - Math.tan(camPitch) * 3, pz + fz * 3);
 }
 let flashT = 0,
@@ -261,7 +272,10 @@ function draw(dt) {
   if (openCont) {
     const o = openCont,
       f = o.g.rotation.y;
-    camPos.set(o.x + Math.sin(f) * 3.1, 2.7, o.z + Math.cos(f) * 3.1);
+    const h = roomOf(o.x + Math.sin(f) * 0.6, o.z + Math.cos(f) * 0.6);
+    let d = 0.8;
+    while (d < 3.1 && inRoom(h, o.x + Math.sin(f) * (d + 0.1), o.z + Math.cos(f) * (d + 0.1))) d += 0.1;
+    camPos.set(o.x + Math.sin(f) * d, h ? WH - 0.25 : 2.7, o.z + Math.cos(f) * d);
     camAt.set(o.x, 0.95, o.z);
     offsetView();
   } else {
@@ -269,6 +283,17 @@ function draw(dt) {
     if (bagOpen || trading) offsetView();
   }
   C.position.lerp(camPos, Math.min(1, dt * 14));
+  // dentro de casa abre um pouco o ângulo, pra caber o cômodo
+  const indoors_ = !!roomOf(P.x, P.z),
+    fov = (C.aspect < 1 ? 64 : 46) + (indoors_ && !openCont ? 10 : 0);
+  if (Math.abs(C.fov - fov) > 0.05) {
+    C.fov += (fov - C.fov) * Math.min(1, dt * 6);
+    C.updateProjectionMatrix();
+  }
+  const here = roomOf(P.x, P.z),
+    daylight = clamp(Math.sin(((time - 0.2) * Math.PI) / 0.62) * 1.6, 0, 1);
+  roomLight.intensity = here ? 0.16 + 0.5 * daylight : 0;
+  if (here) roomLight.position.set((here.x0 + here.x1) / 2, WH - 0.45, (here.z0 + here.z1) / 2);
   C.lookAt(camAt);
   if (shakeAmount) {
     C.position.x += rnd(-1, 1) * shakeAmount * 0.3;
@@ -280,7 +305,7 @@ function draw(dt) {
   hudTick();
   reticle();
   // encostado na parede a câmera chega perto demais: esconde o personagem
-  pm.g.visible = !openCont && Math.hypot(C.position.x - P.x, C.position.z - P.z) > 0.55;
+  pm.g.visible = !openCont && Math.hypot(C.position.x - P.x, C.position.y - 1.5, C.position.z - P.z) > 0.85;
   sun.position.set(P.x + 8, 9, P.z + 5);
   sun.target.position.set(P.x, 0, P.z);
   $('hp').style.width = clamp(P.hp, 0, 100) + '%';
@@ -396,7 +421,7 @@ function loop(t) {
 }
 function reset() {
   while (S.children.length) S.remove(S.children[0]);
-  S.add(hemi, sun, sun.target);
+  S.add(hemi, sun, sun.target, roomLight);
   solids = [];
   conts = [];
   doors = [];

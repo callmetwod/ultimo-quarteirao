@@ -16,6 +16,8 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18 });
 S.add(sun, sun.target);
+const roomLight = new THREE.PointLight(0xffecd0, 0, 11); // claridade dentro de casa
+S.add(roomLight);
 function resize() {
   R.setSize(innerWidth, innerHeight);
   C.aspect = innerWidth / innerHeight;

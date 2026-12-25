@@ -209,7 +209,7 @@ function streetLife() {
   busStop(10, -0.4);
   streetSign('RUA DAS MANGUEIRAS', -3.1, -0.3, 0);
   streetSign('AV. BRASIL', 3.1, 30.6, Math.PI);
-  signBoard('BAR DO ZÉ', '#8a2f26', -24.5, 2.3, 25.62, 0);
+  signBoard('BAR DO ZÉ', '#8a2f26', -24.5, 2.48, 25.62, 0);
   for (const x of [-26.5, -22.5]) barTable(x, 26.6);
   for (const [x, z] of [[0, 12], [0, -26]]) {
     for (let i = -2; i <= 2; i++) box(0.8, 0.05, 0.5, i % 2 ? 0x3a3c3f : 0xc9a82e, i * 0.8, 0.02, z);
@@ -256,7 +256,7 @@ function slab(h) {
     }
   add(1, 0.3, 1, -w / 4, 0.3, -d / 4);
   const blue = waterTank(g, m, -w / 4, 0.45, -d / 4);
-  g.position.set((h.x0 + h.x1) / 2, 2.2, (h.z0 + h.z1) / 2);
+  g.position.set((h.x0 + h.x1) / 2, WH, (h.z0 + h.z1) / 2);
   S.add(g);
   roofs.push({ h, g, m, extra: [blue] });
 }
@@ -314,7 +314,7 @@ function roof(h, color, tank) {
       g.add(row);
     }
   const extra = tank ? [waterTank(g, m, a * 0.45, top * 0.5, -b * 0.4)] : [];
-  g.position.set((h.x0 + h.x1) / 2, 2.2, (h.z0 + h.z1) / 2);
+  g.position.set((h.x0 + h.x1) / 2, WH, (h.z0 + h.z1) / 2);
   if (!alongX) g.rotation.y = Math.PI / 2;
   S.add(g);
   roofs.push({ h, g, m, extra });
@@ -338,17 +338,25 @@ function fronds(g, n, len, color, y, droop) {
     box(len * 0.55, 0.05, 0.22, shade(color, 0.85), len * 0.72, 0.02, 0, arm).rotation.z = -droop;
   }
 }
+/* nada de árvore no asfalto, na calçada, na porta de ninguém nem em cima de muro */
+const badTree = (x, z) =>
+  Math.abs(x) < 3.6 ||
+  Math.abs(z - 2) < 2.9 ||
+  Math.abs(z - SOUTH) < 2.9 ||
+  indoors(x, z, 1.6) ||
+  doors.some((o) => Math.hypot(o.x - x, o.z - z) < 3) ||
+  LOTS.some(
+    ([x0, x1, z0, z1]) =>
+      x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1 && !(x > x0 + 0.9 && x < x1 - 0.9 && z > z0 + 0.9 && z < z1 - 0.9),
+  );
 function tree(x, z) {
   const k = fix(0.85, 1.25),
     kind = fix(0, 1),
     g = new THREE.Group();
+  if (badTree(x, z)) return;
   g.position.set(x, 0, z);
-  if (kind < 0.14) {
-    // palmeira
-    for (let i = 0; i < 7; i++) cyl(0.11, 0.14, 0.55, i % 2 ? 0x8a7a60 : 0x7a6a52, 0, 0.27 + i * 0.52 * k, 0, g);
-    fronds(g, 7, 2, 0x3f5e2e, 3.7 * k, 0.6);
-  } else if (kind < 0.3) {
-    // bananeira
+  if (kind < 0.35 && inLot(x, z)) {
+    // bananeira, só em quintal
     for (const [dx, dz, s] of [[0, 0, 1], [0.35, 0.2, 0.7], [-0.25, 0.3, 0.55]]) {
       const p = new THREE.Group();
       p.position.set(dx, 0, dz);
@@ -426,12 +434,12 @@ function sceneryTick(dt) {
   sky.position.set(C.position.x, 0, C.position.z);
   sky.material.color.copy(S.fog.color);
   for (const r of roofs) {
-    const inside = (x, z, pad) =>
-      x > r.h.x0 - pad && x < r.h.x1 + pad && z > r.h.z0 - pad && z < r.h.z1 + pad;
     const hide =
-      inside(P.x, P.z, 1.3) ||
-      (C.position.y < 4.5 && inside(C.position.x, C.position.z, 1)) ||
-      (openCont && inside(openCont.x, openCont.z, 0));
+      C.position.y > WH - 0.1 &&
+      C.position.x > r.h.x0 - 0.6 &&
+      C.position.x < r.h.x1 + 0.6 &&
+      C.position.z > r.h.z0 - 0.6 &&
+      C.position.z < r.h.z1 + 0.6;
     const o = clamp(r.m.opacity + (hide ? -dt * 8 : dt * 3), 0, 1);
     r.m.opacity = o;
     for (const e of r.extra) e.opacity = o;
