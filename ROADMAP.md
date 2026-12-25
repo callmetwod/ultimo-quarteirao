@@ -55,7 +55,20 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Roupa mostra os espaços e protege por parte do corpo
 - [x] Troca em grade, e não dá pra saber pela cara quem é hostil
 
+## Beta 0.13 · Casas, armas e primeira pessoa
+- [x] Casas de quatro cômodos (sala, cozinha, quarto e banheiro), com variações
+- [x] Muros alinhados e móveis que ficam no lugar ao continuar o jogo
+- [x] Ícones dos itens, aviso de falta de espaço e proteção das roupas em tabela
+- [x] Arma nas costas (bandoleira ou mochila) e pistola ou faca na cintura
+- [x] Mira no centro da tela, tiro na cabeça e disparo saindo do cano
+- [x] Passada sem patinar e novas poses segurando armas
+- [x] Primeira pessoa, menu inicial e mini tutorial
+
 ## 1.0 · Acabamento
 - [ ] Definir o lugar do Brasil que inspira o mapa
 - [ ] Objetivo e história
 - [ ] Mais construção e fortificação
+
+## Depois
+- [ ] Desmembramento: acertar braço, perna ou cabeça muda o que o zumbi consegue fazer
+- [ ] Mais modelos de casa
