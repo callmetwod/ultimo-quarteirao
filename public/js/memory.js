@@ -2,7 +2,7 @@
 // Memória do bairro: o personagem lembra mais ou menos, e só fica exato depois de passar lá
 
 const placeName = (i) =>
-  i === P.base ? 'Base' : HOUSES[i].name || (i == 0 ? 'Abrigo' : i == 3 ? 'Galpão' : '');
+  i === P.base ? 'Base' : HOUSES[i].tag || HOUSES[i].name || (i == 0 ? 'Abrigo' : i == 3 ? 'Galpão' : '');
 /* como ele lembra cada casa: um pouco fora do lugar e com outro tamanho */
 function vague(i) {
   const h = HOUSES[i];

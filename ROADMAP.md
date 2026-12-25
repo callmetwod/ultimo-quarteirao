@@ -81,6 +81,13 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [ ] Definir o lugar do Brasil que inspira o mapa
 - [ ] Objetivo e história
 
+## Histórias (em prévia)
+
+- [x] Cenário de Ravena (Sabará, MG) andável, com a capital queimando ao longe
+- [ ] História 1: o cara do interior (dias de preparo e 2 a 3 finais)
+- [ ] Vozes (rádio, vizinhos) em áudio pré-gerado
+- [ ] Interface nova: menu e controles
+
 ## Depois
 - [ ] Desmembramento: acertar braço, perna ou cabeça muda o que o zumbi consegue fazer
 - [ ] Mais modelos de casa

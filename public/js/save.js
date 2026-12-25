@@ -54,7 +54,7 @@ function snapshot() {
 }
 function saveGame() {
   // no meio do agarrão ou arrastando móvel fica o último ponto salvo
-  if (!running || (grab && !grab.eating) || P.drag) return;
+  if (!running || MAP != 'bairro' || (grab && !grab.eating) || P.drag) return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot()));
   } catch (e) {}

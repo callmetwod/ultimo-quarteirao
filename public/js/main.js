@@ -23,6 +23,7 @@ const camPos = new THREE.Vector3(),
 const warm = new THREE.Color(0x8a6a52);
 function update(dt) {
   time += dt / 420;
+  if (MAP == 'ravena') time = 0.74;
   if (time >= 1) {
     time -= 1;
     day++;
@@ -42,7 +43,7 @@ function update(dt) {
   if (raining) sun.intensity *= 0.5;
   if (gen.on) lamp.intensity = 1.1 - light * 0.75; // de dia a lâmpada quase some
   spawnT -= dt;
-  if (spawnT <= 0) {
+  if (MAP == 'bairro' && spawnT <= 0) {
     spawnT = night ? 7 : 22;
     const alive = zombies.filter((q) => !q.dead).length;
     if (alive < Math.min(80, 44 + day * 5 + (night ? 10 : 0))) spawnZ(night && Math.random() < 0.6);
@@ -145,8 +146,10 @@ function update(dt) {
   updateZ(dt, night);
   survivorsTick(dt);
   gunsTick(dt);
-  weatherTick(dt);
-  tipsTick(dt);
+  if (MAP == 'bairro') {
+    weatherTick(dt);
+    tipsTick(dt);
+  }
   tutorialTick();
   for (const o of doors)
     if (o.leaf) o.leaf.rotation.y += (doorAngle(o) - o.leaf.rotation.y) * Math.min(1, dt * 7);
@@ -417,6 +420,7 @@ function draw(dt) {
   }
   fxTick(paused ? 0 : dt);
   sceneryTick(dt);
+  ravenaTick(paused ? 0 : dt);
   hudTick();
   reticle();
   // encostado na parede a câmera chega perto demais: esconde o personagem
@@ -599,12 +603,15 @@ function reset() {
   day = 1;
   spawnT = 30;
   camYaw = Math.PI;
-  build();
-  buildScenery();
+  if (MAP == 'ravena') buildRavena();
+  else {
+    build();
+    buildScenery();
+  }
   buildFx();
   makeGrid();
   refreshLook();
-  for (let i = 0; i < 52; i++) spawnZ(false);
+  if (MAP == 'bairro') for (let i = 0; i < 52; i++) spawnZ(false);
   pm.g.position.set(P.x, 0, P.z);
   C.position.set(P.x, 4.6, P.z + 4.4);
 }
@@ -625,8 +632,14 @@ function start() {
   $('screen').style.display = 'none';
   document.body.classList.remove('menu');
   running = true;
-  startTutorial(!loaded);
-  say(loaded ? 'Jogo carregado. Dia ' + day : 'Ache o galpão: lá tem martelo e pregos.');
+  startTutorial(!loaded && MAP == 'bairro');
+  say(
+    MAP == 'ravena'
+      ? 'Prévia do cenário. Olhe a oeste, depois ande até a igreja e o sítio.'
+      : loaded
+        ? 'Jogo carregado. Dia ' + day
+        : 'Ache o galpão: lá tem martelo e pregos.',
+  );
   loaded = false;
 }
 try {
