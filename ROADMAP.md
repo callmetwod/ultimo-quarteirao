@@ -38,6 +38,15 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Casas, móveis, carros e árvores detalhados
 - [x] Mapa maior: escola, posto, oficina, casas nos arredores e acampamento
 
+## Beta 0.11 · Brasil, inventário e construção
+- [x] Teste de desempenho e câmera do agarrão no celular
+- [x] Inventário em grade, com os lados separados
+- [x] Mapa de memória no lugar do mapa pronto
+- [x] Ambientação brasileira: ruas, casas, comércio, árvores e carros
+- [x] Barricada, tapume e portões que dá pra reforçar
+- [x] Botão de pausa no topo central
+
 ## 1.0 · Acabamento
-- [ ] Teste de desempenho em celulares de verdade
-- [ ] Objetivo ou história além do sandbox
+- [ ] Definir o lugar do Brasil que inspira o mapa
+- [ ] Objetivo e história
+- [ ] Mais construção e fortificação
