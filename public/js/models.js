@@ -1,7 +1,12 @@
 'use strict';
 // Peças dos modelos low poly: junção de malhas, armas e itens de mão
 
-const shade = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
+// sem passar de 1: canal estourado vaza pro vizinho e a parede clara vira azul
+const shade = (c, f) => {
+  const k = new THREE.Color(c).multiplyScalar(f);
+  k.setRGB(Math.min(1, k.r), Math.min(1, k.g), Math.min(1, k.b));
+  return k.getHex();
+};
 const VMAT = new THREE.MeshStandardMaterial({
   vertexColors: true,
   flatShading: true,
