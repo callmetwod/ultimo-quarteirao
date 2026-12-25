@@ -253,9 +253,8 @@ function poseZ(q, dt) {
     s = Math.sin(q.ph),
     flinch = q.stun > 0 ? Math.min(1, q.stun * 2) : 0;
   const amp = q.down > 0 ? 0 : Math.min(0.6, q.v * 0.42);
-  walkLegs(m, q.ph, amp, 0.05);
-  m.legs[1].p.rotation.x *= 0.6; // perna ruim
-  m.hips.position.y = HIP - 0.02 + Math.abs(Math.cos(q.ph)) * 0.05 * amp;
+  gait(m, q.ph, { v: q.v, k: q.down > 0 ? 0 : Math.min(1, q.v * 2.5), low: 0.015 });
+  m.legs[1].p.rotation.x *= 0.8; // perna ruim
   m.spine.rotation.set(
     0.2 + amp * 0.15 - flinch * 0.6 + bang * 0.2,
     s * amp * 0.2,

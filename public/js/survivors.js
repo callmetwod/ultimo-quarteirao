@@ -188,7 +188,7 @@ function enemyShot(s, d) {
   s.cd = rnd(1.4, 2.2);
   gunshot(near(s, 30) * 0.8 + 0.15);
   noise(26, s.x, s.z);
-  const chance = 0.6 - d * 0.03 - (walk ? 0.15 : 0) - (P.sneak ? 0.1 : 0);
+  const chance = 0.6 - d * 0.03 - (moveNow.v > 0.1 ? 0.15 : 0) - (P.sneak ? 0.1 : 0);
   if (Math.random() > chance || grab) return;
   P.hp -= 24;
   P.bleed = true;
@@ -325,16 +325,15 @@ function survivorsTick(dt) {
       gun = s.weapon == 'pistola';
     s.lastPh = s.ph;
     if (!moving) s.v = 0;
-    walkLegs(s.m, s.ph, moving ? Math.min(0.6, 0.15 + s.v * 0.22) : 0, 0);
-    s.m.hips.position.y = HIP + (moving ? Math.abs(Math.cos(s.ph)) * 0.035 - 0.01 : 0);
+    gait(s.m, s.ph, { v: s.v || 0, k: moving ? Math.min(1, (s.v || 0) * 2) : 0 });
     // arm = 0 é andando solto; negativo é ombro levantado para bater ou mirar
     setArm(
       arms[0],
-      arm || (moving ? -Math.sin(s.ph) * 0.4 : -0.1),
+      arm || (moving ? Math.cos(s.ph) * 0.4 : -0.1),
       arm ? (gun ? 0 : -0.5) : -0.35,
       gun || !s.weapon ? undefined : arm < -2 ? -0.6 : arm ? 1.2 : 0.62,
     );
-    setArm(arms[1], moving ? Math.sin(s.ph) * 0.4 : 0, -0.25);
+    setArm(arms[1], moving ? -Math.cos(s.ph) * 0.4 : 0, -0.25);
     g.position.set(s.x, 0, s.z);
   }
   if (trading && (trading.dead || Math.hypot(trading.x - P.x, trading.z - P.z) > 2.6)) closePanel();

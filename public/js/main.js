@@ -8,6 +8,8 @@ let running = false,
   last = 0,
   stepT = 0,
   walk = 0;
+// como o jogador está se movendo de verdade (pra animação não patinar)
+const moveNow = { v: 0, fwd: 1, side: 0 };
 const isWide = () => innerWidth > innerHeight;
 const defaultPitch = () => (isWide() ? 0.2 : 0.36);
 let wasWide = isWide();
@@ -100,9 +102,19 @@ function update(dt) {
     if (P.sprain) sp *= 0.65;
     if (iy > 0.3) sp *= 0.65;
     if (running_) P.st = Math.max(0, P.st - dt * 14);
-    const a = camYaw + Math.atan2(-ix, -iy);
+    const a = camYaw + Math.atan2(-ix, -iy),
+      x0 = P.x,
+      z0 = P.z;
     collide(P, 0.28, Math.sin(a) * sp * mag * dt, Math.cos(a) * sp * mag * dt);
-    walk += dt * sp * 3.4;
+    const dx = P.x - x0,
+      dz = P.z - z0,
+      went = Math.hypot(dx, dz);
+    moveNow.v = went / (dt || 1);
+    if (went > 1e-4) {
+      moveNow.fwd = (dx * Math.sin(camYaw) + dz * Math.cos(camYaw)) / went;
+      moveNow.side = (dx * Math.cos(camYaw) - dz * Math.sin(camYaw)) / went;
+      walk += stepPhase(moveNow.v, went);
+    }
     stepT -= dt;
     if (stepT <= 0) {
       stepT = running_ ? 0.3 : P.sneak ? 0.7 : 0.55;
@@ -112,7 +124,7 @@ function update(dt) {
       snd('step', running_ ? 0.5 : P.sneak ? 0.08 : 0.28);
       if (P.drag) snd('drag', 0.5, 0.7);
     }
-  } else walk = 0;
+  } else moveNow.v = 0;
   P.st = Math.min(
     maxStamina(),
     P.st + dt * (mag > 0.12 ? 6 : 13) * (P.water > 25 && P.food > 25 ? 1 : 0.4),
@@ -152,6 +164,9 @@ function roomOf(x, z) {
   return HOUSES.find((h) => x > h.x0 + 0.4 && x < h.x1 - 0.4 && z > h.z0 + 0.4 && z < h.z1 - 0.4);
 }
 const inRoom = (h, x, z) => !h || (x > h.x0 + 0.62 && x < h.x1 - 0.62 && z > h.z0 + 0.62 && z < h.z1 - 0.62);
+// com arma, a câmera abaixa pra mira (o centro da tela) alcançar o peito e a cabeça
+const aimPitch = () => clamp(camPitch - (isWide() ? 0.12 : 0.24), -0.25, 0.6);
+const aimDrop = () => clamp(Math.atan(Math.tan(aimPitch()) * 0.6), -0.3, 0.5);
 function shoulder() {
   hideSigns();
   const room = roomOf(P.x, P.z),
@@ -179,59 +194,91 @@ function shoulder() {
     pz = P.z + fx * side,
     py = (wide ? 1.65 : 1.95) - (P.sneak ? 0.3 : 0),
     aiming = !!gunInHands(),
+    pitch = aiming ? aimPitch() : camPitch,
     len = (wide ? 2.8 : 3.3) - (aiming ? 0.6 : 0),
-    full = len * Math.cos(camPitch);
+    full = len * Math.cos(pitch);
   let d = 0;
   while (d < full && free(px - fx * (d + 0.1), pz - fz * (d + 0.1))) d += 0.1;
   // encostado na parede: a câmera sobe e olha mais pra baixo, pra não perder o personagem
   const tight = Math.max(0, 1.4 - d);
-  camPos.set(px - fx * d, Math.min(top, py + len * Math.sin(camPitch) + (full - d) * 0.35 + tight * 0.35), pz - fz * d);
-  camAt.set(px + fx * 3, py - Math.tan(camPitch) * 3 - tight * 0.7, pz + fz * 3);
+  camPos.set(px - fx * d, Math.min(top, py + len * Math.sin(pitch) + (full - d) * 0.35 + tight * 0.35), pz - fz * d);
+  camAt.set(px + fx * 3, py - Math.tan(pitch) * 3 - tight * 0.7, pz + fz * 3);
 }
 let flashT = 0,
   lastHp = 100;
 const flash = () => (flashT = 0.35);
-// ponto de mira em cima de quem vai levar o tiro
-const aimPos = new THREE.Vector3();
+// pontinho no centro da tela: é pra lá que o tiro vai
 function reticle() {
-  const w = running && !grab && !openCont && gunInHands(),
-    t = w && aimTarget(w),
+  const w = running && !paused && !grab && !openCont && !bagOpen && !trading && gunInHands(),
     el = $('aim');
-  el.style.display = t ? 'block' : 'none';
-  if (!t) return;
-  aimPos.set(t.x, t.down > 0 ? 0.3 : 1.25, t.z).project(C);
-  el.style.left = ((aimPos.x + 1) / 2) * innerWidth + 'px';
-  el.style.top = ((1 - aimPos.y) / 2) * innerHeight + 'px';
+  el.style.display = w ? 'block' : 'none';
+  if (!w) return;
+  const hit = aimShot(w);
+  el.className = hit.o ? (hit.head ? 'head' : 'on') : '';
 }
+const handQ = new THREE.Quaternion(),
+  gunQ = new THREE.Quaternion(),
+  gunE = new THREE.Euler();
 /* caminhada, golpe, mira e agachamento do jogador */
-function posePlayer() {
+function posePlayer(dt) {
   const now = performance.now() / 1000,
-    amp = walk ? 0.6 : 0,
-    s = Math.sin(walk) * amp,
+    v = moveNow.v,
+    run = v > 3.2,
     carry = (P.hands[0] && P.hands[0].id == 'tabua') || P.drag,
     two = P.hands[0] && D[P.hands[0].id].h == 2,
     gun = gunInHands(),
     hit = P.swing > 0 ? 1 - P.swing / 0.3 : null;
-  walkLegs(pm, walk, amp, P.sneak ? 1.1 : 0);
-  pm.hips.position.y =
-    HIP - (P.sneak ? 0.13 : 0) + (walk ? Math.abs(Math.cos(walk)) * 0.035 - 0.01 : 0);
-  let lean = (P.sneak ? 0.35 : 0.05) + Math.sin(now * 1.8) * 0.012,
-    twist = s * 0.12,
+  // entra e sai do passo aos poucos
+  P.gk = (P.gk || 0) + (Math.min(1, v) - (P.gk || 0)) * Math.min(1, dt * 12);
+  P.kick = Math.max(0, (P.kick || 0) - dt * 2.2);
+  gait(pm, walk, { v, k: P.gk, fwd: moveNow.fwd, side: moveNow.side, low: P.sneak ? 0.14 : 0 });
+  const s = -Math.cos(walk) * P.gk * (run ? 0.95 : 0.55) * moveNow.fwd;
+  let lean = (P.sneak ? 0.35 : run ? 0.22 : 0.05) + Math.sin(now * 1.8) * 0.012,
+    twist = s * 0.14,
     frown = 0;
+  // pra onde a arma aponta, seguindo a mira pra cima e pra baixo
+  const down = gun ? aimDrop() : 0,
+    breath = Math.sin(now * 1.8) * 0.012;
+  if (gun) twist = run ? 0 : D[gun.id].h == 2 ? -0.55 : -0.25;
   pm.arms.forEach((a, i) => {
     const held = P.hands[i],
-      swingS = i ? s : -s;
+      swingS = i ? -s : s;
     let sh = swingS * 0.9 - (held ? 0.15 : 0),
-      el = held ? -0.4 : -0.25 - Math.max(0, -swingS) * 0.4,
-      tilt = held && TOOLS[held.id] && !D[held.id].gun ? 0.62 + swingS * 0.15 : undefined;
+      el = held ? -0.4 : run ? -1.35 : -0.25 - Math.max(0, -swingS) * 0.4,
+      tilt = held && TOOLS[held.id] && !D[held.id].gun ? 0.62 + swingS * 0.15 : undefined,
+      yaw = 0,
+      roll = (i ? 1 : -1) * 0.14;
     if (carry || P.shove > 0 || grab) {
       sh = -1.4;
       el = -0.2;
       if (grab) sh += Math.sin(now * 25 + i * 2) * 0.18;
-    } else if (gun && (i == 0 || D[gun.id].h == 2)) {
-      sh = reloading ? -0.7 : -1.55;
-      el = reloading && i ? -1 : 0;
-      tilt = undefined;
+    } else if (gun && (i == 0 ? held === gun || D[gun.id].h == 2 : D[gun.id].h == 2 || !held)) {
+      const long = D[gun.id].h == 2;
+      let aim = -Math.PI / 2 + down - P.kick * 0.8;
+      yaw = -twist;
+      if (reloading) {
+        // arma baixa junto do peito enquanto a outra mão carrega
+        aim = -Math.PI / 2 + 0.7;
+        sh = i ? -0.75 + Math.sin(now * 9) * 0.18 : -0.45;
+        el = i ? -1.25 : -1.15;
+        roll = i ? -0.55 : 0.15;
+      } else if (run) {
+        aim = -Math.PI / 2 + 0.75;
+        sh = (i ? -0.7 : -0.3) + s * 0.15;
+        el = i ? -0.9 : -1.2;
+        roll = i ? -0.6 : 0.12;
+      } else if (long) {
+        // mão direita no gatilho, esquerda embaixo do cano
+        sh = (i ? -0.95 : -0.5) + breath - P.kick * 0.35;
+        el = i ? -0.2 : -1.1;
+        roll = i ? -0.65 : 0.3;
+      } else {
+        // pistola firme com as duas mãos
+        sh = (i ? -1.32 : -1.48) + down * 0.8 + breath - P.kick * 0.5;
+        el = i ? -0.38 : -0.06;
+        roll = i ? -0.6 : 0.42;
+      }
+      tilt = i ? undefined : aim + WRIST;
     } else if (hit !== null && (i == 0 || two)) {
       // levanta, desce com força e volta
       const key = (a0, a1, a2, a3) =>
@@ -243,17 +290,37 @@ function posePlayer() {
       sh = key(sh, -2.55, -0.95, sh);
       el = key(el, -1.05, -0.12, el);
       if (tilt !== undefined) tilt = key(tilt, -0.75, 2.15, tilt);
+      roll = key(roll, roll, i ? -0.4 : 0.25, roll);
       if (i == 0) {
         twist = key(twist, -0.45, 0.45, twist);
         lean = key(lean, lean, lean + 0.22, lean);
         frown = 1;
       }
+    } else if (two) {
+      // guarda com as duas mãos no cabo
+      sh = (i ? -0.85 : -0.38) + s * 0.12 + breath;
+      el = i ? -0.3 : -0.95;
+      roll = i ? -0.9 : 0.3;
+      if (tilt !== undefined) tilt = 0.3 + s * 0.08;
+    } else if (tilt !== undefined) {
+      sh -= 0.08;
+      el = -0.65;
     }
+    a.p.rotation.order = 'YXZ';
     setArm(a, sh, el, tilt);
-    a.p.rotation.z = (i ? 1 : -1) * (two && i == 0 ? 0.05 : 0.14);
+    a.p.rotation.y = yaw;
+    a.p.rotation.z = roll;
   });
   pm.spine.rotation.set(lean, twist, 0);
-  pm.neck.rotation.set(-lean * 0.6, -twist, 0);
+  // o cano aponta exatamente pra onde a mira está, seja qual for a pose dos braços
+  if (gun && pm.gun) {
+    const aim = reloading ? 0.7 : run ? 0.75 : down - P.kick * 0.8;
+    pm.gun.parent.updateWorldMatrix(true, false);
+    pm.gun.parent.getWorldQuaternion(handQ);
+    gunQ.setFromEuler(gunE.set(aim, P.yaw, 0, 'YXZ'));
+    pm.gun.quaternion.copy(handQ.invert().multiply(gunQ));
+  }
+  pm.neck.rotation.set(-lean * 0.6 + down * 0.6, -twist, 0);
   const blink = now % 2.4 < 0.11;
   pm.lids.forEach((l) => (l.visible = blink));
   pm.brows.forEach((b) => {
@@ -270,7 +337,7 @@ function draw(dt) {
   const g = pm.g;
   g.position.set(P.x, 0, P.z);
   g.rotation.y = P.yaw;
-  posePlayer();
+  posePlayer(paused ? 0 : dt);
   /* câmera */
   if (openCont) {
     const o = openCont,

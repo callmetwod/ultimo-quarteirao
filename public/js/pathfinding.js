@@ -158,7 +158,7 @@ function steer(o, g, angle, speed, dt, rate) {
     want = speed * Math.pow(Math.max(0, Math.cos(left)), 2);
   o.v = (o.v || 0) + clamp(want - (o.v || 0), -6 * dt, 3 * dt);
   collide(o, 0.22, Math.sin(g.rotation.y) * o.v * dt, Math.cos(g.rotation.y) * o.v * dt);
-  o.ph += dt * o.v * 4.6;
+  o.ph += stepPhase(o.v, o.v * dt);
 }
 // ninguém ocupa o mesmo lugar: um empurra o outro de leve (desfaz a fila indiana)
 function separate(list, dt) {

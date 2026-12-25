@@ -230,11 +230,40 @@ function setArm(a, sh, el, tilt) {
   a.el.rotation.x = el;
   a.hd.rotation.x = tilt === undefined ? 0 : tilt - sh - el - WRIST;
 }
-function walkLegs(m, phase, amp, bend) {
-  const s = Math.sin(phase) * amp;
+/* andar sem patinar: enquanto o pé está no chão ele recua exatamente na velocidade do corpo,
+   e no resto do passo levanta e volta pra frente. A perna dobra por cinemática inversa */
+const PERSON_SCALE = 0.93;
+const stride = (v) =>
+  v > 3.2 ? { len: 1.9, duty: 0.38, lift: 0.26, hip: 0.73 } : { len: 1.1, duty: 0.6, lift: 0.13, hip: 0.765 };
+// quanto a fase do passo anda pra cada metro percorrido
+const stepPhase = (v, dist) => (dist * Math.PI * 2) / (stride(v).len * PERSON_SCALE);
+/* k: 0 parado, 1 andando. fwd/side: direção do movimento em relação ao corpo */
+function gait(m, phase, { v, k, fwd = 1, side = 0, low = 0 }) {
+  const s = stride(v),
+    A = ((s.len * s.duty) / 2) * (low > 0.05 ? 0.85 : 1),
+    bob = Math.cos(phase * 2) * (v > 3.2 ? -0.035 : 0.022),
+    hip = HIP - low - k * (HIP - s.hip + bob);
+  m.hips.position.y = hip;
   m.legs.forEach((l, i) => {
-    l.p.rotation.x = (i ? -s : s) - bend * 0.55;
-    l.kn.rotation.x = Math.max(0, Math.sin(phase + (i ? 0 : Math.PI) + 1.6)) * amp * 1.4 + bend;
+    const t = (((phase / (Math.PI * 2) + i * 0.5) % 1) + 1) % 1;
+    let off, lift;
+    if (t < s.duty) {
+      off = A - (t / s.duty) * 2 * A;
+      lift = 0;
+    } else {
+      const u = (t - s.duty) / (1 - s.duty);
+      off = -A + 2 * A * u * u * (3 - 2 * u);
+      lift = Math.sin(u * Math.PI) * s.lift;
+    }
+    off *= k;
+    lift *= k;
+    const x = off * fwd,
+      y = hip - lift,
+      r = Math.min(0.7995, Math.max(0.3, Math.hypot(x, y))),
+      knee = 2 * Math.acos(r / LEG);
+    l.p.rotation.x = -Math.atan2(x, y) - knee / 2;
+    l.p.rotation.z = Math.atan2(off * side, y);
+    l.kn.rotation.x = knee;
   });
 }
 
@@ -333,6 +362,9 @@ function refreshLook() {
       const m = itemMesh(it.id);
       m.position.set(0, 1.0, 0.4);
       pm.body.add(m);
-    } else putInHand(pm.arms[D[it.id].h == 2 || i == 0 ? 0 : 1], it.id);
+    } else {
+      const g = putInHand(pm.arms[D[it.id].h == 2 || i == 0 ? 0 : 1], it.id);
+      if (D[it.id].gun) pm.gun = g;
+    }
   });
 }

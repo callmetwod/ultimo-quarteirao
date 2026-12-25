@@ -212,7 +212,7 @@ function trapsTick(dt) {
       q.hp -= 40;
       q.stun = 1.5;
       if (q.hp <= 0) kill(q);
-    } else if (!P.sneak && on(P) && walk > 0) {
+    } else if (!P.sneak && on(P) && moveNow.v > 0) {
       P.hp -= 8;
       P.bleed = true;
       say('Você pisou na própria armadilha');
