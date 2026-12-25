@@ -14,7 +14,7 @@ function solid(o) {
 }
 const aabb = (x, z, w, d, extra) => solid(Object.assign({ x, z, hw: w / 2, hd: d / 2 }, extra));
 
-function opening(x, z, horiz, type, col) {
+function opening(x, z, horiz, type, col, out, gate) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   if (!horiz) g.rotation.y = Math.PI / 2;
@@ -31,8 +31,11 @@ function opening(x, z, horiz, type, col) {
     broken: false,
     hp: type == 'door' ? 90 : 35,
     sight: type == 'window',
+    out,
+    gate,
   };
-  if (type == 'door') doorModel(o, col);
+  if (gate) gateModel(o);
+  else if (type == 'door') doorModel(o, col);
   else windowModel(o, col);
   solid(o);
   doors.push(o);
@@ -50,7 +53,8 @@ function house(x0, z0, w, d, col, doorAt, windows, style = 'wood', tiles = false
         z = z0 + j,
         horiz = j == 0 || j == d - 1;
       if (doorAt.includes(k)) opening(x, z, horiz, 'door', col);
-      else if (windows.includes(k)) opening(x, z, horiz, 'window', col);
+      else if (windows.includes(k))
+        opening(x, z, horiz, 'window', col, horiz ? (j ? 1 : -1) : i ? 1 : -1);
       else {
         const out = [];
         if (i == 0) out.push([-1, 0]);
@@ -192,6 +196,7 @@ function furniture(kind, x, z, face, must) {
   };
   if (kind == 'sofa') sofaModel(g, k.c);
   else cabinetModel(o, kind);
+  if (kind == 'cozinha') clayFilter(g, k.h);
   bake(g);
   solid(o);
   o.id = furnitureCount++;
@@ -293,22 +298,22 @@ function buildTown() {
     'plaster',
     true,
   );
-  signBoard('MERCADO', '#8a3b2f', -24.5, 2.3, -19.42, 0);
+  signBoard('MERCADINHO SÃO JORGE', '#8a3b2f', -24.5, 2.3, -19.42, 0);
   for (const x of [-28, -26, -24, -22]) furniture('prateleira', x, -27, 0);
   furniture('prateleira', -27, -24, 0);
   furniture('geladeira', -21, -27, 0, ['agua', 'agua']);
   house(20, -28, 8, 7, 0xa9b3a8, ['3,6'], ['1,6', '5,6', '0,3', '7,3'], 'plaster', true);
-  signBoard('FARMÁCIA', '#2f6b45', 23.5, 2.3, -21.42, 0);
+  signBoard('DROGARIA POPULAR', '#2f6b45', 23.5, 2.3, -21.42, 0);
   furniture('farmacia', 21, -27, 0, ['atadura', 'kit']);
   furniture('farmacia', 23, -27, 0, ['atadura']);
   furniture('farmacia', 25, -27, 0);
   house(18, 20, 10, 9, 0x5d6878, ['4,0'], ['2,0', '7,0', '0,4', '9,4'], 'brick', true);
-  signBoard('DELEGACIA', '#2a3a5a', 22.5, 2.3, 19.42, Math.PI);
+  signBoard('POLÍCIA CIVIL', '#2a3a5a', 22.5, 2.3, 19.42, Math.PI);
   furniture('armario', 20, 27, Math.PI, ['pistola', 'municao']);
   furniture('armario', 23, 27, Math.PI, ['espingarda', 'cartucho']);
   furniture('armario', 26, 27, Math.PI, ['municao']);
   furniture('comoda', 26, 22, -Math.PI / 2, ['isqueiro']);
-  house(-28, 18, 8, 8, 0x86705f, ['4,0'], ['2,0', '6,0', '0,4', '7,4']);
+  house(-28, 18, 8, 8, 0xc4817a, ['4,0'], ['2,0', '6,0', '0,4', '7,4'], 'plaster', true);
   furniture('geladeira', -27, 24, Math.PI);
   furniture('cozinha', -25, 24, Math.PI);
   furniture('roupa', -23, 24, Math.PI);
@@ -371,7 +376,7 @@ function build() {
   box(2 * N, 0.02, 3, 0x2e3033, 0, 0.009, SOUTH);
   fence();
   /* casa 1 (abrigo) */
-  house(-12, -11, 9, 7, 0x8a8172, ['4,6'], ['2,6', '6,6', '0,3', '8,3', '4,0']);
+  house(-12, -11, 9, 7, 0xc9b48a, ['4,6'], ['2,6', '6,6', '0,3', '8,3', '4,0'], 'plaster');
   furniture('geladeira', -11, -10, 0, ['agua']);
   furniture('cozinha', -10, -10, 0, ['isqueiro', 'arroz']);
   furniture('roupa', -5, -10, 0, ['escolar']);
@@ -379,21 +384,21 @@ function build() {
   furniture('comoda', -11, -6, Math.PI / 2, ['lencol']);
   furniture('estante', -5, -7, -Math.PI / 2);
   /* casa 2 */
-  house(5, -12, 8, 8, 0x7a6f66, ['0,4'], ['0,2', '3,7', '5,7', '7,4', '3,0'], 'brick');
+  house(5, -12, 8, 8, 0xa85c38, ['0,4'], ['0,2', '3,7', '5,7', '7,4', '3,0'], 'brick');
   furniture('geladeira', 6, -11, 0);
   furniture('cozinha', 7, -11, 0);
   furniture('banheiro', 11, -11, 0);
   furniture('roupa', 11, -6, Math.PI);
   furniture('comoda', 8, -7, 0);
   /* casa 3 */
-  house(6, 7, 9, 8, 0x6f7268, ['3,0'], ['1,0', '6,0', '0,4', '8,4', '4,7']);
+  house(6, 7, 9, 8, 0x6f9a8c, ['3,0'], ['1,0', '6,0', '0,4', '8,4', '4,7'], 'plaster', true);
   furniture('roupa', 7, 13, Math.PI);
   furniture('cozinha', 13, 13, Math.PI);
   furniture('banheiro', 13, 8, -Math.PI / 2);
   furniture('estante', 10, 13, Math.PI);
   furniture('sofa', 9, 10, 0);
   /* galpão */
-  house(-13, 8, 6, 6, 0x5c5348, ['3,0'], ['5,3']);
+  house(-13, 8, 6, 6, 0x8a5038, ['3,0'], ['5,3'], 'brick');
   furniture('ferramentas', -12, 12, Math.PI / 2, ['martelo', 'pregos']);
   furniture('ferramentas', -9, 12, Math.PI);
   for (let i = 0; i < 5; i++) dropItem(mk('tabua'), -11, 10);
@@ -407,9 +412,9 @@ function build() {
   buildOutskirts(); // sempre por último: o save guarda móveis e portas pela ordem
   /* carros e árvores */
   [
-    [3, 9, 0x6a2f2a, 'sedan'],
+    [3, 9, 0x3d6a8a, 'fusca'],
     [-3, -15, 0x39506a, 'picape'],
-    [13, 3, 0x6a6640, 'van'],
+    [13, 3, 0x3f7a68, 'kombi'],
   ].forEach(([x, z, c, t]) => car(x, z, c, t));
   [
     [-17, -16],
@@ -424,6 +429,37 @@ function build() {
     [-5, 0],
     [17, 8],
   ].forEach(([x, z]) => tree(x, z));
+  buildWalls();
+}
+
+/* muro baixo com portão de grade na frente das casas */
+function muro(x0, x1, z, gate, col) {
+  const g = new THREE.Group();
+  for (let x = x0; x <= x1; x++) {
+    if (x == gate) {
+      opening(x, z, true, 'door', col, 0, true);
+      const o = doors[doors.length - 1];
+      o.open = true;
+      o.leaf.rotation.y = -1.7;
+      continue;
+    }
+    if (solids.some((s) => Math.abs(x - s.x) < s.hw + 0.4 && Math.abs(z - s.z) < s.hd + 0.15)) continue;
+    put(g, 1, 0.95, 0.22, shade(col, 0.9 + speck(x, z, 1) * 0.16), x, 0.48, z);
+    put(g, 1.02, 0.1, 0.3, 0x6e6a62, x, 1, z);
+    if (speck(x, z, 2) < 0.25) put(g, 0.4, 0.3, 0.24, 0xa85c38, x, 0.4, z);
+    aabb(x, z, 1, 0.3, { sight: true });
+  }
+  bake(g);
+  S.add(g);
+}
+function buildWalls() {
+  muro(-13, -3, -1, -8, 0xb8a47e);
+  muro(5, 15, 5, 9, 0x8aa49a);
+  muro(-23, -14, 35, -19, 0x8298ac);
+  muro(6, 15, 35, 10, 0xc2a664);
+  muro(-45, -36, 36, -41, 0x97ad85);
+  muro(-17, -8, -38, -13, 0xb98a84);
+  muro(7, 16, -37, 11, 0x9a90ae);
 }
 
 /* arredores: posto, escola, oficina, ruas novas e um acampamento */
@@ -449,7 +485,7 @@ function buildOutskirts() {
     'brick',
     true,
   );
-  signBoard('ESCOLA', '#2f4a6b', -39.5, 2.3, -8.42, 0);
+  signBoard('ESCOLA MUNICIPAL', '#2f4a6b', -39.5, 2.3, -8.42, 0);
   for (const x of [-44, -42, -37, -35]) furniture('armario', x, -17, 0);
   furniture('estante', -45, -14, Math.PI / 2);
   furniture('estante', -34, -14, -Math.PI / 2);
@@ -458,7 +494,7 @@ function buildOutskirts() {
   furniture('comoda', -38, -13, 0);
 
   house(-45, 10, 10, 8, 0x60665a, ['4,0', '5,0'], ['2,0', '7,0', '0,4', '9,4'], 'wood', true);
-  signBoard('OFICINA', '#5a3a2a', -40.5, 2.3, 9.42, Math.PI);
+  signBoard('OFICINA DO TONHO', '#5a3a2a', -40.5, 2.3, 9.42, Math.PI);
   for (const x of [-43, -41, -39]) furniture('ferramentas', x, 16, Math.PI);
   furniture('prateleira', -37, 16, Math.PI, ['pregos']);
   furniture('sofa', -43, 12, Math.PI / 2);
@@ -466,21 +502,21 @@ function buildOutskirts() {
   aabb(-32, 13, 2, 3, { sight: true });
   for (let i = 0; i < 4; i++) dropItem(mk('tabua'), -37, 12);
 
-  home(-22, 37, 0x7a6a58);
-  home(7, 37, 0x66756a);
-  home(20, 38, 0x8a7a66);
-  home(-44, 38, 0x6f6a7a);
-  home(-16, -46, 0x86705f, true);
-  home(8, -45, 0x747a80, true);
-  home(34, 22, 0x8a8172);
+  home(-22, 37, 0x6f93b0);
+  home(7, 37, 0xd0ab55);
+  home(20, 38, 0xa85c38, false, 'brick');
+  home(-44, 38, 0x8fae78);
+  home(-16, -46, 0xc4817a, true);
+  home(8, -45, 0x8b7fa8, true);
+  home(34, 22, 0xd3c9b0);
 
   camp(38, -38);
   for (const [x, z, c, t] of [
     [2, 40, 0x50565c, 'picape'],
-    [-30, 34, 0x6a2f2a, 'sedan'],
-    [42, 3, 0x39506a, 'van'],
+    [-30, 34, 0x8a3a2e, 'fusca'],
+    [42, 3, 0x9a4a34, 'kombi'],
     [-44, 1, 0x4a5a3a, 'sedan'],
-    [-2, -41, 0x6a5a30, 'sedan'],
+    [-2, -41, 0xb09a4a, 'fusca'],
   ])
     car(x, z, c, t);
   for (let i = 0; i < 110; i++) {
@@ -493,7 +529,7 @@ function buildOutskirts() {
   }
 }
 /* casa pequena dos arredores; back = porta virada pro sul */
-function home(x, z, col, south) {
+function home(x, z, col, south, style = 'plaster') {
   house(
     x,
     z,
@@ -502,6 +538,7 @@ function home(x, z, col, south) {
     col,
     [south ? '3,6' : '3,0'],
     [south ? '1,6' : '1,0', south ? '5,6' : '5,0', '0,3', '7,3'],
+    style,
   );
   const far = south ? z + 1 : z + 5,
     face = south ? 0 : Math.PI;

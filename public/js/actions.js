@@ -407,6 +407,7 @@ function label(t) {
   if (P.hands[0] && P.hands[0].id == 'tabua' && o.planks < 3) return 'Pregar tábua';
   if (crowbar() && o.planks) return 'Arrancar tábua';
   if (canRepair(o)) return 'Consertar';
+  if (o.gate) return o.open ? 'Fechar portão' : 'Abrir portão';
   if (o.type == 'door') return o.open ? 'Fechar porta' : 'Abrir porta';
   return o.curtain ? 'Tirar lençol' : hasSheet() ? 'Pendurar lençol' : 'Janela';
 }

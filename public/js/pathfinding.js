@@ -83,7 +83,8 @@ function path(ax, az, bx, bz, smash) {
   return out;
 }
 // vidro só deixa ver sem tábua e sem lençol
-const seeThrough = (o) => (o.type == 'window' ? !o.planks && !o.curtain : !o.type && o.sight);
+const seeThrough = (o) =>
+  o.gate ? !o.planks : o.type == 'window' ? !o.planks && !o.curtain : !o.type && o.sight;
 function sees(a, b) {
   const dx = b.x - a.x,
     dz = b.z - a.z,

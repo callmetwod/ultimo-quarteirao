@@ -37,9 +37,14 @@ function wallBlock(p, x, z, col, out, style) {
           );
         }
     else if (style == 'plaster') {
-      face(1, 0.2, dark, 0, 1.78);
-      if (speck(x, z, 1) < 0.3)
-        face(0.34, 0.42, shade(col, 0.82), speck(x, z, 2) - 0.5, 0.7, 0.012);
+      // barrado pintado embaixo, reboco descascado mostrando o tijolo
+      face(1, 0.62, shade(col, 0.58), 0, 0.55, 0.03);
+      face(1, 0.05, shade(col, 1.3), 0, 0.88, 0.035);
+      if (speck(x, z, 1) < 0.16) {
+        const a = speck(x, z, 2) * 0.4 - 0.2;
+        face(0.42, 0.36, 0x9a8f80, a, 1.35, 0.012);
+        face(0.3, 0.24, 0xb0603a, a, 1.33, 0.02);
+      }
     } else
       for (let row = 0; row < 5; row++)
         face(1, 0.3, shade(col, 0.92 + speck(x, z, row) * 0.18), 0, 0.42 + row * 0.355, 0.03);
@@ -96,7 +101,9 @@ function signBoard(text, color, x, y, z, rot) {
   g.lineWidth = 6;
   g.strokeRect(9, 9, 494, 94);
   g.fillStyle = '#e8e0c8';
-  g.font = '700 62px system-ui, sans-serif';
+  let size = 62;
+  do g.font = '700 ' + size + 'px system-ui, sans-serif';
+  while (g.measureText(text).width > 468 && --size > 24);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(text, 256, 60);
@@ -120,6 +127,21 @@ function signBoard(text, color, x, y, z, rot) {
 }
 
 /* ---------- portas e janelas ---------- */
+function gateModel(o) {
+  const iron = 0x2a3236;
+  for (const d of [-1, 1]) put(o.g, 0.14, 1.5, 0.3, 0x8a857a, d * 0.52, 0.75, 0);
+  o.leaf = new THREE.Group();
+  o.leaf.position.x = -0.45;
+  o.leaf.userData.keep = true;
+  o.g.add(o.leaf);
+  for (let i = 0; i < 7; i++) {
+    put(o.leaf, 0.045, 1.3, 0.045, iron, 0.04 + i * 0.137, 0.72, 0);
+    put(o.leaf, 0.07, 0.07, 0.07, iron, 0.04 + i * 0.137, 1.4, 0).rotation.z = 0.78;
+  }
+  for (const y of [0.18, 1.2]) put(o.leaf, 0.9, 0.06, 0.06, iron, 0.45, y, 0);
+  bake(o.leaf);
+  bake(o.g);
+}
 function doorModel(o, col) {
   const wood = 0x6a472e,
     frame = shade(col, 0.55);
@@ -139,6 +161,11 @@ function doorModel(o, col) {
   bake(o.g);
 }
 function windowModel(o, col) {
+  // grade do lado de fora, como em quase toda casa
+  if (o.out) {
+    for (const x of [-0.3, -0.1, 0.1, 0.3]) put(o.g, 0.028, 0.84, 0.028, 0x23282b, x, 1.36, o.out * 0.29);
+    for (const y of [1.06, 1.66]) put(o.g, 0.84, 0.03, 0.03, 0x23282b, 0, y, o.out * 0.29);
+  }
   const wall = shade(col, 0.92),
     frame = 0xb5ad98;
   put(o.g, 1, 0.9, 0.5, wall, 0, 0.45, 0);
@@ -177,6 +204,14 @@ function shards(o) {
 }
 
 /* ---------- móveis ---------- */
+/* filtro de barro */
+function clayFilter(g, y) {
+  const clay = 0xb0663f;
+  cyl(0.13, 0.11, 0.2, clay, -0.18, y + 0.1, 0, g, 9);
+  cyl(0.12, 0.13, 0.2, shade(clay, 1.12), -0.18, y + 0.3, 0, g, 9);
+  cyl(0.05, 0.13, 0.07, shade(clay, 0.8), -0.18, y + 0.44, 0, g, 9);
+  box(0.03, 0.03, 0.08, 0xd8d0b8, -0.18, y + 0.07, 0.14, g);
+}
 function cabinetModel(o, kind) {
   const k = o.k,
     w = k.w,
@@ -291,6 +326,7 @@ function sofaModel(g, c) {
 
 /* ---------- carros ---------- */
 function carModel(x, z, color, type, rot) {
+  if (type == 'fusca') return fuscaModel(x, z, color, rot);
   const g = new THREE.Group(),
     dk = shade(color, 0.7),
     glass = 0x2b3b45,
@@ -301,6 +337,13 @@ function carModel(x, z, color, type, rot) {
   p(1.6, 0.4, 3, color, 0, 0.68, 0);
   p(1.5, 0.12, 0.9, color, 0, 0.93, -0.98); // capô
   p(0.05, 0.02, 0.8, dk, 0, 1.0, -0.98);
+  if (type == 'kombi') {
+    // saia da cor, parte de cima creme
+    for (const sz of [-1.51, 1.51]) p(1.5, 0.14, 0.03, 0xe2dcc6, 0, 0.82, sz);
+    type = 'van';
+    p(1.62, 0.1, 3.02, 0xe2dcc6, 0, 0.92, 0);
+    p(1.5, 0.1, 1.9, 0xe2dcc6, 0, 1.68, 0.45);
+  }
   const cab =
     type == 'van' ? [1.98, 0.72, 0.42] : type == 'picape' ? [0.95, 0.54, -0.1] : [1.5, 0.52, 0.2];
   const [len, tall, cz] = cab,
@@ -342,6 +385,38 @@ function carModel(x, z, color, type, rot) {
       cyl(0.17, 0.17, 0.26, 0x8a8d90, a, 0.34, b, g, 8).rotation.z = Math.PI / 2;
       cyl(0.06, 0.06, 0.29, 0x3a3f44, a, 0.34, b, g, 6).rotation.z = Math.PI / 2;
     }
+  bake(g);
+  S.add(g);
+}
+
+function fuscaModel(x, z, color, rot) {
+  const g = new THREE.Group(),
+    glass = 0x2b3b45,
+    p = (w, h, d, c, px, py, pz) => put(g, w, h, d, c, px, py, pz);
+  g.position.set(x, 0, z);
+  g.rotation.y = rot;
+  p(1.44, 0.46, 1.9, color, 0, 0.66, 0.05);
+  // capô e traseira em degraus, pra parecer redondo
+  p(1.24, 0.34, 0.42, color, 0, 0.64, -1.1);
+  p(1, 0.22, 0.3, color, 0, 0.56, -1.42);
+  p(1.3, 0.34, 0.4, color, 0, 0.66, 1.18);
+  p(1.08, 0.2, 0.26, color, 0, 0.58, 1.46);
+  p(1.34, 0.36, 1.34, glass, 0, 1.06, 0.14);
+  for (const sz of [-0.5, 0.18, 0.8]) for (const sx of [-0.67, 0.67]) p(0.08, 0.38, 0.1, color, sx, 1.06, sz);
+  p(1.36, 0.14, 1.24, color, 0, 1.3, 0.16);
+  p(1.18, 0.1, 0.94, color, 0, 1.4, 0.16);
+  for (const sx of [-1, 1]) {
+    p(0.16, 0.06, 1.1, 0x23262a, sx * 0.8, 0.42, 0.02); // estribo
+    for (const sz of [-1, 1]) {
+      p(0.3, 0.14, 0.66, shade(color, 0.85), sx * 0.74, 0.74, sz * 0.98);
+      cyl(0.32, 0.32, 0.22, 0x141517, sx * 0.76, 0.32, sz * 0.98, g, 10).rotation.z = Math.PI / 2;
+      cyl(0.14, 0.14, 0.25, 0xb8bcc0, sx * 0.76, 0.32, sz * 0.98, g, 8).rotation.z = Math.PI / 2;
+    }
+    cyl(0.11, 0.11, 0.08, 0xd9d2b0, sx * 0.48, 0.76, -1.34, g, 8).rotation.x = Math.PI / 2;
+    p(0.16, 0.14, 0.05, 0x8c2f25, sx * 0.5, 0.7, 1.4);
+  }
+  for (const d of [-1, 1]) p(1.3, 0.09, 0.09, 0xb8bcc0, 0, 0.44, d * 1.62);
+  p(0.42, 0.11, 0.02, 0xd8d4c0, 0, 0.5, 1.6);
   bake(g);
   S.add(g);
 }
