@@ -393,6 +393,11 @@ function target() {
     ))
   )
     c.push([r[1] - 0.3, 'npc', r[0]]);
+  const piece = nearest(
+    builds.filter((b) => b.build == 'gate' || canMend(b)),
+    1.6,
+  );
+  if (piece) c.push([piece[1] - 0.1, canMend(piece[0]) ? 'mend' : 'gate', piece[0]]);
   c.sort((a, b) => a[0] - b[0]);
   const board = P.hands[0] && (P.hands[0].id == 'tabua' || P.hands[0].id == 'lencol');
   if (board) {
@@ -416,6 +421,8 @@ function label(t) {
   if (k == 'npc') return 'Trocar com ' + o.name.split(' ').pop();
   if (k == 'build') return 'Construir';
   if (k == 'unbuild') return 'Desmontar';
+  if (k == 'gate') return o.open ? 'Fechar porteira' : 'Abrir porteira';
+  if (k == 'mend') return 'Consertar (' + health(o) + '%)';
   if (k == 'sofa') return 'Dormir';
   if (k == 'fix') {
     if (o.fix == 'stove') return 'Cozinhar';
@@ -475,6 +482,8 @@ function use() {
     noise(8);
     say('Desmontado');
   }
+  else if (k == 'gate') toggleGate(o);
+  else if (k == 'mend') mend(o);
   else if (k == 'sofa') goToSleep();
   else if (k == 'fix') ({ stove: openCook, barrel: fillBottle, gen: useGen })[o.fix]();
   else if (k == 'drop') {

@@ -43,9 +43,9 @@ function snapshot() {
       items: s.items,
       met: s.met,
     })),
-    traps: traps.map(({ x, z, uses }) => ({ x, z, uses })),
+    traps: traps.map(({ x, z, uses, kind }) => ({ x, z, uses, kind })),
     gen: { fuel: gen.fuel, on: gen.on },
-    builds: builds.map(({ build, x, z, horiz, hp }) => ({ build, x, z, horiz, hp })),
+    builds: builds.map(({ build, x, z, horiz, hp, open }) => ({ build, x, z, horiz, hp, open })),
     drops: drops.map(({ it, x, z }) => ({ it, x, z })),
     zombies: zombies
       .filter((q) => !q.dead)
@@ -126,13 +126,13 @@ function restore(s) {
   if (s.gen) {
     gen.fuel = s.gen.fuel;
     setGen(s.gen.on);
-    for (const t of s.traps) addTrap(t.x, t.z, t.uses);
+    for (const t of s.traps) addTrap(t.x, t.z, t.uses, t.kind);
   } else {
     // partida salva antes da atualização: repõe o que é essencial pras novidades
     dropItem(mk('galao'), -10, 12);
     dropItem(mk('isqueiro'), -9, -9);
   }
-  for (const b of s.builds || []) addBuild(b.build, b.x, b.z, b.horiz, b.hp);
+  for (const b of s.builds || []) addBuild(b.build, b.x, b.z, b.horiz, b.hp, b.open);
   zombies.forEach((q) => S.remove(q.m.g));
   zombies = [];
   for (const z of s.zombies) {

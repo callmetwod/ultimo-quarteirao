@@ -167,8 +167,10 @@ function tile(it, par, from, fixed) {
 /* grade: from descreve a lista */
 function gridBox(par, title, from, info) {
   layout(from.list, from.dim);
-  const h = node('h4', null, par, title);
-  if (info) node('small', null, h, info);
+  if (title) {
+    const h = node('h4', null, par, title);
+    if (info) node('small', null, h, info);
+  }
   const g = node('div', 'grid', par);
   g.style.setProperty('--w', from.dim[0]);
   g.style.setProperty('--h', from.dim[1]);
@@ -271,7 +273,7 @@ function actionBar(p) {
     'small',
     null,
     info,
-    (at.type == 'cont' ? 'no móvel · ' : at.type == 'theirs' ? 'com ' + trading.name + ' · ' : 'com você · ') +
+    (at.type == 'cont' ? o.k.n + ' · ' : at.type == 'theirs' ? 'com ' + trading.name + ' · ' : 'com você · ') +
       (d.dmg ? stats(d) + ' · ' : '') +
       (d.wear ? spaceText(d) + ' · ' : '') +
       weightOf(it).toFixed(1) +
@@ -328,7 +330,7 @@ function actionBar(p) {
   }
   if (o)
     btn(
-      'Guardar no móvel →',
+      'Guardar: ' + o.k.n + ' →',
       'pick',
       () => {
         const undo = detach(it, at.type == 'worn' || at.type == 'sling' ? at : at);
@@ -391,6 +393,13 @@ function actionBar(p) {
     dropItem(it, P.x, P.z);
   });
 }
+/* cada lado usa o quadrado maior que couber na largura dele */
+function fitCells(p) {
+  for (const side of p.querySelectorAll('.side')) {
+    const wide = Math.max(0, ...[...side.querySelectorAll('.grid')].map((g) => +g.style.getPropertyValue('--w')));
+    if (wide) side.style.setProperty('--cell', clamp(Math.floor((side.clientWidth - 16) / wide), 29, 42) + 'px');
+  }
+}
 function show() {
   const p = $('panel'),
     scroll = [...p.querySelectorAll('.side')].map((e) => e.scrollTop);
@@ -398,17 +407,21 @@ function show() {
   p.className = 'inv';
   p.innerHTML = '';
   drops_.clear();
-  const head = node('h2', null, p, trading ? 'Troca com ' + trading.name : openCont ? openCont.k.n : 'Inventário');
-  node('small', null, head, trading ? 'crédito ' + trading.credit : load().toFixed(1) + ' kg com você');
-  node('button', null, head, 'Fechar').onclick = () => !tooSoon() && closePanel();
+  // sem título em cima: o nome vai na faixa de cada lado, e sobra altura pros espaços
   const cols = node('div', 'cols', p),
-    mine = node('section', 'side mine', cols);
-  node('h3', null, mine, openCont || trading ? 'COM VOCÊ' : 'NO CORPO E NAS MÃOS');
+    mine = node('section', 'side mine', cols),
+    myHead = node(
+      'h3',
+      null,
+      mine,
+      (openCont || trading ? 'COM VOCÊ' : 'NO CORPO E NAS MÃOS') + ' · ' + load().toFixed(1) + ' KG',
+    );
+  let last = myHead;
   mineSide(mine);
   if (openCont) {
     const other = node('section', 'side other', cols);
-    node('h3', null, other, 'NO MÓVEL');
-    gridBox(other, openCont.k.n, {
+    last = node('h3', null, other, openCont.k.n.toUpperCase());
+    gridBox(other, null, {
       type: 'grid',
       list: openCont.items,
       dim: openCont.k.grid,
@@ -416,7 +429,7 @@ function show() {
   }
   if (trading) {
     const other = node('section', 'side other', cols);
-    node('h3', null, other, 'COM ' + trading.name.toUpperCase());
+    last = node('h3', null, other, 'COM ' + trading.name.toUpperCase() + ' · CRÉDITO ' + trading.credit);
     gridBox(other, 'Arraste pra oferecer ou pegar', {
       type: 'grid',
       list: trading.items,
@@ -424,6 +437,8 @@ function show() {
       theirs: true,
     });
   }
+  node('button', 'shut', last, 'Fechar').onclick = () => !tooSoon() && closePanel();
+  fitCells(p);
   actionBar(p);
   [...p.querySelectorAll('.side')].forEach((e, i) => (e.scrollTop = scroll[i] || 0));
 }

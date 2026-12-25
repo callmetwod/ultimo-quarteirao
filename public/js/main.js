@@ -486,6 +486,7 @@ function draw(dt) {
     .filter(Boolean)
     .join(' · ');
   $('gTxt').textContent = P.drag ? 'Soltar móvel' : 'Arrastar';
+  placeTick();
   R.render(S, C);
   if (firstPerson()) vmRender(dt);
 }
@@ -547,6 +548,7 @@ function reset() {
   doors = [];
   drops = [];
   zombies = [];
+  cancelPlacing();
   builds = [];
   furnitureCount = 0;
   pm = null;

@@ -23,7 +23,7 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Roupa protege por parte do corpo: a mordida pode pegar onde não tem pano
 - Inventário em grade, com peso: o que está com você de um lado, o que está no móvel do outro
 - Mapa de memória: o personagem lembra o bairro mais ou menos, e só fica exato depois de passar lá
-- Construção de armadilha, barricada e tapume
+- Construção de armadilha, alarme de latas, barricada, estacas, porteira e tapume, vendo a peça antes de montar
 - Zumbis que enxergam, escutam, arrombam portas e agarram
 - Mordida sem cura, fôlego, sangramento, fome e sede
 - Tábuas, lençóis e móveis para fortificar um abrigo e tapar a visão dos zumbis
@@ -36,7 +36,7 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Menu de pausa com volume, sensibilidade e modo da câmera
 - Ferimentos (arranhão, corte, pé torcido), sono e som ambiente
 - Armas que quebram, comida que estraga, água da chuva e fogão
-- Casa base, armadilhas, conserto de barricadas e gerador com luz e geladeira
+- Casa base, armadilhas, conserto de barricadas e peças e gerador com luz e geladeira
 
 ## Controles
 

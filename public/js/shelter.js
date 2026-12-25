@@ -189,13 +189,19 @@ function fillBottle() {
   refreshLook();
 }
 
-function addTrap(x, z, uses = 4) {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  box(0.9, 0.06, 0.5, 0x9c7546, 0, 0.04, 0, g);
-  for (let i = -3; i <= 3; i++) box(0.03, 0.14, 0.03, 0xb8bec4, i * 0.12, 0.13, (i % 2) * 0.12, g);
+function addTrap(x, z, uses, kind = 'trap') {
+  const g = buildMesh(kind, x, z, true);
   S.add(g);
-  traps.push({ x, z, uses, m: g, cd: 0 });
+  traps.push({ x, z, uses: uses ?? (kind == 'cans' ? 8 : 4), kind, m: g, cd: 0 });
+}
+/* de que lado veio o barulho, pra quem está olhando a tela */
+function whichSide(o) {
+  const dx = o.x - P.x,
+    dz = o.z - P.z,
+    a = Math.atan2(dx * Math.cos(camYaw) - dz * Math.sin(camYaw), dx * Math.sin(camYaw) + dz * Math.cos(camYaw));
+  if (Math.abs(a) < 0.8) return 'à frente';
+  if (Math.abs(a) > 2.35) return 'atrás de você';
+  return a > 0 ? 'à esquerda' : 'à direita';
 }
 const trapKit = () => {
   const have = carried();
@@ -208,7 +214,12 @@ function trapsTick(dt) {
     if (t.cd > 0) continue;
     const on = (o) => Math.hypot(o.x - t.x, o.z - t.z) < 0.45;
     const q = zombies.find((q) => !q.dead && on(q));
-    if (q) {
+    if (t.kind == 'cans') {
+      if (!q) continue;
+      say('O alarme de latas tocou ' + whichSide(t));
+      noise(8, t.x, t.z);
+      t.cd = 5;
+    } else if (q) {
       q.hp -= 40;
       q.stun = 1.5;
       if (q.hp <= 0) kill(q);
@@ -217,8 +228,8 @@ function trapsTick(dt) {
       P.bleed = true;
       say('Você pisou na própria armadilha');
     } else continue;
-    t.cd = 2;
-    snd('bang', near(t, 18));
+    if (t.kind != 'cans') t.cd = 2;
+    snd(t.kind == 'cans' ? 'crack' : 'bang', near(t, t.kind == 'cans' ? 40 : 18));
     if (--t.uses <= 0) {
       S.remove(t.m);
       traps.splice(i, 1);
@@ -227,6 +238,7 @@ function trapsTick(dt) {
 }
 function shelterTick(dt) {
   trapsTick(dt);
+  buildTick(dt);
   if (!gen.on) return;
   gen.fuel = Math.max(0, gen.fuel - dt * 0.35);
   if (!gen.fuel) {

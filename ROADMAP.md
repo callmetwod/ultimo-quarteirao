@@ -69,10 +69,16 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Andar normal com passada mais longa, sem parecer corrida
 - [x] Item apoiado na mão, na frente do corpo
 
+## Beta 0.15 · Fortificação
+- [x] Ver a peça antes de montar, com girar e cancelar
+- [x] Porteira que abre e fecha, estacas que ferem quem tenta derrubar e alarme de latas
+- [x] Consertar peças danificadas
+- [x] Zumbi não fica mais empurrando uma barreira baixa sem atacar
+- [x] Inventário com o nome do móvel na faixa e espaços maiores
+
 ## 1.0 · Acabamento
 - [ ] Definir o lugar do Brasil que inspira o mapa
 - [ ] Objetivo e história
-- [ ] Mais construção e fortificação
 
 ## Depois
 - [ ] Desmembramento: acertar braço, perna ou cabeça muda o que o zumbi consegue fazer

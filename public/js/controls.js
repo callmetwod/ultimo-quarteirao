@@ -82,6 +82,9 @@ const press = (id, fn) =>
 press('bHit', attack);
 press('bPush', push);
 press('bUse', use);
+press('bPlace', () => confirmPlacing());
+press('bTurn', () => placing && (placing.turn = !placing.turn));
+press('bNoPlace', () => cancelPlacing());
 press('bDrag', toggleDrag);
 press('bDrop', drop);
 press('wakeBtn', () => wake('Você levantou'));

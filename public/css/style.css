@@ -194,6 +194,37 @@ button:active {
   text-shadow: 0 1px 4px #000;
   pointer-events: none;
 }
+#place {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(232px + env(safe-area-inset-top));
+  z-index: 2;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 12px;
+  text-shadow: 0 1px 4px #000;
+}
+#place div {
+  display: flex;
+  gap: 6px;
+}
+#place button {
+  padding: 9px 12px;
+  font-size: 13px;
+}
+#place #bPlace {
+  background: #6b5a2a;
+  border-color: #f0d98a88;
+}
+@media (orientation: landscape) {
+  #place {
+    top: 92px;
+  }
+}
 #grab {
   position: fixed;
   inset: 0;
@@ -490,7 +521,7 @@ button.act,
 #vHome {
   margin-top: 22vh;
 }
-body.menu :is(#hud, #acts, #stick, #compass, #bPause, #msg, #state, #info) {
+body.menu :is(#hud, #acts, #stick, #compass, #bPause, #msg, #state, #info, #place) {
   visibility: hidden;
 }
 #tut {
@@ -608,15 +639,6 @@ body.menu :is(#hud, #acts, #stick, #compass, #bPause, #msg, #state, #info) {
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
   touch-action: none;
 }
-#panel.inv h2 {
-  gap: 8px;
-}
-#panel.inv h2 small {
-  font-weight: 400;
-  font-size: 11px;
-  color: #9a958a;
-  margin-left: auto;
-}
 .cols {
   flex: 1;
   min-height: 0;
@@ -653,6 +675,12 @@ body.menu :is(#hud, #acts, #stick, #compass, #bPause, #msg, #state, #info) {
 }
 #panel .side.other h3 {
   background: #c9a45c;
+}
+.side h3 .shut {
+  float: right;
+  margin: -3px -4px -3px 0;
+  padding: 3px 12px;
+  font-size: 12px;
 }
 .side h4 {
   font-size: 11px;

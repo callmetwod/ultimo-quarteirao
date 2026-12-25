@@ -12,7 +12,7 @@ function makeGrid() {
       for (let z = cell(o.z - o.hd + 0.2); z <= cell(o.z + o.hd - 0.2); z++) grid[z * G + x] = o;
   }
 }
-const passable = (o) => o.type && !o.barred && (o.broken || (o.open && !o.planks));
+const passable = (o) => (o.type ? !o.barred && (o.broken || (o.open && !o.planks)) : !!(o.build && o.open));
 const breakable = (o) => o && !o.barred && (o.type || o.kind);
 /* giro da folha: aberta, arrombada ou fechada */
 const doorAngle = (o) => (o.broken ? -2 : o.open ? -1.7 : 0) * (o.side || 1);

@@ -211,7 +211,7 @@ function updateZ(dt, night) {
     if (d < 1 && sees(q, P)) {
       g.rotation.y = Math.atan2(P.x - q.x, P.z - q.z);
       if (q.cd <= 0 && q.stun <= 0) grabBy(q);
-    } else if (q.aware && d < 3 && sees(q, P) && !grid[cell(q.z) * G + cell(q.x)]) {
+    } else if (q.aware && d < 3 && sees(q, P) && !grid[cell(q.z) * G + cell(q.x)] && clearLine(q.x, q.z, P.x, P.z)) {
       tx = P.x;
       tz = P.z;
     } else if (q.path.length) {
@@ -225,6 +225,7 @@ function updateZ(dt, night) {
           q.banging = true;
           q.cd = 1.2;
           breakHit(o, 11);
+          if (o.build == 'spikes' && (q.hp -= 9) <= 0) kill(q);
           q.path = path(q.x, q.z, q.goal.x, q.goal.z, true);
         }
       } else if (Math.hypot(tx - q.x, tz - q.z) < 0.3) {
