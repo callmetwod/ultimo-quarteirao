@@ -4,7 +4,7 @@
 const SAVE_KEY = 'uq_save';
 let loaded = false;
 const PLAYER =
-  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep'.split(
+  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen'.split(
     ' ',
   );
 
@@ -40,6 +40,7 @@ function snapshot() {
     })),
     traps: traps.map(({ x, z, uses }) => ({ x, z, uses })),
     gen: { fuel: gen.fuel, on: gen.on },
+    builds: builds.map(({ build, x, z, horiz, hp }) => ({ build, x, z, horiz, hp })),
     drops: drops.map(({ it, x, z }) => ({ it, x, z })),
     zombies: zombies
       .filter((q) => !q.dead)
@@ -112,6 +113,7 @@ function restore(s) {
     dropItem(mk('galao'), -10, 12);
     dropItem(mk('isqueiro'), -9, -9);
   }
+  for (const b of s.builds || []) addBuild(b.build, b.x, b.z, b.horiz, b.hp);
   zombies.forEach((q) => S.remove(q.m.g));
   zombies = [];
   for (const z of s.zombies) {

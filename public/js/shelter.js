@@ -162,19 +162,6 @@ const trapKit = () => {
   const have = carried();
   return have.some((i) => i.id == 'martelo') && have.find((i) => i.id == 'pregos' && i.uses >= 3);
 };
-function buildTrap() {
-  const nails = trapKit();
-  if (!nails) return say('Precisa de martelo e 3 pregos');
-  nails.uses -= 3;
-  if (nails.uses <= 0) removeFromMe(nails);
-  P.hands[0] = null;
-  addTrap(P.x + Math.sin(P.yaw) * 0.9, P.z + Math.cos(P.yaw) * 0.9);
-  [0, 1, 2].forEach((i) => setTimeout(() => snd('hammer', 0.9), i * 220));
-  din(1.6);
-  noise(13);
-  say('Armadilha montada. Cuidado pra não pisar');
-  refreshLook();
-}
 function trapsTick(dt) {
   for (let i = traps.length - 1; i >= 0; i--) {
     const t = traps[i];

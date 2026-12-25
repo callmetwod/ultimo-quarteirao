@@ -48,7 +48,7 @@ const D = {
   municao: { n: 'Munição 9mm', s: 1, kg: 0.2, uses: 15, c: 0xc9a227 },
   cartucho: { n: 'Cartuchos', s: 1, kg: 0.25, uses: 6, c: 0xb5402f },
   galao: { n: 'Galão de gasolina', s: 5, kg: 6, c: 0xb03a2e },
-  refri: { n: 'Lata de refri', s: 1, kg: 0.35, drink: 18, c: 0xc0392b },
+  refri: { n: 'Lata de guaraná', s: 1, kg: 0.35, drink: 18, c: 0x2f8a46 },
   feijao: { n: 'Lata de feijão', s: 2, kg: 0.45, food: 30, c: 0x9a9a9a },
   barra: { n: 'Barra de cereal', s: 1, kg: 0.05, food: 12, c: 0xd9a441 },
   maca: { n: 'Maçã', s: 1, kg: 0.18, food: 10, drink: 4, spoil: 3, c: 0x9bbf3a },
@@ -135,6 +135,18 @@ const D = {
   escolar: { n: 'Mochila escolar', s: 4, kg: 0.6, wear: 'back', cap: 10, max: 3, c: 0x2f5d7c },
   trilha: { n: 'Mochila de trilha', s: 5, kg: 1.5, wear: 'back', cap: 22, max: 5, c: 0x4a5a32 },
 };
+/* formato de cada item na grade: [largura, altura] */
+const SHAPE = {
+  agua: [1, 2], garrafa: [1, 2], suja: [1, 2], arroz: [1, 2], arrozc: [2, 1], pistola: [2, 1],
+  galao: [2, 3], marmita: [2, 2], kit: [2, 2], faca: [1, 2], martelo: [1, 2], taco: [1, 5],
+  pedecabra: [1, 4], machado: [2, 4], espingarda: [1, 5], lencol: [2, 2], tabua: [1, 6],
+  cargo: [2, 2], jeans: [2, 2], jaqueta: [2, 3], moletom: [2, 2], escolar: [3, 3], trilha: [4, 4],
+};
+/* grade de cada bolso ou mochila */
+const POCKET = {
+  jeans: [4, 1], cargo: [4, 2], jaqueta: [3, 1], moletom: [2, 1], escolar: [4, 3], trilha: [5, 5],
+};
+for (const [id, g] of Object.entries(POCKET)) D[id].cap = g[0] * g[1];
 const mk = (id) => {
   const it = { id };
   if (D[id].uses) it.uses = D[id].uses;

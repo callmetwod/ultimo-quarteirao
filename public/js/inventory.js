@@ -14,14 +14,66 @@ const pockets = () =>
     .filter(([k]) => P.wear[k])
     .map(([k, n]) => ({ it: P.wear[k], n, d: D[P.wear[k].id] }));
 const carried = () => [...P.hands.filter(Boolean), ...pockets().flatMap((p) => p.it.inv)];
+/* ---------- grade ---------- */
+const shape = (it, r = it.r) => {
+  const [w, h] = SHAPE[it.id] || [1, 1];
+  return r ? [h, w] : [w, h];
+};
+const gridFor = (holder) => POCKET[holder.id];
+function freeAt(list, [W, H], it, x, y, r) {
+  const [w, h] = shape(it, r);
+  if (x < 0 || y < 0 || x + w > W || y + h > H) return false;
+  return !list.some((o) => {
+    if (o === it || !(o.gx >= 0)) return false;
+    const [ow, oh] = shape(o);
+    return x < o.gx + ow && x + w > o.gx && y < o.gy + oh && y + h > o.gy;
+  });
+}
+function spot(list, dim, it) {
+  for (const r of [0, 1])
+    for (let y = 0; y < dim[1]; y++)
+      for (let x = 0; x < dim[0]; x++)
+        if (freeAt(list, dim, it, x, y, r)) return { gx: x, gy: y, r };
+  return null;
+}
+/* coloca na grade; se não achar buraco, arruma tudo de novo do maior pro menor */
+function insert(list, dim, it) {
+  layout(list, dim);
+  let at = spot(list, dim, it);
+  if (!at) {
+    const before = [...list, it].map((o) => [o, o.gx, o.gy, o.r]),
+      area = (o) => shape(o)[0] * shape(o)[1],
+      done = [];
+    const all = [...list, it].sort((a, b) => area(b) - area(a));
+    const ok = all.every((o) => {
+      const p = spot(done, dim, o);
+      if (p) done.push(Object.assign(o, p));
+      return p;
+    });
+    if (!ok) {
+      before.forEach(([o, gx, gy, r]) => Object.assign(o, { gx, gy, r }));
+      return false;
+    }
+  } else Object.assign(it, at);
+  list.push(it);
+  return true;
+}
+/* itens sem lugar válido (save antigo) ganham um; o que não couber fica com gx -1 */
+function layout(list, dim) {
+  const done = [];
+  for (const it of list) {
+    if (!(it.gx >= 0 && freeAt(done, dim, it, it.gx, it.gy, it.r))) {
+      it.gx = -1;
+      Object.assign(it, spot(done, dim, it) || {});
+    }
+    done.push(it);
+  }
+}
 function stash(it) {
   const s = D[it.id].s;
   if (it.inv && it.inv.length) return false;
   for (const p of pockets())
-    if (p.it !== it && s <= p.d.max && used(p.it.inv) + s <= p.d.cap) {
-      p.it.inv.push(it);
-      return true;
-    }
+    if (p.it !== it && s <= p.d.max && insert(p.it.inv, gridFor(p.it), it)) return true;
   return false;
 }
 function toHands(it) {

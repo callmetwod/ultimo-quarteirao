@@ -84,8 +84,8 @@
       </button>
       <button id="bBag" class="act sm">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 9a6 6 0 0112 0v11H6zM9 4h6M9 14h6" /></svg
-        ><span>Mochila</span>
+          <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg
+        ><span>Inventário</span>
       </button>
     </div>
     <div id="state" aria-live="polite"></div>
@@ -103,7 +103,8 @@
     <div id="pause">
       <div>
         <h2>Pausado</h2>
-        <canvas id="map" width="300" height="300" aria-label="Mapa do bairro"></canvas>
+        <p class="maptip">Mapa de memória: tracejado é lembrança vaga, cheio você já viu.</p>
+        <canvas id="map" width="360" height="360" aria-label="O que eu lembro do bairro"></canvas>
         <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" /></label>
         <label
           >Sensibilidade da câmera <input id="sens" type="range" min="0.4" max="2" step="0.1"
@@ -115,7 +116,7 @@
     </div>
     <div id="screen">
       <div>
-        <h1>Último Quarteirão <small>beta 0.10</small></h1>
+        <h1>Último Quarteirão <small>beta 0.11</small></h1>
         <p>Sobreviva o máximo de dias num bairro cercado.</p>
         <ul>
           <li>Joystick anda. Arraste o resto da tela pra girar a câmera.</li>
@@ -129,6 +130,7 @@
             <b>Mordida não tem cura.</b> Se agarrarem você, toque rápido pra se soltar. Dois ou mais
             não soltam: te comem vivo.
           </li>
+          <li>Segurando uma tábua longe de porta, <b>Construir</b> faz armadilha, barricada ou tapume.</li>
           <li><b>Empurrar</b> derruba. Zumbi no chão apanha muito mais.</li>
           <li>
             Durma no sofá, cozinhe no fogão, pegue água no barril e ligue o gerador (faz barulho).
@@ -161,6 +163,8 @@
     <script src="js/save.js"></script>
     <script src="js/survival.js"></script>
     <script src="js/shelter.js"></script>
+    <script src="js/build.js"></script>
+    <script src="js/memory.js"></script>
     <script src="js/ambient.js"></script>
     <script src="js/survivors.js"></script>
     <script src="js/guns.js"></script>

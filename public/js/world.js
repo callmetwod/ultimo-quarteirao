@@ -73,6 +73,7 @@ const KIND = {
     h: 1.8,
     c: 0xaab1b4,
     cap: 24,
+    grid: [6, 4],
     empty: 0.6,
     loot: ['agua', 'refri', 'maca', 'marmita'],
   },
@@ -81,7 +82,8 @@ const KIND = {
     w: 0.9,
     h: 1.3,
     c: 0x6e4a2c,
-    cap: 20,
+    cap: 24,
+    grid: [6, 4],
     empty: 0.5,
     loot: ['feijao', 'barra', 'faca', 'agua', 'arroz', 'garrafa', 'isqueiro'],
   },
@@ -91,6 +93,7 @@ const KIND = {
     h: 1.9,
     c: 0x523826,
     cap: 30,
+    grid: [6, 5],
     empty: 0.45,
     loot: ['jaqueta', 'moletom', 'cargo', 'luvas', 'taco', 'jeans', 'trilha', 'lencol'],
   },
@@ -100,6 +103,7 @@ const KIND = {
     h: 1.1,
     c: 0xb9b4a6,
     cap: 8,
+    grid: [4, 2],
     empty: 0.55,
     loot: ['atadura', 'atadura', 'kit'],
   },
@@ -109,6 +113,7 @@ const KIND = {
     h: 1.5,
     c: 0x6b3430,
     cap: 30,
+    grid: [6, 5],
     empty: 0.4,
     loot: ['pregos', 'pedecabra', 'luvas', 'machado', 'faca', 'taco', 'cartucho'],
   },
@@ -117,7 +122,8 @@ const KIND = {
     w: 0.9,
     h: 0.9,
     c: 0x7a5a3a,
-    cap: 14,
+    cap: 15,
+    grid: [5, 3],
     move: true,
     empty: 0.65,
     loot: ['barra', 'luvas', 'atadura', 'refri', 'pregos', 'lencol'],
@@ -128,6 +134,7 @@ const KIND = {
     h: 1.5,
     c: 0x8b8f94,
     cap: 24,
+    grid: [6, 4],
     empty: 0.45,
     loot: ['feijao', 'barra', 'arroz', 'refri', 'agua', 'garrafa', 'isqueiro'],
   },
@@ -137,6 +144,7 @@ const KIND = {
     h: 1.6,
     c: 0xc7cfc8,
     cap: 16,
+    grid: [4, 4],
     empty: 0.35,
     loot: ['atadura', 'atadura', 'kit', 'agua'],
   },
@@ -146,6 +154,7 @@ const KIND = {
     h: 1.8,
     c: 0x39424f,
     cap: 30,
+    grid: [6, 5],
     empty: 0.3,
     loot: ['municao', 'cartucho', 'atadura', 'jaqueta'],
   },
@@ -156,6 +165,7 @@ const KIND = {
     h: 1.7,
     c: 0x4f3a28,
     cap: 18,
+    grid: [6, 3],
     move: true,
     empty: 0.65,
     loot: ['barra', 'agua', 'faca', 'feijao'],
@@ -198,11 +208,7 @@ function furniture(kind, x, z, face, must) {
   return o;
 }
 function add2(o, it) {
-  if (used(o.items) + D[it.id].s <= o.k.cap) {
-    o.items.push(it);
-    return true;
-  }
-  return false;
+  return insert(o.items, o.k.grid, it);
 }
 
 function itemMesh(id) {

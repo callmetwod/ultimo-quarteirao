@@ -241,8 +241,7 @@ function wearItem(it) {
   if (old.inv) {
     while (old.inv.length) {
       const x = old.inv.shift();
-      if (it.inv && D[x.id].s <= d.max && used(it.inv) + D[x.id].s <= d.cap) it.inv.push(x);
-      else dropItem(x, P.x, P.z);
+      if (!(it.inv && D[x.id].s <= d.max && insert(it.inv, gridFor(it), x))) dropItem(x, P.x, P.z);
     }
   }
   if (!toHands(old) && !stash(old)) dropItem(old, P.x, P.z);
@@ -379,7 +378,11 @@ function target() {
     const d = c.find((x) => x[1] == 'door');
     if (d) return d;
     // com a tábua na mão e longe de porta ou janela: armadilha no chão
-    if (P.hands[0].id == 'tabua' && trapKit()) return [0, 'trap', null];
+    if (P.hands[0].id == 'tabua') return [0, 'build', null];
+  }
+  if (crowbar()) {
+    const b = nearest(builds, 1.6);
+    if (b) return [0, 'unbuild', b[0]];
   }
   const can = P.hands.some((i) => i && i.id == 'galao'),
     g = can && c.find((x) => x[2] === gen);
@@ -390,7 +393,8 @@ function label(t) {
   if (!t) return 'Usar';
   const [, k, o] = t;
   if (k == 'npc') return 'Trocar com ' + o.name.split(' ').pop();
-  if (k == 'trap') return 'Montar armadilha';
+  if (k == 'build') return 'Construir';
+  if (k == 'unbuild') return 'Desmontar';
   if (k == 'sofa') return 'Dormir';
   if (k == 'fix') {
     if (o.fix == 'stove') return 'Cozinhar';
@@ -442,7 +446,13 @@ function use() {
   if (!t) return;
   const [, k, o] = t;
   if (k == 'npc') openTrade(o);
-  else if (k == 'trap') buildTrap();
+  else if (k == 'build') openBuild();
+  else if (k == 'unbuild') {
+    removeBuild(o, BUILDS[o.build].boards);
+    snd('crack', 0.7);
+    noise(8);
+    say('Desmontado');
+  }
   else if (k == 'sofa') goToSleep();
   else if (k == 'fix') ({ stove: cook, barrel: fillBottle, gen: useGen })[o.fix]();
   else if (k == 'drop') {

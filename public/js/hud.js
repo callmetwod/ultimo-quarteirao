@@ -7,7 +7,7 @@ function hudTick() {
   // ângulo olhando pra frente: norte é -z, leste é +x
   const bearing = (dx, dz) => Math.atan2(dx, -dz),
     look = bearing(Math.sin(camYaw), Math.cos(camYaw)),
-    key = look.toFixed(2) + '|' + (P.x | 0) + '|' + (P.z | 0) + '|' + P.base;
+    key = look.toFixed(2) + '|' + (P.x | 0) + '|' + (P.z | 0) + '|' + P.base + '|' + P.seen.length;
   if (key == compassKey) return;
   compassKey = key;
   const W = 440,
@@ -28,16 +28,22 @@ function hudTick() {
     } else g.fillRect(x - 1, 10, 2, i % 3 ? 7 : 13);
   }
   g.globalAlpha = 1;
-  const marks = HOUSES.map((h, i) => ({
-    name: i === P.base ? 'Base' : h.name || (i == 0 ? 'Abrigo' : i == 3 ? 'Galpão' : ''),
-    x: (h.x0 + h.x1) / 2,
-    z: (h.z0 + h.z1) / 2,
-  })).filter((m) => m.name);
+  // lugar que ainda não revi aparece onde eu acho que fica, sem distância
+  const marks = HOUSES.map((h, i) => {
+    const seen = knows('c' + i) || i === P.base,
+      v = vague(i);
+    return {
+      name: placeName(i),
+      seen,
+      x: seen ? (h.x0 + h.x1) / 2 : v.x,
+      z: seen ? (h.z0 + h.z1) / 2 : v.z,
+    };
+  }).filter((m) => m.name);
   let best = null;
   for (const m of marks) {
     const x = at(bearing(m.x - P.x, m.z - P.z));
     if (x < 30 || x > W - 30) continue;
-    g.fillStyle = m.name == 'Base' ? '#8fd08a' : '#d9b46a';
+    g.fillStyle = m.name == 'Base' ? '#8fd08a' : m.seen ? '#d9b46a' : '#8a867c';
     g.beginPath();
     g.moveTo(x, 30);
     g.lineTo(x + 6, 36);
@@ -51,7 +57,7 @@ function hudTick() {
     g.font = '17px system-ui, sans-serif';
     g.fillStyle = '#e8e4da';
     const d = Math.round(Math.hypot(best.m.x - P.x, best.m.z - P.z));
-    g.fillText(best.m.name + ' · ' + d + ' m', best.x, 58);
+    g.fillText(best.m.seen ? best.m.name + ' · ' + d + ' m' : best.m.name + '?', best.x, 58);
   }
   g.fillStyle = '#c9a45c';
   g.fillRect(W / 2 - 1, 0, 2, 8);

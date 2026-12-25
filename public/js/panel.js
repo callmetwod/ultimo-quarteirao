@@ -1,12 +1,13 @@
 'use strict';
 // Painel de inventário e móveis
 
-let openCont = null,
+let sel = null,
+  openCont = null,
   bagOpen = false;
 function offsetView() {
   const w = innerWidth,
     h = innerHeight;
-  if (w > h) C.setViewOffset(w, h, w * 0.25, 0, w, h);
+  if (w > h) C.setViewOffset(w, h, w * 0.33, 0, w, h);
   else C.setViewOffset(w, h, 0, h * 0.28, w, h);
 }
 const contSound = (o, way) => snd((o.kind == 'geladeira' ? 'fridge' : 'cab') + way, 0.7);
@@ -18,206 +19,342 @@ function closePanel() {
   bagOpen = false;
   trading = null;
   $('panel').style.display = 'none';
+  $('panel').className = '';
+  sel = null;
   C.clearViewOffset();
 }
-function show() {
-  const p = $('panel');
-  p.style.display = 'block';
-  p.innerHTML = '';
-  const el = (t, txt, par) => {
-    const e = document.createElement(t);
-    if (txt != null) e.textContent = txt;
-    (par || p).appendChild(e);
-    return e;
-  };
-  const btn = (txt, fn, par) => {
-    const b = el('button', txt, par);
-    b.onclick = () => {
-      if (performance.now() - openedAt < 400) return;
-      const sound = { Vestir: 'wear', Tirar: 'wear', Largar: 'drop', Fechar: null, Equipar: null };
-      const kind = txt in sound ? sound[txt] : txt == 'Curar' ? 'wear' : 'pick';
-      if (kind) snd(kind, 0.6);
-      fn();
-      refreshLook();
-      if (openCont) restock(openCont);
-      if (bagOpen || openCont) show();
-    };
-    return b;
-  };
-  const slots = (u, c) => {
-    const d = el('div');
-    d.className = 'slots';
-    d.setAttribute('aria-label', u + ' de ' + c + ' espaços');
-    for (let i = 0; i < c; i++) {
-      const b = el('b', null, d);
-      if (i < u) b.className = 'f';
-    }
-  };
-  const row = (it, sub) => {
-    const r = el('div');
-    r.className = 'it';
-    const pic = el('img', null, r);
-    pic.src = thumb(it.id);
-    pic.alt = '';
-    const s = el('span', itemName(it) + (D[it.id].gun ? ' · ' + it.load + ' bala(s)' : ''), r),
-      d = D[it.id];
-    el(
-      'small',
-      sub ||
-        (d.dmg ? stats(d) + ' · ' : '') +
-          'espaço ' +
-          (d.s > 5 ? 'mãos' : d.s) +
-          ' · ' +
-          weightOf(it).toFixed(1) +
-          ' kg' +
-          (d.h == 2 && !d.dmg ? ' · 2 mãos' : ''),
-      s,
-    );
-    return r;
-  };
-  const head = el('h2', openCont ? openCont.k.n : 'Inventário · ' + load().toFixed(1) + ' kg');
-  btn('Fechar', closePanel, head);
-  if (openCont) {
-    const o = openCont;
-    slots(used(o.items), o.k.cap);
-    if (!o.items.length) el('h3', 'Vazio');
-    o.items.forEach((it) => {
-      const r = row(it);
-      btn(
-        'Pegar',
-        () => {
-          if (take(it)) o.items.splice(o.items.indexOf(it), 1);
-          else say(D[it.id].h == 2 ? 'Precisa das duas mãos livres' : 'Não cabe em você agora');
-        },
-        r,
-      );
-    });
-    el('h3', 'Com você (toque em Guardar pra deixar aqui)');
-    carried().forEach((it) => {
-      const r = row(it);
-      btn(
-        'Guardar',
-        () => {
-          if (add2(o, it)) removeFromMe(it);
-          else say('Sem espaço aqui');
-        },
-        r,
-      );
-    });
-    Object.entries(P.wear).forEach(([k, it]) => {
-      if (it && k == 'back') {
-        const r = row(it, 'vestindo');
-        btn(
-          'Guardar',
-          () => {
-            if (add2(o, it)) P.wear[k] = null;
-            else say('Sem espaço aqui');
-          },
-          r,
-        );
+/* ---------- painel em grade: VOCÊ de um lado, o móvel do outro ---------- */
+const node = (tag, cls, par, txt) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt != null) e.textContent = txt;
+  if (par) par.appendChild(e);
+  return e;
+};
+const drops_ = new Map(); // elemento -> destino de arrastar
+const tooSoon = () => performance.now() - openedAt < 400;
+function refresh() {
+  refreshLook();
+  if (openCont) restock(openCont);
+  if (bagOpen || openCont) show();
+}
+/* tira o item de onde estiver e devolve uma função que desfaz */
+function detach(it, from) {
+  if (from.type == 'grid') {
+    const i = from.list.indexOf(it),
+      pos = { gx: it.gx, gy: it.gy, r: it.r };
+    from.list.splice(i, 1);
+    return () => from.list.splice(i, 0, Object.assign(it, pos));
+  }
+  const bag = from.type == 'hand' ? P.hands : P.wear;
+  bag[from.key] = null;
+  return () => (bag[from.key] = it);
+}
+function moveItem(it, from, to, x, y) {
+  if (to.type == 'grid' && to.max && D[it.id].s > to.max) return say('Grande demais pra esse bolso');
+  if (to.type == 'grid' && (it === to.holder || (to.pocket && it.inv && it.inv.length)))
+    return say('Esvazie antes de guardar');
+  const undo = detach(it, from);
+  let ok = false;
+  if (to.type == 'grid') {
+    if (x != null)
+      for (const r of [it.r || 0, it.r ? 0 : 1]) {
+        const [w, h] = shape(it, r),
+          cx = clamp(x, 0, to.dim[0] - w),
+          cy = clamp(y, 0, to.dim[1] - h);
+        if (freeAt(to.list, to.dim, it, cx, cy, r)) {
+          to.list.push(Object.assign(it, { gx: cx, gy: cy, r }));
+          ok = true;
+          break;
+        }
       }
+    ok = ok || insert(to.list, to.dim, it);
+  } else if (to.type == 'hand') ok = toHands(it);
+  else if (to.type == 'sling' && longW(it) && !P.wear.sling) {
+    P.wear.sling = it;
+    ok = true;
+  }
+  if (!ok) {
+    undo();
+    say(to.type == 'grid' ? 'Não cabe aí' : 'Não dá pra pôr aí');
+  } else snd('pick', 0.6);
+  refresh();
+}
+function dragStart(e, tile, it, from) {
+  e.preventDefault();
+  const x0 = e.clientX,
+    y0 = e.clientY;
+  let ghost = null;
+  const move = (ev) => {
+    if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 9) return;
+    if (!ghost) {
+      ghost = tile.cloneNode(true);
+      ghost.classList.add('ghost');
+      ghost.style.width = tile.offsetWidth + 'px';
+      ghost.style.height = tile.offsetHeight + 'px';
+      document.body.appendChild(ghost);
+      tile.classList.add('lifted');
+    }
+    ghost.style.left = ev.clientX - tile.offsetWidth / 2 + 'px';
+    ghost.style.top = ev.clientY - tile.offsetHeight / 2 + 'px';
+  };
+  const up = (ev) => {
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', up);
+    removeEventListener('pointercancel', up);
+    const gw = ghost && ghost.offsetWidth,
+      gh = ghost && ghost.offsetHeight;
+    ghost && ghost.remove();
+    tile.classList.remove('lifted');
+    if (tooSoon() || ev.type == 'pointercancel') return;
+    if (!ghost) {
+      sel = it;
+      show();
+      return;
+    }
+    let el = document.elementFromPoint(ev.clientX, ev.clientY);
+    while (el && !drops_.has(el)) el = el.parentElement;
+    if (!el) return;
+    const to = drops_.get(el);
+    if (to.type == 'grid') {
+      const box_ = el.getBoundingClientRect(),
+        cell_ = box_.width / to.dim[0];
+      moveItem(
+        it,
+        from,
+        to,
+        Math.round((ev.clientX - gw / 2 - box_.left) / cell_),
+        Math.round((ev.clientY - gh / 2 - box_.top) / cell_),
+      );
+    } else moveItem(it, from, to);
+  };
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
+}
+function tile(it, par, from, fixed) {
+  const t = node('div', 'item' + (it === sel ? ' sel' : ''), par);
+  const pic = node('img', null, t);
+  pic.src = thumb(it.id);
+  pic.alt = itemName(it);
+  pic.draggable = false;
+  const d = D[it.id],
+    n = d.gun ? it.load : d.uses ? it.uses : it.inv && it.inv.length ? it.inv.length : null;
+  if (n != null) node('em', null, t, n);
+  t.title = itemName(it);
+  if (fixed)
+    t.onclick = () => {
+      if (tooSoon()) return;
+      sel = it;
+      show();
+    };
+  else t.onpointerdown = (e) => dragStart(e, t, it, from);
+  return t;
+}
+/* grade: from descreve a lista */
+function gridBox(par, title, from, info) {
+  layout(from.list, from.dim);
+  const h = node('h4', null, par, title);
+  if (info) node('small', null, h, info);
+  const g = node('div', 'grid', par);
+  g.style.setProperty('--w', from.dim[0]);
+  g.style.setProperty('--h', from.dim[1]);
+  drops_.set(g, from);
+  for (const it of from.list) {
+    if (!(it.gx >= 0)) continue;
+    const [w, hh] = shape(it),
+      t = tile(it, g, from);
+    t.style.gridColumn = it.gx + 1 + ' / span ' + w;
+    t.style.gridRow = it.gy + 1 + ' / span ' + hh;
+  }
+  if (!from.list.length) node('span', 'empty', g, 'Vazio');
+  const over = from.list.filter((it) => !(it.gx >= 0));
+  if (over.length) {
+    const o = node('div', 'slotrow', par);
+    over.forEach((it) => tile(it, node('div', 'slot', o), from));
+  }
+}
+function slot(par, label, it, from, fixed, drop) {
+  const s = node('div', 'slot', par);
+  node('label', null, s, label);
+  if (it) tile(it, s, from, fixed);
+  if (drop) drops_.set(s, drop);
+}
+function mineSide(par) {
+  const hands = node('div', 'slotrow', par),
+    two = P.hands[0] && D[P.hands[0].id].h == 2;
+  [0, 1].forEach((i) => {
+    if (two && i) return;
+    slot(
+      hands,
+      two ? 'Duas mãos' : i ? 'Mão esq.' : 'Mão dir.',
+      P.hands[i],
+      { type: 'hand', key: i },
+      false,
+      { type: 'hand' },
+    );
+  });
+  slot(hands, 'Costas', P.wear.sling, { type: 'sling', key: 'sling' }, false, { type: 'sling' });
+  for (const pk of pockets())
+    gridBox(
+      par,
+      pk.n,
+      { type: 'grid', list: pk.it.inv, dim: gridFor(pk.it), max: pk.d.max, pocket: true, mine: true },
+      'só item pequeno'.slice(0, pk.d.max < 3 ? 99 : 0),
+    );
+  node('h4', null, par, 'Vestindo');
+  const worn = node('div', 'slotrow', par);
+  for (const [k, n] of [
+    ['torso', 'Tronco'],
+    ['legs', 'Pernas'],
+    ['hands', 'Luvas'],
+    ['back', 'Mochila'],
+  ])
+    slot(worn, n, P.wear[k], { type: 'worn', key: k }, true);
+}
+/* onde está o item selecionado */
+function whereIs(it) {
+  if (openCont && openCont.items.includes(it)) return { type: 'cont' };
+  const h = P.hands.indexOf(it);
+  if (h >= 0) return { type: 'hand', key: h };
+  for (const [k, w] of Object.entries(P.wear))
+    if (w === it) return { type: k == 'sling' ? 'sling' : 'worn', key: k };
+  for (const p of pockets())
+    if (p.it.inv.includes(it)) return { type: 'grid', list: p.it.inv, dim: gridFor(p.it) };
+  return null;
+}
+function actionBar(p) {
+  const bar = node('div', 'bar_', p),
+    at = sel && whereIs(sel);
+  if (!at) {
+    sel = null;
+    node('p', 'hint', bar, 'Toque num item pra ver o que dá pra fazer, ou arraste pra mover.');
+    return;
+  }
+  const it = sel,
+    d = D[it.id],
+    o = openCont,
+    info = node('div', 'info_', bar);
+  node('b', null, info, itemName(it));
+  node(
+    'small',
+    null,
+    info,
+    (at.type == 'cont' ? 'no móvel · ' : 'com você · ') +
+      (d.dmg ? stats(d) + ' · ' : '') +
+      (d.prot ? 'proteção ' + Math.round(d.prot * 100) + '% · ' : '') +
+      weightOf(it).toFixed(1) +
+      ' kg' +
+      (d.gun ? ' · ' + it.load + ' bala(s)' : ''),
+  );
+  const row = node('div', 'btns', bar);
+  const btn = (txt, sound, fn, main) => {
+    const b = node('button', main ? 'main' : '', row, txt);
+    b.onclick = () => {
+      if (tooSoon()) return;
+      if (sound) snd(sound, 0.6);
+      fn();
+      refresh();
+    };
+  };
+  if (at.type == 'cont') {
+    btn(
+      '← Pegar',
+      'pick',
+      () => {
+        if (take(it)) o.items.splice(o.items.indexOf(it), 1);
+        else say(d.h == 2 ? 'Precisa das duas mãos livres' : 'Não cabe em você agora');
+      },
+      true,
+    );
+    return;
+  }
+  if (o)
+    btn(
+      'Guardar no móvel →',
+      'pick',
+      () => {
+        const undo = detach(it, at.type == 'worn' || at.type == 'sling' ? at : at);
+        if (!add2(o, it)) {
+          undo();
+          say('Sem espaço aqui');
+        }
+      },
+      true,
+    );
+  if (at.type == 'worn') {
+    btn('Tirar', 'wear', () => {
+      if (it.inv) {
+        it.inv.forEach((x) => dropItem(x, P.x, P.z));
+        it.inv = [];
+      }
+      P.wear[at.key] = null;
+      if (!toHands(it)) dropItem(it, P.x, P.z);
     });
     return;
   }
-  const acts = (it, r, inHand) => {
-    const d = D[it.id];
-    if (d.food || d.drink || d.heal) btn(useLabel(it), () => consume(it), r);
-    if (d.dmg && P.hands[0] !== it) btn('Equipar', () => equip(it), r);
-    if (inHand && longW(it) && !P.wear.sling)
-      btn(
-        'Nas costas',
-        () => {
-          P.hands[P.hands.indexOf(it)] = null;
-          P.wear.sling = it;
-        },
-        r,
-      );
-    if (d.wear) btn('Vestir', () => wearItem(it), r);
-    if (inHand) {
-      btn(
-        'Guardar',
-        () => {
-          const i = P.hands.indexOf(it);
-          P.hands[i] = null;
-          if (!stash(it)) {
-            P.hands[i] = it;
-            say('Não cabe nos bolsos nem na mochila');
-          }
-        },
-        r,
-      );
-    } else if (!d.dmg)
-      btn(
-        'Segurar',
-        () => {
-          removeFromMe(it);
-          if (!toHands(it)) {
-            stash(it);
-            say('Mãos ocupadas');
-          }
-        },
-        r,
-      );
-    btn(
-      'Largar',
-      () => {
-        removeFromMe(it);
-        dropItem(it, P.x, P.z);
-      },
-      r,
-    );
-  };
-  el('h3', 'Mãos');
-  if (!P.hands[0] && !P.hands[1]) el('small', 'Vazias');
-  P.hands.forEach((it, i) => {
-    if (it)
-      acts(
-        it,
-        row(it, D[it.id].h == 2 ? 'nas duas mãos' : i ? 'mão esquerda' : 'mão direita'),
-        true,
-      );
-  });
-  for (const pk of pockets()) {
-    el('h3', pk.n + ' · ' + used(pk.it.inv) + '/' + pk.d.cap + ' · item até tamanho ' + pk.d.max);
-    slots(used(pk.it.inv), pk.d.cap);
-    pk.it.inv.forEach((it) => acts(it, row(it), false));
+  if (d.food || d.drink || d.heal)
+    btn(useLabel(it), d.heal ? 'wear' : 'pick', () => consume(it), !o);
+  if (d.dmg && P.hands[0] !== it) btn('Equipar', null, () => equip(it), !o);
+  if (d.wear) btn('Vestir', 'wear', () => wearItem(it), !o);
+  if (at.type == 'hand') {
+    if (longW(it) && !P.wear.sling)
+      btn('Nas costas', 'pick', () => {
+        detach(it, at);
+        P.wear.sling = it;
+      });
+    btn(o ? 'Pro bolso' : 'Guardar', 'pick', () => {
+      const undo = detach(it, at);
+      if (!stash(it)) {
+        undo();
+        say('Não cabe nos bolsos nem na mochila');
+      }
+    });
   }
-  if (P.wear.sling) {
-    const it = P.wear.sling;
-    el('h3', 'Nas costas');
-    const r = row(it);
-    btn('Equipar', () => equip(it), r);
-    btn(
-      'Largar',
-      () => {
-        P.wear.sling = null;
-        dropItem(it, P.x, P.z);
-      },
-      r,
-    );
-  }
-  el('h3', 'Vestindo');
-  Object.entries(P.wear).forEach(([k, it]) => {
-    if (!it || k == 'sling') return;
-    const r = row(
-      it,
-      D[it.id].prot
-        ? 'proteção ' + Math.round(D[it.id].prot * 100) + '%'
-        : D[it.id].cap
-          ? D[it.id].cap + ' espaços'
-          : '',
-    );
-    btn(
-      'Tirar',
-      () => {
-        if (it.inv) {
-          it.inv.forEach((x) => dropItem(x, P.x, P.z));
-          it.inv = [];
+  if (at.type == 'grid') {
+    if (!d.dmg)
+      btn('Segurar', 'pick', () => {
+        const undo = detach(it, at);
+        if (!toHands(it)) {
+          undo();
+          say('Mãos ocupadas');
         }
-        P.wear[k] = null;
-        if (!toHands(it)) dropItem(it, P.x, P.z);
-      },
-      r,
-    );
+      });
+    if (shape(it)[0] != shape(it)[1])
+      btn('Girar', null, () => {
+        const r = it.r ? 0 : 1;
+        if (freeAt(at.list, at.dim, it, it.gx, it.gy, r)) it.r = r;
+        else say('Sem espaço pra girar');
+      });
+  }
+  btn('Largar no chão', 'drop', () => {
+    detach(it, at);
+    dropItem(it, P.x, P.z);
   });
+}
+function show() {
+  const p = $('panel'),
+    scroll = [...p.querySelectorAll('.side')].map((e) => e.scrollTop);
+  p.style.display = 'flex';
+  p.className = 'inv';
+  p.innerHTML = '';
+  drops_.clear();
+  const head = node('h2', null, p, openCont ? openCont.k.n : 'Inventário');
+  node('small', null, head, load().toFixed(1) + ' kg com você');
+  node('button', null, head, 'Fechar').onclick = () => !tooSoon() && closePanel();
+  const cols = node('div', 'cols', p),
+    mine = node('section', 'side mine', cols);
+  node('h3', null, mine, openCont ? 'COM VOCÊ' : 'NO CORPO E NAS MÃOS');
+  mineSide(mine);
+  if (openCont) {
+    const other = node('section', 'side other', cols);
+    node('h3', null, other, 'NO MÓVEL');
+    gridBox(other, openCont.k.n, {
+      type: 'grid',
+      list: openCont.items,
+      dim: openCont.k.grid,
+    });
+  }
+  actionBar(p);
+  [...p.querySelectorAll('.side')].forEach((e, i) => (e.scrollTop = scroll[i] || 0));
 }

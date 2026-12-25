@@ -109,6 +109,10 @@ function breakHit(o, dmg) {
       snd(o.type == 'door' ? 'wood' : 'crack', near(o, 30));
       say(o.type == 'door' ? 'Arrombaram uma porta!' : 'Quebraram uma janela!');
     }
+  } else if (o.build) {
+    removeBuild(o, 1);
+    snd('wood', near(o, 30));
+    say(o.k.n + ' foi derrubada');
   } else {
     o.items.forEach((i) => dropItem(i, o.x, o.z));
     S.remove(o.g);

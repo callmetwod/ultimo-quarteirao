@@ -127,6 +127,7 @@ function update(dt) {
   clock += dt;
   survivalTick(dt);
   shelterTick(dt);
+  memoryTick(dt);
   updateZ(dt, night);
   survivorsTick(dt);
   gunsTick(dt);
@@ -401,6 +402,7 @@ function reset() {
   doors = [];
   drops = [];
   zombies = [];
+  builds = [];
   furnitureCount = 0;
   pm = null;
   closePanel();
@@ -428,6 +430,7 @@ function reset() {
     rep: 0,
     bleed: false,
     grace: 0,
+    seen: ['c0'],
   });
   grab = null;
   wake();
