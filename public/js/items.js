@@ -177,8 +177,10 @@ const spaceText = (d) =>
 /* texto curto do que a peça protege */
 const coverText = (d) =>
   Object.entries(d.cover || {})
-    .map(([z, [bite, scratch]]) => ZONES[z].n + ': mordida ' + Math.round(bite * 100) + '%, arranhão ' + Math.round(scratch * 100) + '%')
-    .join(' · ');
+    .map(([z, [bite, scratch]]) => ZONES[z].n + ' (' + Math.round(bite * 100) + '% da mordida, ' + Math.round(scratch * 100) + '% do arranhão)')
+    .join(' e ');
+D.espingarda.strap = true; // tem bandoleira
+D.pistola.belt = D.faca.belt = true; // vai na cintura
 const mk = (id) => {
   const it = { id };
   if (D[id].uses) it.uses = D[id].uses;

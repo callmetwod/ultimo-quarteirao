@@ -76,13 +76,16 @@ function moveItem(it, from, to, x, y) {
       }
     ok = ok || insert(to.list, to.dim, it);
   } else if (to.type == 'hand') ok = toHands(it);
-  else if (to.type == 'sling' && longW(it) && !P.wear.sling) {
+  else if (to.type == 'sling' && canSling(it) && !P.wear.sling) {
     P.wear.sling = it;
+    ok = true;
+  } else if (to.type == 'holster' && D[it.id].belt && !P.wear.holster && P.wear.legs) {
+    P.wear.holster = it;
     ok = true;
   }
   if (!ok) {
     undo();
-    say(to.type == 'grid' ? 'Não cabe aí' : 'Não dá pra pôr aí');
+    say(to.type == 'sling' ? slingWhy(it) : to.type == 'holster' ? 'Na cintura só vai pistola ou faca, e de calça' : to.mine ? FULL : to.type == 'grid' ? 'Não cabe aí' : 'Libere as mãos primeiro');
   } else {
     if (buying) s.credit -= valueOf(it);
     if (offering) s.credit += sellValue(it);
@@ -205,6 +208,7 @@ function mineSide(par) {
     );
   });
   slot(hands, 'Costas', P.wear.sling, { type: 'sling', key: 'sling' }, false, { type: 'sling' });
+  slot(hands, 'Cintura', P.wear.holster, { type: 'sling', key: 'holster' }, false, { type: 'holster' });
   for (const pk of pockets())
     gridBox(
       par,
@@ -212,8 +216,7 @@ function mineSide(par) {
       { type: 'grid', list: pk.it.inv, dim: gridFor(pk.it), max: pk.d.max, pocket: true, mine: true },
       'só item pequeno'.slice(0, pk.d.max < 3 ? 99 : 0),
     );
-  const worn_ = node('h4', null, par, 'Vestindo');
-  node('small', null, worn_, 'segura ' + Math.round(protTotal(0) * 100) + '% das mordidas, ' + Math.round(protTotal(1) * 100) + '% dos arranhões');
+  node('h4', null, par, 'Vestindo');
   const worn = node('div', 'slotrow', par);
   for (const [k, n] of [
     ['torso', 'Tronco'],
@@ -222,6 +225,22 @@ function mineSide(par) {
     ['back', 'Mochila'],
   ])
     slot(worn, n + (P.wear[k] && D[P.wear[k].id].cap ? ' · ' + D[P.wear[k].id].cap : ''), P.wear[k], { type: 'worn', key: k }, true);
+  bodyTable(par);
+}
+/* quanto a roupa segura em cada parte do corpo */
+function bodyTable(par) {
+  node('h4', null, par, 'Chance da roupa segurar o ataque');
+  const t = node('div', 'body_', par);
+  for (const head of ['', 'Mordida', 'Arranhão']) node('b', null, t, head);
+  for (const [zone, z] of Object.entries(ZONES)) {
+    node('span', null, t, z.n[0].toUpperCase() + z.n.slice(1));
+    for (const k of [0, 1]) {
+      const v = Math.round(protAt(zone, k) * 100),
+        m = node('div', 'meter', t);
+      node('i', null, m).style.width = v + '%';
+      node('span', null, m, v ? v + '%' : 'nada');
+    }
+  }
 }
 /* onde está o item selecionado */
 function whereIs(it) {
@@ -230,7 +249,7 @@ function whereIs(it) {
   const h = P.hands.indexOf(it);
   if (h >= 0) return { type: 'hand', key: h };
   for (const [k, w] of Object.entries(P.wear))
-    if (w === it) return { type: k == 'sling' ? 'sling' : 'worn', key: k };
+    if (w === it) return { type: k == 'sling' || k == 'holster' ? 'sling' : 'worn', key: k };
   for (const p of pockets())
     if (p.it.inv.includes(it)) return { type: 'grid', list: p.it.inv, dim: gridFor(p.it) };
   return null;
@@ -259,7 +278,7 @@ function actionBar(p) {
       ' kg' +
       (d.gun ? ' · ' + it.load + ' bala(s)' : ''),
   );
-  if (d.cover) node('small', 'cover', info, coverText(d));
+  if (d.cover) node('small', 'cover', info, 'Vestida, segura o ataque em: ' + coverText(d));
   else if (d.wear) node('small', 'cover', info, 'não protege de mordida nem arranhão');
   const row = node('div', 'btns', bar);
   const btn = (txt, sound, fn, main) => {
@@ -279,7 +298,7 @@ function actionBar(p) {
         null,
         () => {
           if (s.credit < valueOf(it)) return say('Falta crédito. Ofereça alguma coisa antes');
-          if (!take(it)) return say('Não cabe em você agora');
+          if (!take(it)) return say(noRoom(it));
           s.items.splice(s.items.indexOf(it), 1);
           s.credit -= valueOf(it);
           snd('pick', 0.6);
@@ -301,7 +320,7 @@ function actionBar(p) {
       'pick',
       () => {
         if (take(it)) o.items.splice(o.items.indexOf(it), 1);
-        else say(d.h == 2 ? 'Precisa das duas mãos livres' : 'Não cabe em você agora');
+        else say(noRoom(it));
       },
       true,
     );
@@ -333,19 +352,21 @@ function actionBar(p) {
   }
   if (d.food || d.drink || d.heal)
     btn(useLabel(it), d.heal ? 'wear' : 'pick', () => consume(it), !o);
-  if (d.dmg && P.hands[0] !== it) btn('Equipar', null, () => equip(it), !o);
+  if (d.dmg && P.hands[0] !== it) btn(at.type == 'sling' ? 'Sacar' : 'Equipar', null, () => equip(it), !o);
   if (d.wear) btn('Vestir', 'wear', () => wearItem(it), !o);
   if (at.type == 'hand') {
-    if (longW(it) && !P.wear.sling)
-      btn('Nas costas', 'pick', () => {
+    const place = holds(it);
+    if (place)
+      btn(place == 'sling' ? 'Nas costas' : 'Na cintura', 'pick', () => {
         detach(it, at);
-        P.wear.sling = it;
+        P.wear[place] = it;
       });
+    else if (longW(it)) btn('Nas costas', null, () => say(slingWhy(it)));
     btn(o ? 'Pro bolso' : 'Guardar', 'pick', () => {
       const undo = detach(it, at);
       if (!stash(it)) {
         undo();
-        say('Não cabe nos bolsos nem na mochila');
+        say(FULL);
       }
     });
   }
@@ -355,7 +376,7 @@ function actionBar(p) {
         const undo = detach(it, at);
         if (!toHands(it)) {
           undo();
-          say('Mãos ocupadas');
+          say('Libere uma mão primeiro');
         }
       });
     if (shape(it)[0] != shape(it)[1])

@@ -442,7 +442,7 @@ function reset() {
     food: 80,
     water: 80,
     hands: [null, null],
-    wear: { legs: mk('jeans'), torso: null, hands: null, back: null, sling: null },
+    wear: { legs: mk('jeans'), torso: null, hands: null, back: null, sling: null, holster: null },
     cd: 0,
     swing: 0,
     run: false,

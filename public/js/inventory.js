@@ -13,6 +13,11 @@ const pockets = () =>
   ]
     .filter(([k]) => P.wear[k])
     .map(([k, n]) => ({ it: P.wear[k], n, d: D[P.wear[k].id] }));
+const FULL = 'Você não tem espaço. Libere o inventário ou fique com as mãos livres';
+const noRoom = (it) =>
+  D[it.id].h == 2
+    ? 'Essa precisa das duas mãos: libere as mãos pra pegar'
+    : FULL;
 const carried = () => [...P.hands.filter(Boolean), ...pockets().flatMap((p) => p.it.inv)];
 /* ---------- grade ---------- */
 const shape = (it, r = it.r) => {

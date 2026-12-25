@@ -70,6 +70,15 @@ button:active {
   text-align: center;
   text-shadow: 0 1px 4px #000;
   pointer-events: none;
+  z-index: 8;
+}
+#msg:not(:empty) {
+  width: fit-content;
+  max-width: 80%;
+  margin: 0 auto;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: #000a;
 }
 #stick {
   position: fixed;
@@ -740,6 +749,36 @@ button.act,
 }
 .need i.no {
   color: #c97a6a;
+}
+.body_ {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 2px 8px;
+  align-items: center;
+  max-width: 260px;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.body_ b {
+  font-weight: 600;
+  color: #9a958a;
+}
+.meter {
+  position: relative;
+  height: 14px;
+  border-radius: 3px;
+  background: #ffffff14;
+  overflow: hidden;
+}
+.meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #4f7a44;
+}
+.meter span {
+  position: relative;
+  padding-left: 5px;
+  line-height: 14px;
 }
 .info_ small.cover {
   display: block;

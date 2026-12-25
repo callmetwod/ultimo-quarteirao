@@ -264,31 +264,52 @@ function useHeld() {
   say(verb + ': ' + D[it.id].n);
   refreshLook();
 }
-// libera as mãos: arma comprida vai pras costas, o resto pro bolso ou mochila
+// libera as mãos: arma comprida vai pras costas, pistola e faca na cintura, o resto pro bolso
+const canSling = (it) => longW(it) && (D[it.id].strap || !!P.wear.back);
+const slingWhy = (it) =>
+  P.wear.sling
+    ? 'Já tem uma arma nas costas'
+    : !longW(it)
+      ? 'Só arma comprida vai nas costas'
+      : 'Sem bandoleira: precisa de uma mochila pra prender nas costas';
+const holds = (it) =>
+  canSling(it) && !P.wear.sling ? 'sling' : D[it.id].belt && !P.wear.holster && P.wear.legs ? 'holster' : null;
+const sheathed = () => P.wear.sling || P.wear.holster;
 function stowLabel() {
   const it = P.hands[0] || P.hands[1];
-  if (!it) return P.wear.sling ? 'Sacar' : null;
-  if (longW(it) && !P.wear.sling) return 'Nas costas';
+  if (!it) return sheathed() ? 'Sacar' : null;
+  const at = holds(it);
+  if (at) return at == 'sling' ? 'Nas costas' : 'Na cintura';
   return it.id == 'tabua' ? null : 'Guardar';
 }
 function stow() {
   const label = stowLabel();
   if (grab || !label) return;
-  if (label == 'Sacar') equip(P.wear.sling);
+  if (label == 'Sacar') equip(sheathed());
   else {
     const i = P.hands[0] ? 0 : 1,
       it = P.hands[i];
     P.hands[i] = null;
-    if (label == 'Nas costas') P.wear.sling = it;
+    const at = holds(it);
+    if (at) P.wear[at] = it;
     else if (!stash(it)) {
       P.hands[i] = it;
-      say('Não cabe nos bolsos nem na mochila');
+      say(longW(it) ? slingWhy(it) : FULL);
       return;
     }
     snd('pick', 0.6);
     say(label + ': ' + D[it.id].n);
   }
   refreshLook();
+}
+/* guarda a arma no lugar dela; senão no bolso; senão no chão */
+function putAway(it, hand) {
+  const at = holds(it);
+  if (at) P.wear[at] = it;
+  else if (!stash(it)) {
+    if (hand != null && !P.hands[hand]) P.hands[hand] = it;
+    else dropItem(it, P.x, P.z);
+  }
 }
 const longW = (it) => D[it.id].dmg && D[it.id].s >= 4;
 const stats = (d) =>
@@ -298,20 +319,15 @@ const stats = (d) =>
   (d.cd < 0.6 ? 'rápida' : d.cd < 0.9 ? 'média' : 'lenta') +
   (d.h == 2 ? ' · 2 mãos' : '');
 function equip(it) {
-  const fromSling = P.wear.sling === it;
-  if (fromSling) P.wear.sling = null;
+  if (P.wear.sling === it) P.wear.sling = null;
+  else if (P.wear.holster === it) P.wear.holster = null;
   else removeFromMe(it);
   const two = D[it.id].h == 2;
   for (let i = 0; i < 2; i++) {
     const o = P.hands[i];
     if (!o || !(two || i == 0 || D[o.id].h == 2)) continue;
     P.hands[i] = null;
-    if (longW(o) && !P.wear.sling) P.wear.sling = o;
-    else if (!stash(o)) {
-      const j = i == 0 && !two ? 1 : -1;
-      if (j > 0 && !P.hands[j]) P.hands[j] = o;
-      else dropItem(o, P.x, P.z);
-    }
+    putAway(o, i == 0 && !two ? 1 : null);
   }
   P.hands[0] = it;
   snd(it.id == 'faca' ? 'equip' : 'pick', 0.6);
@@ -467,9 +483,7 @@ function use() {
       snd('pick', 0.6);
       say('Pegou: ' + D[o.it.id].n);
     } else
-      say(
-        D[o.it.id].h == 2 ? 'Precisa das duas mãos livres' : 'Não cabe. Libere as mãos ou o bolso',
-      );
+      say(noRoom(o.it));
     refreshLook();
   } else if (k == 'cont') {
     openCont = o;

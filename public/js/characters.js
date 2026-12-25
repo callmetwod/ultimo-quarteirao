@@ -91,7 +91,8 @@ function person(o) {
   if (o.pack) {
     const q = packModel(o.pack[0], spine);
     q.scale.setScalar(o.pack[1]);
-    q.position.set(0, 0.34 - 0.29 * o.pack[1], -0.125 - 0.13 * o.pack[1]);
+    // com arma sem bandoleira presa ali, a mochila fica um pouco mais afastada das costas
+    q.position.set(0, 0.34 - 0.29 * o.pack[1], -0.125 - 0.13 * o.pack[1] - (o.pack[2] || 0));
     q.rotation.y = Math.PI;
     for (const d of [-1, 1]) b(spine, 0.05, 0.52, 0.02, 0x2c241a, d * 0.14, 0.34, 0.15);
   }
@@ -260,11 +261,31 @@ let pm = null,
   grab = null,
   openedAt = 0;
 /* monta o jogador de novo com o que ele está vestindo e segurando */
+/* a arma guardada, pendurada no corpo */
+function carriedModel(id) {
+  const g = new THREE.Group(),
+    tool = new THREE.Group();
+  if (TOOLS[id]) {
+    TOOLS[id](tool);
+    bake(tool);
+  } else tool.add(itemMesh(id));
+  g.add(tool);
+  return g;
+}
 function refreshLook() {
+  // sem mochila e sem bandoleira a arma não fica nas costas
+  const loose = P.wear.sling;
+  if (loose && !canSling(loose)) {
+    P.wear.sling = null;
+    if (!toHands(loose)) dropItem(loose, P.x, P.z);
+    say(D[loose.id].n + ' saiu das costas junto com a mochila');
+  }
   const t = P.wear.torso,
     l = P.wear.legs,
     b = P.wear.back,
     old = pm;
+  const slung = P.wear.sling && D[P.wear.sling.id],
+    wedged = !!(b && slung && !slung.strap);
   pm = person({
     skin: 0xb98463,
     shirt: t && t.id == 'moletom' ? D[t.id].c : 0x66705c,
@@ -275,7 +296,7 @@ function refreshLook() {
     beard: 0x3b2618,
     gloves: P.wear.hands ? D[P.wear.hands.id].c : null,
     sleeves: !!t,
-    pack: b ? [D[b.id].c, b.id == 'trilha' ? 1.1 : 0.85] : null,
+    pack: b ? [D[b.id].c, b.id == 'trilha' ? 1.1 : 0.85, wedged ? 0.08 : 0] : null,
     blink: true,
   });
   if (old) {
@@ -286,18 +307,25 @@ function refreshLook() {
   }
   if (P.wear.sling) {
     const id = P.wear.sling.id,
-      g = new THREE.Group(),
-      tool = new THREE.Group();
-    if (TOOLS[id]) {
-      TOOLS[id](tool);
-      if (D[id].gun) tool.rotation.x = -Math.PI / 2;
-      else tool.position.y = -0.2;
-      bake(tool);
-    } else tool.add(itemMesh(id));
-    g.add(tool);
-    g.position.set(0, 0.34, b ? -0.45 : -0.18);
+      g = carriedModel(id),
+      tool = g.children[0];
+    if (D[id].gun) tool.rotation.x = -Math.PI / 2;
+    else tool.position.y = -0.2;
+    // entre a mochila e as costas, ou por cima da mochila quando tem bandoleira
+    g.position.set(0, 0.34, wedged ? -0.175 : b ? -0.45 : -0.17);
     g.rotation.z = 0.8;
     pm.spine.add(g);
+    if (D[id].strap)
+      box(0.055, 0.82, 0.015, 0x3a2b1c, 0, 0.3, 0.148, pm.spine).rotation.z = 0.8;
+  }
+  if (P.wear.holster) {
+    const id = P.wear.holster.id,
+      gun = !!D[id].gun,
+      g = carriedModel(id);
+    g.children[0].rotation.x = gun ? Math.PI / 2 : Math.PI;
+    g.position.set(gun ? -0.255 : 0.255, gun ? -0.01 : 0.03, 0.02);
+    pm.hips.add(g);
+    box(0.05, gun ? 0.16 : 0.12, 0.11, 0x2c241a, gun ? -0.235 : 0.235, -0.07, 0.02, pm.hips);
   }
   P.hands.forEach((it, i) => {
     if (!it) return;

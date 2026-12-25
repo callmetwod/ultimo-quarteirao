@@ -67,7 +67,7 @@ cv.onpointerup = (e) => {
         restock(openCont);
         refreshLook();
         show();
-      } else say('Não cabe em você agora');
+      } else it && say(noRoom(it));
     }
   }
   look = null;
