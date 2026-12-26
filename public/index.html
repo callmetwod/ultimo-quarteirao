@@ -117,11 +117,31 @@
           <path d="M3 8h11v9H3zM16 12h6M19 9l3 3-3 3" /></svg
         ><span id="gTxt">Arrastar</span>
       </button>
+      <button id="bCraft" class="act sm" aria-label="Criar">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 4a5 5 0 006 6l-3 3-3-3-8 9-3-3 9-8-3-3 3-3z" /></svg
+        ><span>Criar</span>
+      </button>
       <button id="bBag" class="act sm">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 9a6 6 0 0112 0v11H6zM9 9V5h6v4M9 14h6v6H9z" /></svg
         ><span>Inventário</span>
       </button>
+    </div>
+    <div id="guns">
+      <button id="w1" aria-label="Sacar arma das costas" hidden>
+        <small>1 · costas</small><img alt="" /><em></em>
+      </button>
+      <button id="w2" aria-label="Sacar arma da cintura" hidden>
+        <small>2 · cintura</small><img alt="" /><em></em>
+      </button>
+    </div>
+    <div id="craft" hidden>
+      <header>
+        <h2>Criar</h2>
+        <button id="craftShut">Fechar</button>
+      </header>
+      <div id="craftList"></div>
     </div>
     <div id="state" aria-live="polite"></div>
     <div id="radio" hidden><b id="radioWho">RÁDIO</b><span id="radioTxt"></span></div>
@@ -152,17 +172,34 @@
         </div>
         <button id="base" hidden>Marcar esta casa como base</button>
         <button id="restart">Recomeçar do zero</button>
-        <button id="toMenu" hidden>Sair da prévia</button>
+        <button id="toMenu">Voltar pro menu</button>
       </div>
     </div>
     <div id="loading">
       <p>Montando o bairro…</p>
       <div class="bar"><i></i></div>
+      <button id="stump" aria-label="Arrancar a ferramenta do toco">
+        <svg viewBox="0 0 200 170" aria-hidden="true">
+          <g id="tool"></g>
+          <path d="M52 112h96l8 52H44z" fill="#5a3b24" />
+          <ellipse cx="100" cy="112" rx="48" ry="13" fill="#a57c4f" />
+          <ellipse cx="100" cy="112" rx="30" ry="8" fill="none" stroke="#7d5a37" stroke-width="3" />
+        </svg>
+      </button>
+      <p id="pullHint">Toque pra arrancar do toco!</p>
+      <button id="enter" hidden>Entrar no bairro</button>
       <small id="loadTip"></small>
+    </div>
+    <div id="hello" hidden>
+      <form id="helloForm">
+        <label for="helloName">Como te chamam, sobrevivente?</label>
+        <input id="helloName" maxlength="16" autocomplete="nickname" placeholder="Seu nome" />
+        <small>Aparece no ranking, pra todo mundo que joga.</small>
+        <button>Pronto</button>
+      </form>
     </div>
     <div id="intro" hidden>
       <p id="introText" aria-live="polite"></p>
-      <input id="introName" maxlength="16" placeholder="Seu nome (pros recordes)" hidden />
       <div>
         <button id="introSkip">Pular</button>
         <button id="introNext">Continuar</button>
@@ -195,6 +232,9 @@
         </section>
         <section id="vRec" hidden>
           <label>Seu nome <input id="playerName" maxlength="16" autocomplete="off" /></label>
+          <h3>Ranking mundial</h3>
+          <ol id="worldList"></ol>
+          <h3>Neste aparelho</h3>
           <ol id="recList"></ol>
           <button class="back">Voltar</button>
         </section>
@@ -301,6 +341,7 @@
     <script src="js/story.js"></script>
     <script src="js/craft.js"></script>
     <script src="js/records.js"></script>
+    <script src="js/intro.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>

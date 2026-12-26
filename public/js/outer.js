@@ -138,18 +138,25 @@ function outerRoads() {
   box(3.4, 0.02, 2 * N, 0x6b5440, -ESTRADA, 0.015, 0); // estrada de terra da roça
 }
 
-function buildOuter() {
+/* em etapas (yield) pro carregamento não travar o toque */
+function* buildOuter() {
   outerRoads();
-  for (const [x0, z0, col, front, plan, mirror, style] of OUTER_HOMES)
+  let n = 0;
+  for (const [x0, z0, col, front, plan, mirror, style] of OUTER_HOMES) {
     home(x0, z0, col, front, plan, mirror, style);
+    if (++n % 3 == 0) yield;
+  }
   for (const s of OUTER_SHOPS) {
     const [x0, z0, w, d] = s.at;
     house(x0, z0, w, d, s.col, s.door, s.win, s.style, true);
     signBoard(s.sign, s.tone, x0 + (w - 1) / 2, 2.48, z0 + d - 0.38, 0);
     for (const [kind, x, z, face, must] of s.stuff)
       furniture(kind, x, z, face, must, kind == 'geladeira');
+    yield;
   }
   for (const [x0, x1, z0, z1] of FIELDS) cornField(x0 + 1, x1 - 1, z0 + 1, z1 - 1);
+  yield;
+  yield;
   for (let i = 0; i < 10; i++) dropItem(mk('tabua'), -133, 52);
   dropItem(mk('galao'), -92, -1);
   dropItem(mk('galao'), -130, 50);
@@ -165,6 +172,7 @@ function buildOuter() {
     car(x, z, c, t);
   // mato mais fechado na roça, árvores soltas no resto
   for (let i = 0; i < 1100; i++) {
+    if (i % 100 == 99) yield;
     const west = i < 450,
       x = Math.round(fix(2 - N, west ? -CORE : N - 2)),
       z = Math.round(fix(2 - N, N - 2));

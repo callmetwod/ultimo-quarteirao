@@ -79,17 +79,106 @@ function make(r) {
   snd('cloth', 0.7);
   say('Feito: ' + D[r.out].n);
 }
+/* tela própria: um cartão por receita, com o que tem e o que falta */
+const BOOK_PLACE = Object.fromEntries(BOOKS.map(([place, id]) => [id, place]));
+const el = (tag, cls, par, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  par.appendChild(e);
+  return e;
+};
 function openCraft() {
+  if (grab) return;
   closePanel();
-  const known = CRAFTS.filter((r) => !r.book || knowsBook(r.book)),
-    hidden = CRAFTS.length - known.length;
-  ask(
-    'Criar',
-    known.map((r) => r.n + ': ' + needText(r)).join('\n') +
-      (hidden ? '\n\n' + hidden + ' receita(s) a descobrir. Procure livros por aí.' : ''),
-    [...known.filter(canMake).map((r) => ['Fazer: ' + r.n, () => make(r)]), ['Voltar']],
-  );
+  $('craft').hidden = false;
+  drawCraft();
 }
+const closeCraft = () => ($('craft').hidden = true);
+function drawCraft() {
+  const list = $('craftList');
+  list.replaceChildren();
+  for (const r of CRAFTS) {
+    const locked = r.book && !knowsBook(r.book),
+      card = el('div', 'recipe' + (locked ? ' locked' : canMake(r) ? ' ready' : ''), list);
+    el('img', null, card).src = thumb(r.out);
+    el('b', null, card, locked ? '???' : D[r.out].n);
+    const needs = el('p', null, card);
+    if (locked) {
+      el('span', null, needs, 'Ache o livro: ' + BOOK_PLACE[r.book]);
+      continue;
+    }
+    for (const [id, n] of Object.entries(r.needs))
+      el('span', count(id) >= n ? 'has' : 'lacks', needs, D[id].n + ' ' + count(id) + '/' + n);
+    if (r.fire) el('span', count('isqueiro') ? 'has' : 'lacks', needs, 'Isqueiro');
+    const go = el('button', null, card, 'Fazer');
+    go.disabled = !canMake(r);
+    go.onclick = () => {
+      make(r);
+      drawCraft();
+    };
+  }
+}
+$('craftShut').onclick = closeCraft;
+$('bCraft').onpointerdown = (e) => {
+  e.preventDefault();
+  $('craft').hidden ? openCraft() : closeCraft();
+};
+
+/* ---------- saque rápido: arma das costas e da cintura ---------- */
+const QUICK = [
+  { key: 'sling', el: 'w1', fits: (it) => longW(it) },
+  { key: 'holster', el: 'w2', fits: (it) => !!D[it.id].belt },
+];
+/* a arma daquele lugar: guardada nele, ou já na mão */
+const slotItem = (q) => P.wear[q.key] || P.hands.find((it) => it && q.fits(it)) || null;
+function quickDraw(n) {
+  const q = QUICK[n],
+    it = slotItem(q);
+  if (grab || !it || !running || paused) return;
+  closePanel();
+  closeCraft();
+  reloading = null;
+  const hand = P.hands.indexOf(it);
+  if (hand < 0) equip(it);
+  else {
+    // já está na mão: guarda de volta
+    P.hands[hand] = null;
+    putAway(it, hand);
+    if (P.hands[hand] !== it) snd('pick', 0.6);
+    else say(slingWhy(it));
+  }
+  refreshLook();
+}
+let quickKey = '';
+function quickTick() {
+  const items = QUICK.map(slotItem),
+    key = items
+      .map((it) => (it ? it.id + ':' + (it.load ?? '') + (P.hands.includes(it) ? '*' : '') : '-'))
+      .join('|');
+  if (key == quickKey) return;
+  quickKey = key;
+  QUICK.forEach((q, n) => {
+    const b = $(q.el),
+      it = items[n];
+    b.hidden = !it;
+    if (!it) return;
+    b.querySelector('img').src = thumb(it.id);
+    b.querySelector('em').textContent = D[it.id].gun ? it.load : '';
+    b.classList.toggle('on', P.hands.includes(it));
+  });
+  document.body.classList.toggle('armed', items.some(Boolean));
+}
+QUICK.forEach((q, n) => {
+  $(q.el).onpointerdown = (e) => {
+    e.preventDefault();
+    quickDraw(n);
+  };
+});
+addEventListener('keydown', (e) => {
+  if (e.code == 'Digit1') quickDraw(0);
+  if (e.code == 'Digit2') quickDraw(1);
+});
 
 /* pano mole rasga na mão; calça grossa só com faca */
 const TEAR = { lencol: false, moletom: false, jeans: true, cargo: true };

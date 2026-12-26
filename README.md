@@ -49,7 +49,9 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Lençol e moletom rasgam na mão; jeans, cargo e jaqueta só com faca.
 - Duas tiras de pano viram atadura. Outras receitas vêm de livros: delegacia (silenciador de
   garrafa), posto de saúde (kit médico) e a Venda do Seu Bento (água filtrada e fervida).
-- Recordes com nome, guardados no próprio aparelho.
+- Recordes com nome no aparelho e um ranking mundial (`src/worker.js`, banco D1). Cada aparelho tem
+  uma linha, com a melhor partida. É um placar de brincadeira: dá pra trapacear.
+- Botões **1** e **2** sacam a arma das costas e a da cintura (teclas 1 e 2 no computador).
 
 ## Controles
 
@@ -80,7 +82,8 @@ public/
     chunks.js    blocos do mapa, nível de detalhe e colisão por células
     outer.js     área nova do mapa: bairro novo, vila, roça e a venda
     craft.js     rasgar, criar e livros
-    records.js   recordes, abertura e dicas do carregamento
+    records.js   recordes e ranking mundial
+    intro.js     minijogo do carregamento e cena de abertura
   icons/
   sounds/        efeitos CC0
 docs/            prints e notas técnicas

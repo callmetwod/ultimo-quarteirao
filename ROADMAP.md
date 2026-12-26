@@ -100,7 +100,11 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Móvel arrastado encosta em porta e janela e aguenta mais
 - [x] Rasgar tecido, criar itens e livros que ensinam receitas
 - [x] Aviso de versão beta
-- [ ] Ranking online (precisa de um servidor pequeno)
+- [x] Ranking mundial (Worker + banco D1)
+- [x] Minijogo no carregamento, montado em etapas pra responder ao toque
+- [x] Abertura em cena 3D dentro do mapa, e nome do jogador na primeira vez
+- [x] Voltar pro menu pelo pause
+- [x] Tela própria pra criar, saque rápido (costas e cintura) e doze com chumbos
 
 ## Próximas etapas
 - [ ] Sobrevivência difícil no bairro: fome, infecção, base e hordas

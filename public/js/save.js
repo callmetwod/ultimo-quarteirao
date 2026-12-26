@@ -173,9 +173,29 @@ function restore(s) {
   marks();
   loaded = true;
 }
+/* jogo novo: apaga, monta o mapa limpo e passa pela abertura */
+function newGame() {
+  clearSave();
+  reset();
+  showIntro(start);
+}
+function newButton() {
+  const fresh = $('new');
+  let sure = false;
+  fresh.hidden = false;
+  fresh.textContent = 'Novo jogo';
+  fresh.onclick = () => {
+    if (!sure) {
+      sure = true;
+      fresh.textContent = 'Apagar o jogo salvo? Toque de novo';
+      return;
+    }
+    fresh.hidden = true;
+    newGame();
+  };
+}
 function setupMenu() {
-  const s = readSave(),
-    fresh = $('new');
+  const s = readSave();
   if (!s) {
     $('go').textContent = 'Novo jogo';
     $('go').onclick = () => showIntro(start);
@@ -183,7 +203,7 @@ function setupMenu() {
   }
   $('go').textContent = 'Continuar (dia ' + s.day + ')';
   $('go').onclick = () => {
-    fresh.hidden = true;
+    $('new').hidden = true;
     try {
       restore(s);
     } catch (e) {
@@ -193,19 +213,25 @@ function setupMenu() {
     }
     start();
   };
-  fresh.hidden = false;
-  let sure = false;
-  fresh.onclick = () => {
-    if (!sure) {
-      sure = true;
-      fresh.textContent = 'Apagar o jogo salvo? Toque de novo';
-      return;
-    }
-    fresh.hidden = true;
-    clearSave();
-    reset();
-    start();
+  newButton();
+}
+/* do pause pro menu, sem recarregar o mapa */
+function backToMenu() {
+  saveGame();
+  resume();
+  closePanel();
+  cancelPlacing();
+  running = false;
+  document.body.classList.add('menu');
+  $('screen').style.display = '';
+  menuView('vHome');
+  $('go').textContent = 'Continuar (dia ' + day + ')';
+  $('go').onclick = () => {
+    $('screen').style.display = 'none';
+    document.body.classList.remove('menu');
+    running = true;
   };
+  newButton();
 }
 addEventListener('pagehide', saveGame);
 document.addEventListener('visibilitychange', () => document.hidden && saveGame());

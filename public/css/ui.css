@@ -530,3 +530,173 @@ body:not(.menu) #ticker,
     system-ui,
     sans-serif;
 }
+
+/* ---------- criar ---------- */
+#bCraft {
+  position: fixed;
+  width: 50px;
+  height: 50px;
+  right: calc(66px + env(safe-area-inset-right));
+  top: calc(58px + env(safe-area-inset-top));
+}
+#bCraft span {
+  position: absolute;
+  opacity: 0;
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  #bCraft {
+    right: calc(136px + env(safe-area-inset-right));
+    top: calc(54px + env(safe-area-inset-top));
+  }
+}
+#craft {
+  position: fixed;
+  z-index: 6;
+  inset: 8px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  border: 1px solid #ffffff2b;
+  border-radius: 8px;
+  background: #15181cf5;
+}
+#craft[hidden],
+#guns button[hidden] {
+  display: none;
+}
+#craft header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#craft h2 {
+  margin: 0;
+  color: #ffb02e;
+  font:
+    600 20px Osw,
+    system-ui,
+    sans-serif;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+#craftShut {
+  padding: 6px 14px;
+}
+#craftList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  overflow: auto;
+  touch-action: pan-y;
+}
+.recipe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #ffffff22;
+  border-radius: 6px;
+  background: #202428;
+  text-align: center;
+}
+.recipe.ready {
+  border-color: #ffb02e;
+}
+.recipe.locked img {
+  filter: brightness(0) invert(0.35);
+}
+.recipe img {
+  width: 56px;
+  height: 56px;
+}
+.recipe p {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+}
+.recipe span {
+  display: block;
+}
+.recipe .has {
+  color: #9fd48a;
+}
+.recipe .lacks {
+  color: #ff7a66;
+}
+.recipe button {
+  width: 100%;
+  padding: 7px;
+}
+.recipe button:disabled {
+  opacity: 0.35;
+}
+
+/* ---------- saque rápido ---------- */
+#guns {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left));
+  top: calc(64px + env(safe-area-inset-top));
+  display: flex;
+  gap: 8px;
+}
+#guns button {
+  position: relative;
+  width: 74px;
+  height: 56px;
+  padding: 0;
+  background: #0009;
+}
+#guns button.on {
+  border-color: #ffb02e;
+  background: #3a2c10cc;
+}
+#guns img {
+  width: 48px;
+  height: 48px;
+  vertical-align: bottom;
+}
+#guns small {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  font-size: 9px;
+  opacity: 0.7;
+}
+#guns em {
+  position: absolute;
+  right: 5px;
+  bottom: 2px;
+  font:
+    700 14px Bc,
+    system-ui,
+    sans-serif;
+  font-style: normal;
+}
+@media (orientation: landscape) {
+  #guns {
+    left: 162px;
+    right: 270px;
+    top: auto;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    justify-content: center;
+    pointer-events: none;
+  }
+  #guns button {
+    pointer-events: auto;
+  }
+  body.armed #radio {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
+/* menu e abertura: nada do jogo por cima */
+body.menu #tut,
+body:has(#intro:not([hidden])) #ticker {
+  display: none;
+}
+/* aviso não cobre o tutorial */
+body:has(#tut:not([hidden])) #msg {
+  top: calc(140px + env(safe-area-inset-top));
+}

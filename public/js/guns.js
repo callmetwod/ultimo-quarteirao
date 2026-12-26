@@ -105,6 +105,18 @@ function damageTarget(o, dmg, head) {
   else if (Math.random() < 0.25) o.down = 2;
 }
 
+/* os nove chumbos abrem em leque a partir do cano */
+function pellets(from, to) {
+  const dist = Math.min(9, from.distanceTo(to) + 2),
+    dir = to.clone().sub(from).normalize();
+  return Array.from({ length: 9 }, () => {
+    const d = dir.clone();
+    d.x += rnd(-0.13, 0.13);
+    d.y += rnd(-0.07, 0.07);
+    d.z += rnd(-0.13, 0.13);
+    return from.clone().addScaledVector(d.normalize(), dist * rnd(0.7, 1));
+  });
+}
 function shoot(w) {
   const gun = D[w.id].gun;
   if (reloading) return;
@@ -119,7 +131,8 @@ function shoot(w) {
   const hit = aimShot(w),
     target = hit.o,
     dist = target ? Math.hypot(target.x - P.x, target.z - P.z) : gun.range;
-  muzzle(muzzlePoint(), hit.point);
+  const from = muzzlePoint();
+  muzzle(from, ...(gun.spread ? pellets(from, hit.point) : [hit.point]));
   P.kick = gun.spread ? 0.5 : 0.28;
   const quiet = w.sil > 0; // silenciador de garrafa: abafa, não cala
   gunshot(quiet ? 0.25 : gun.spread ? 1 : 0.8, gun.spread ? 0.6 : 1);

@@ -316,9 +316,9 @@ function restock(o) {
       o.shelves[i % n] + 0.03,
       i >= n * 3 ? -0.14 : 0.05,
     );
-    if (D[it.id].s >= 4) {
-      m.scale.setScalar(0.55);
-    }
+    // mochila é alta e funda: no móvel vai menor, pra não atravessar a prateleira
+    if (D[it.id].wear == 'back') m.scale.setScalar(0.42);
+    else if (D[it.id].s >= 4) m.scale.setScalar(0.55);
     m.scale.multiplyScalar(1.3);
     m.userData.i = i;
     o.stock.add(m);
@@ -496,7 +496,7 @@ function worksite(cx, cz) {
   }
 }
 
-function build() {
+function* build() {
   seed = 7;
   fixtures = [];
   homeDecor = [];
@@ -505,6 +505,7 @@ function build() {
   box(2 * N, 0.02, 3, 0x2e3033, 0, 0.008, 2);
   box(2 * N, 0.02, 3, 0x2e3033, 0, 0.009, SOUTH);
   fence();
+  yield;
   /* casa 1 (abrigo) */
   home(-16, -15, 0xc9b48a, 's', 'A', false);
   /* casa 2 */
@@ -519,13 +520,20 @@ function build() {
   dropItem(mk('pedecabra'), -5, 6);
   dropItem(mk('galao'), -10, 12);
   dropItem(mk('galao'), 11, 4);
+  yield;
   buildShelter();
   spawnSurvivors();
+  yield;
   buildTown();
+  yield;
   buildOutskirts(); // sempre por último: o save guarda móveis e portas pela ordem
-  buildCity();
-  buildOuter();
+  yield;
+  yield* buildCity();
+  yield;
+  yield* buildOuter();
+  yield;
   worksite(-11, -21);
+  yield;
   /* carros e árvores */
   [
     [2.4, 9, 0x3d6a8a, 'fusca'],
@@ -545,8 +553,11 @@ function build() {
     [-5, 0],
     [17, 8],
   ].forEach(([x, z]) => tree(x, z));
+  yield;
   extraFurniture();
+  yield;
   decorate();
+  yield;
   buildWalls();
   allKeys = conts.map((o) => o.key);
 }

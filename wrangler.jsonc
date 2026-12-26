@@ -1,8 +1,25 @@
 {
-  // Site estático servido pelo Cloudflare Workers
+  // Site estático servido pelo Cloudflare Workers, com um Worker pequeno só pro ranking
   "name": "ultimo-quarteirao",
   "compatibility_date": "2026-12-01",
+  "main": "src/worker.js",
   "preview_urls": true,
-  "previews": {},
-  "assets": { "directory": "./public" },
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ultimo-quarteirao-ranking",
+      "database_id": "3a2389e2-b916-425f-ac11-5281d7a9148e",
+    },
+  ],
+  // a prévia da dev usa o mesmo banco
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "ultimo-quarteirao-ranking",
+        "database_id": "3a2389e2-b916-425f-ac11-5281d7a9148e",
+      },
+    ],
+  },
 }

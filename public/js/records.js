@@ -1,5 +1,5 @@
 'use strict';
-// Recordes com nome, abertura do jogo novo e dicas. Os recordes ficam no aparelho.
+// Recordes com nome: os do aparelho e o ranking mundial (src/worker.js).
 
 const NAME_KEY = 'uq_name',
   RECORDS_KEY = 'uq_records';
@@ -34,67 +34,81 @@ function addRecord(days, kills) {
   try {
     localStorage.setItem(RECORDS_KEY, JSON.stringify(list));
   } catch (e) {}
+  sendBest().catch(() => {});
   return list.indexOf(entry) + 1; // 0 = ficou fora dos dez
 }
+/* ---------- ranking mundial ---------- */
+function playerId() {
+  try {
+    let id = localStorage.getItem('uq_id');
+    if (!id) {
+      id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem('uq_id', id);
+    }
+    return id;
+  } catch (e) {
+    return null;
+  }
+}
+async function world(entry) {
+  const id = playerId();
+  const res = await fetch('api/ranking' + (entry ? '' : '?p=' + id), {
+    method: entry ? 'POST' : 'GET',
+    body: entry && JSON.stringify({ player: id, ...entry }),
+    signal: AbortSignal.timeout?.(6000),
+  });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+/* manda a melhor partida do aparelho (também recupera quem morreu sem internet) */
+function sendBest() {
+  const best = records()[0];
+  if (!best || !playerName()) return world();
+  return world({ name: playerName(), days: best.days, kills: best.kills });
+}
+const row = (text, mine) => {
+  const li = document.createElement('li');
+  li.textContent = text;
+  if (mine) li.className = 'you';
+  return li;
+};
+const line = (r) => r.name + ' · ' + r.days + ' dia(s) · ' + r.kills + ' zumbis';
+async function showWorld() {
+  const el = $('worldList');
+  el.replaceChildren(row('Carregando…'));
+  try {
+    const list = await sendBest();
+    el.replaceChildren(
+      ...(list.length ? list.map((r) => row(line(r), r.you)) : [row('Ninguém ainda.')]),
+    );
+  } catch (e) {
+    el.replaceChildren(row('Sem conexão com o ranking.'));
+  }
+}
 function showRecords() {
+  showWorld();
   $('playerName').value = playerName();
   const list = records();
   $('recList').replaceChildren(
     ...(list.length
-      ? list.map((r) => {
-          const li = document.createElement('li');
-          li.textContent = r.name + ' · ' + r.days + ' dia(s) · ' + r.kills + ' zumbis · ' + r.at;
-          return li;
-        })
-      : [Object.assign(document.createElement('p'), { textContent: 'Ninguém ainda. Sobreviva.' })]),
+      ? list.map((r) => row(line(r) + ' · ' + r.at))
+      : [row('Ninguém ainda. Sobreviva.')]),
   );
   menuView('vRec');
 }
 $('recBtn').onclick = showRecords;
 $('playerName').oninput = () => setName($('playerName').value);
 
-/* ---------- abertura ---------- */
-const INTRO = [
-  '"…Belo Horizonte está um caos. Não saiam de casa, repito, não saiam…"',
-  'Você obedeceu. Trancou tudo e passou dias escutando gente se atacando na rua.',
-  'Hoje acabou a sua comida. A água, quase. Agora você TEM QUE sair.',
-  'Ande devagar e não faça barulho: eles seguem o som. O rádio fica baixinho, na sala.',
-];
-let introAt = 0,
-  afterIntro = null;
-function showIntro(then) {
-  afterIntro = then;
-  introAt = 0;
-  $('intro').hidden = false;
-  introStep();
+/* primeira vez no aparelho: como te chamam? */
+function askName() {
+  if (playerName()) return;
+  $('hello').hidden = false;
+  $('helloForm').onsubmit = (e) => {
+    e.preventDefault();
+    const v = cleanName($('helloName').value);
+    if (!v) return $('helloName').focus();
+    setName(v);
+    $('hello').hidden = true;
+  };
 }
-function introStep() {
-  const last = introAt == INTRO.length - 1;
-  const p = $('introText');
-  p.textContent = INTRO[introAt];
-  p.style.animation = 'none';
-  void p.offsetWidth; // reinicia o efeito de entrada
-  p.style.animation = '';
-  $('introName').hidden = !last || !!playerName();
-  $('introNext').textContent = last ? 'Sair de casa' : 'Continuar';
-}
-function endIntro() {
-  if ($('introName').value) setName($('introName').value);
-  $('intro').hidden = true;
-  afterIntro();
-}
-$('introNext').onclick = () => {
-  if (++introAt >= INTRO.length) return endIntro();
-  introStep();
-};
-$('introSkip').onclick = endIntro;
-
-/* uma dica enquanto o mapa é montado */
-$('loadTip').textContent = pick([
-  'Agachado, eles quase não te ouvem.',
-  'Empurre um móvel pra frente da porta antes de dormir.',
-  'Lençol na janela: quem não te vê não te procura.',
-  'Calça jeans só rasga com faca.',
-  'Tiro resolve um problema e chama vinte.',
-  'Mordida não tem cura. Não deixe chegar perto.',
-]);
+const cleanName = (v) => v.replace(/[^\p{L}\p{N} ._-]/gu, '').trim();

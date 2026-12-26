@@ -12,6 +12,7 @@ function offsetView() {
 }
 const contSound = (o, way) => snd((o.kind == 'geladeira' ? 'fridge' : 'cab') + way, 0.7);
 function closePanel() {
+  $('craft').hidden = true;
   if (openCont) contSound(openCont, 'Close');
   else if (bagOpen) snd('bag', 0.4, 0.85);
   if (openCont) openCont.open = false;

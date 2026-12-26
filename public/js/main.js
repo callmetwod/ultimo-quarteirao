@@ -411,7 +411,7 @@ function draw(dt) {
     camPos.set(o.x + Math.sin(f) * d, h ? WH - 0.25 : 2.7, o.z + Math.cos(f) * d);
     camAt.set(o.x, 0.95, o.z);
     offsetView();
-  } else if (document.body.classList.contains('menu')) tour();
+  } else if (document.body.classList.contains('menu')) cine ? cineTick(dt) : tour();
   else if (opts.fp) {
     eyes();
     if (bagOpen || trading) offsetView();
@@ -447,6 +447,7 @@ function draw(dt) {
   chunksTick(dt);
   ravenaTick(paused ? 0 : dt);
   hudTick();
+  quickTick();
   reticle();
   // encostado na parede a câmera chega perto demais: esconde o personagem
   pm.g.visible =
@@ -611,7 +612,11 @@ function emptyPantry() {
     if (o.show) restock(o);
   }
 }
+/* monta tudo de uma vez (recomeçar); no primeiro carregamento vai em etapas */
 function reset() {
+  for (const step_ of resetSteps());
+}
+function* resetSteps() {
   while (S.children.length) S.remove(S.children[0]);
   chunksReset();
   S.add(hemi, sun, sun.target, roomLight);
@@ -674,13 +679,16 @@ function reset() {
   camYaw = Math.PI;
   if (MAP == 'ravena') buildRavena();
   else {
-    build();
+    yield* build();
     buildScenery();
+    yield;
     placeBooks();
     emptyPantry();
   }
+  yield;
   buildFx();
   chunkify();
+  yield;
   makeGrid();
   refreshLook();
   if (MAP == 'bairro') for (let i = 0; i < 38; i++) spawnZ(false);
@@ -715,17 +723,17 @@ try {
   const b = +localStorage.getItem('uq_best');
   if (b) $('best').textContent = 'Seu recorde: dia ' + b;
 } catch (e) {}
-// deixa o aviso de carregamento aparecer antes de montar o mapa, que demora um pouco
-requestAnimationFrame(() =>
-  setTimeout(() => {
-    applyGfx();
-    reset();
-    R.compile(S, C); // prepara os materiais agora, pra não engasgar nos primeiros passos
-    setupMenu();
-    $('loading').remove();
-    requestAnimationFrame(loop);
-  }),
-);
+// monta o mapa em etapas, devolvendo o controle entre elas pro minijogo responder ao toque
+const nextFrame = () => new Promise((done) => setTimeout(done, 30));
+(async () => {
+  await nextFrame();
+  applyGfx();
+  for (const step_ of resetSteps()) await nextFrame();
+  R.compile(S, C); // prepara os materiais agora, pra não engasgar nos primeiros passos
+  setupMenu();
+  requestAnimationFrame(loop);
+  loadingDone();
+})();
 
 if (installable && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('sw.js').catch(() => {});

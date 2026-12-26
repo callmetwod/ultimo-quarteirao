@@ -238,10 +238,14 @@ function cornField(x0 = -78, x1 = -67, z0 = 8, z1 = 28) {
   S.add(g);
 }
 
-function buildCity() {
+/* em etapas (yield) pro carregamento não travar o toque */
+function* buildCity() {
   avenues();
-  for (const [x0, z0, col, front, plan, mirror, style] of CITY_HOMES)
+  let n = 0;
+  for (const [x0, z0, col, front, plan, mirror, style] of CITY_HOMES) {
     home(x0, z0, col, front, plan, mirror, style);
+    if (++n % 3 == 0) yield;
+  }
   for (const s of CITY_SHOPS) {
     const [x0, z0, w, d] = s.at,
       south = +s.door[0].split(',')[1] > 0;
@@ -256,8 +260,10 @@ function buildCity() {
     );
     for (const [kind, x, z, face, must] of s.stuff)
       furniture(kind, x, z, face, must, kind == 'geladeira');
+    yield;
   }
   square();
+  yield;
   cornField();
   for (let i = 0; i < 16; i++) dropItem(mk('tabua'), 22.5, -70);
   dropItem(mk('galao'), 40, 56);
@@ -275,6 +281,7 @@ function buildCity() {
   ])
     car(x, z, c, t);
   for (let i = 0; i < 260; i++) {
+    if (i % 100 == 99) yield;
     const x = Math.round(fix(2 - CORE, CORE - 2)),
       z = Math.round(fix(2 - CORE, CORE - 2));
     if (Math.max(Math.abs(x), Math.abs(z)) < 47 || onRoad(x, z) || indoors(x, z, 2)) continue;
