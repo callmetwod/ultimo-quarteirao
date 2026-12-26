@@ -52,7 +52,6 @@ function hordeReset() {
   hordeT = hordeWarned = 0;
 }
 function hordeTick(dt) {
-  if (MAP != 'bairro') return;
   const night = time > 0.8 || time < 0.22;
   if (isHordeDay() && time > 0.68 && time < 0.8 && hordeWarned != day) {
     hordeWarned = day;

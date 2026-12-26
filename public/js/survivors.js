@@ -97,9 +97,41 @@ const RESIDENTS = {
     stock: ['marmita', 'feijao', 'agua', 'pregos', 'galao', 'trilha', 'pedecabra'],
   },
 };
+/* a Dona Cida acompanha os vídeos: muda de lugar, de fala e de cara no dia em que cada um sai.
+   Vale a última fase cuja data já chegou. Episódio novo = fase nova no fim */
+const CIDA_STAGES = [
+  { from: '2026-12-26', bandage: true }, // ep. 1: escondendo o braço, ainda em casa
+  {
+    from: '2026-12-27', // ep. 2: o Bento abriu, ela está na venda
+    x: -99,
+    z: -8,
+    bandage: true,
+    hello: 'Meu remédio de pressão ficou lá em casa... Cê busca pra mim?',
+  },
+  {
+    from: '2026-12-28', // ep. 3: a febre começou
+    x: -93,
+    z: -7,
+    bandage: true,
+    fever: true,
+    hello: 'Tem um Fusca ali fora. É só a febre, menino. Já passa.',
+  },
+];
+const cidaStage = () => Math.max(1, CIDA_STAGES.filter((s) => s.from <= today()).length);
+/* partida salva antes de um episódio novo: ela amanhece na fase certa. Hostil continua hostil */
+function catchUpCida(p) {
+  const stage = cidaStage();
+  if (p.name != RESIDENTS.cida.name || (p.stage || 1) == stage) return p;
+  const { x, z, hello } = { ...RESIDENTS.cida, ...CIDA_STAGES[stage - 1] };
+  return { ...p, x, z, hello, stage, home: { x, z }, met: false };
+}
 const resident = (name) => Object.values(RESIDENTS).some((r) => r.name == name);
 function addResident(id) {
   const { stock, ...data } = RESIDENTS[id];
+  if (id == 'cida') {
+    const { x = data.x, z = data.z, hello = data.hello } = CIDA_STAGES[cidaStage() - 1];
+    Object.assign(data, { x, z, hello, stage: cidaStage() });
+  }
   P[id] = true; // só entra uma vez por partida: se morrer, não volta
   addSurvivor({ ...data, items: stock.map(mk) });
 }
@@ -134,9 +166,11 @@ function dressSurvivor(s) {
     old = /^(Dona|Seu)/.test(s.name),
     hair = old ? 0x8a857c : [0x2a1b10, 0x17130f, 0x6a4a28, 0x3b2618][n % 4],
     shorts = !old && n % 3 == 0,
-    was = s.m;
+    was = s.m,
+    look = s.name == RESIDENTS.cida.name ? CIDA_STAGES[cidaStage() - 1] : {};
   s.m = person({
-    skin: [0xb98463, 0x8a5a3c, 0xd2a07a, 0x6b4430][(n >> 2) % 4],
+    skin: look.fever ? 0xb3a58c : [0xb98463, 0x8a5a3c, 0xd2a07a, 0x6b4430][(n >> 2) % 4],
+    bandage: look.bandage,
     shirt: s.shirt,
     stripes: n % 5 == 1 ? 0xe8e4d8 : null,
     tank: !old && n % 7 == 3,
@@ -222,7 +256,6 @@ function newSurvivor() {
 }
 
 function hurtSurvivor(s, dmg, byPlayer) {
-  if (s.story) return;
   s.hp -= dmg;
   s.stun = 0.4;
   const wasFriendly = s.mood == 'friendly';
@@ -298,11 +331,6 @@ function survivorTick(s, dt) {
   s.stun -= dt;
   s.seen -= dt;
   let arm = 0;
-  // gente da história fica no lugar dela, olhando pra você
-  if (s.story) {
-    if (d < 4) facing(s, P, dt);
-    return arm;
-  }
   // zumbis também vão atrás deles
   let threat = null;
   for (const q of zombies) {

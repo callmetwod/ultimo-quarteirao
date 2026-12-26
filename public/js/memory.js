@@ -43,7 +43,7 @@ function memoryTick(dt) {
 function drawMap() {
   const c = $('map'),
     g = c.getContext('2d'),
-    half = MAP == 'ravena' ? 48 : Math.min(N, 96), // recorte de ~190 m em volta de você
+    half = Math.min(N, 96), // recorte de ~190 m em volta de você
     k = c.width / (2 * half),
     px = (v) => (v + half) * k;
   g.setLineDash([]);
@@ -58,7 +58,7 @@ function drawMap() {
     g.stroke();
   }
   // o mapa acompanha o personagem, parando nas bordas
-  const room = MAP == 'ravena' ? 0 : N - half,
+  const room = N - half,
     ox = clamp(P.x, -room, room) * k,
     oz = clamp(P.z, -room, room) * k;
   g.save();

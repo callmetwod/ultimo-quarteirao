@@ -120,3 +120,10 @@ function removeFromMe(it) {
     }
   }
 }
+/* entrega um item; sem espaço, cai no chão */
+function give(id) {
+  const it = mk(id);
+  if (!take(it)) dropItem(it, P.x, P.z);
+  refreshLook();
+}
+const carrying = (id) => carried().find((i) => i.id == id);

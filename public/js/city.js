@@ -288,3 +288,43 @@ function* buildCity() {
     tree(x, z);
   }
 }
+
+/* igreja da praça */
+const CAL = 0xeee8da,
+  TELHA = [0x9a4a32, 0x8c4230, 0xa8563a, 0x7e3e2e];
+function church(cx, cz) {
+  const g = new THREE.Group(),
+    blue = 0x2f5a8a,
+    stone = 0x8d877a;
+  g.position.set(cx, 0, cz);
+  put(g, 7.2, 4.2, 6.4, CAL, 0, 2.1, 0); // nave
+  put(g, 7.34, 0.45, 6.54, stone, 0, 0.22, 0);
+  // torre única ao lado da fachada
+  put(g, 2.3, 6.2, 2.3, CAL, -4.6, 3.1, 2.1);
+  put(g, 2.44, 0.2, 2.44, stone, -4.6, 6.25, 2.1);
+  put(g, 2.44, 0.45, 2.44, stone, -4.6, 0.22, 2.1);
+  for (const s of [-1, 1]) put(g, 0.6, 0.85, 0.08, 0x1d2126, -4.6, 5.3, 2.1 + s * 1.17);
+  put(g, 0.3, 0.42, 0.3, 0x8a6a2a, -4.6, 5.15, 3.25); // sino
+  for (let i = 0; i < 4; i++)
+    put(g, 2.3 - i * 0.55, 0.3, 2.3 - i * 0.55, TELHA[i % 2], -4.6, 6.5 + i * 0.28, 2.1);
+  // frontão em degraus, cruz no alto
+  for (let i = 0; i < 4; i++) put(g, 7.2 - i * 1.8, 0.42, 0.35, CAL, 0, 4.4 + i * 0.4, 3.05);
+  for (const s of [-1, 1]) put(g, 0.3, 4.2, 0.12, stone, s * 3.45, 2.1, 3.22);
+  put(g, 0.12, 0.9, 0.12, 0x3a3a3a, 0, 6.35, 3.05);
+  put(g, 0.5, 0.12, 0.12, 0x3a3a3a, 0, 6.5, 3.05);
+  // porta grande e janelas do coro
+  put(g, 1.9, 2.75, 0.08, blue, 0, 1.37, 3.23);
+  put(g, 1.55, 2.5, 0.1, shade(blue, 0.7), 0, 1.26, 3.25);
+  put(g, 0.05, 2.5, 0.12, blue, 0, 1.26, 3.27);
+  for (const x of [-2.1, 2.1]) {
+    put(g, 1.0, 1.25, 0.08, blue, x, 3.15, 3.23);
+    put(g, 0.76, 1.0, 0.1, 0x2b3138, x, 3.15, 3.25);
+  }
+  bake(g);
+  S.add(g);
+  aabb(cx, cz, 7.2, 6.4, { sight: true, wall: true });
+  aabb(cx - 4.6, cz + 2.1, 2.3, 2.3, { sight: true, wall: true });
+  roof({ x0: cx - 3.6, x1: cx + 3.6, z0: cz - 3.2, z1: cz + 2.7 }, TELHA[0], false);
+  roofs[roofs.length - 1].g.position.y = 4.2;
+  roofs.pop(); // telhado da igreja não some
+}

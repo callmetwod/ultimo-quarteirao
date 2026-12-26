@@ -23,12 +23,7 @@ function pause() {
   joyId = look = null;
   joy = { x: 0, y: 0 };
   $('knob').style.transform = '';
-  const preview = MAP != 'bairro';
-  $('base').hidden = preview || houseAt(P.x, P.z) < 0 || inBase();
-  // na prévia não tem mapa nem partida salva pra apagar
-  $('restart').hidden = $('map').hidden = document.querySelector('.maptip').hidden = preview;
-  $('toMenu').textContent = preview ? 'Sair da prévia' : 'Voltar pro menu';
-  $('toMenu').hidden = false;
+  $('base').hidden = houseAt(P.x, P.z) < 0 || inBase();
   $('msg').textContent = '';
   $('pause').style.display = 'flex';
   drawMap();
@@ -102,7 +97,7 @@ function menuView(id) {
   $('screen').classList.toggle('sub', id != 'vHome');
   $('screen').scrollTop = 0;
 }
-$('toMenu').onclick = () => (MAP != 'bairro' ? location.reload() : backToMenu());
+$('toMenu').onclick = backToMenu;
 $('howBtn').onclick = () => menuView('vHow');
 $('optBtn').onclick = () => menuView('vOpts');
 for (const b of document.querySelectorAll('#screen .back')) b.onclick = () => menuView('vHome');

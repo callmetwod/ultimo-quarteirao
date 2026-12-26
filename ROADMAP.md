@@ -116,26 +116,24 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Revisão geral: erro na virada do dia e ao bater em gente amiga, aviso da horda em toda partida, memória
       de vídeo liberada ao recomeçar, menu e pausa inteiros com o celular deitado, prévia do link nas redes
 
-## Próximas etapas
+## Beta 0.22 · Dona Cida e limpeza
 
-- [ ] Ajustar a dificuldade das hordas com o retorno de quem joga
-- [ ] Mapa da roça e, por último, a cidade grande
+- [x] Dona Cida muda de lugar, fala e aparência conforme os episódios saem
+- [x] Modo história fora do código (continua no histórico: `public/js/story.js` e `ravena.js`, até o commit 82d7e85)
+- [x] Ranking da `dev` separado do ranking de verdade
 
-## 1.0 · Acabamento
-- [ ] Definir o lugar do Brasil que inspira o mapa
-- [ ] Objetivo do sandbox
+## Caminho pra 1.0 (proposta)
 
-## Histórias (guardadas, fora do menu desde a beta 0.18)
+1. **Objetivo:** escapar de Fusca. Achar combustível, bateria e roda, e sair do bairro. É o fim da partida e do ranking
+2. **Dias longos:** o que muda do dia 5 em diante (hordas diferentes, acontecimentos, itens que voltam aos poucos)
+3. **Dificuldade testada** com gente de fora: até que dia chegam e do que morrem
+4. **Estabilidade:** aviso automático de erro e teste em celular fraco e em iPhone
+5. **Final da história da Cida**, nos vídeos e no mapa
+6. **Acabamento:** ícone, mais falas com voz, arrastar os botões de lugar
 
-- [x] Cenário de Ravena (Sabará, MG) andável, com a capital queimando ao longe
-- [x] Interface nova: menu limpo com faixa de notícia, anéis de status, controles redesenhados (beta 0.16)
-- [x] Transmissões de rádio em legenda
-- [x] Rádio como aparelho no mapa: a legenda só aparece perto ou quando alguém fala
-- [x] História "o do interior" (primeira versão): três dias em Ravena, três finais, salva por dia e libera uma origem no sandbox
-- [x] Sandbox com mapa maior: centro, praça, vila, roça e baixada (quase 3x a área)
-- [ ] Arrastar e redimensionar os botões
+## Depois da 1.0
 
-## Depois
+- [ ] Mapa da roça e cidade grande
 - [ ] Desmembramento: acertar braço, perna ou cabeça muda o que o zumbi consegue fazer
 - [ ] Mais modelos de casa
 - [ ] Carro pra dirigir

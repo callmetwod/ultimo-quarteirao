@@ -2,48 +2,30 @@
 // Rádio e falas: a legenda só aparece perto de um aparelho ligado ou quando alguém fala.
 // Parte das falas tem voz (ElevenLabs, ver docs/VOZES.md); o resto é só legenda.
 
-const RADIO = {
-  // primeiro dia, vendo a capital pegar fogo
-  dia1: [
-    '"…moradores de Belo Horizonte: não saiam de casa, repito, não saiam…"',
-    '"…BR-381 parada nos dois sentidos. Quem está no carro, procure abrigo…"',
-    '"…os hospitais não estão recebendo mais ninguém. Em caso de mordida…"',
-    '"…helicópteros sobre o centro. Não é resgate. Não acene, fique dentro…"',
-    '"…a gente continua no ar enquanto tiver diesel no gerador…"',
-  ],
-  dia2: [
-    '"…chiado… quem saiu pela estrada ontem não chegou… chiado…"',
-    '"…eles seguem barulho. Se puder, feche as janelas e fique quieto…"',
-    '"…o diesel daqui dá pra mais um dia…"',
-  ],
-  dia3: [
-    '"…se você está me ouvindo, apaga a luz. Eles estão subindo…"',
-    '"…chiado… foi um prazer. Se cuidem… chiado…"',
-  ],
-  // o sandbox é o mesmo mundo, semanas depois
-  bairro: [
-    '"…esta é uma mensagem gravada. Permaneça em casa e aguarde…"',
-    '"…se alguém ainda escuta isso: ferva a água antes de beber…"',
-    '"…eles seguem barulho. Gerador ligado é sino de igreja…"',
-    '"…vi fumaça pros lados do bairro de baixo. Se for gente, cuidado…"',
-    '"…chiado… quem for mordido, não esconda… chiado…"',
-    '"…dica de quem sobreviveu: arraste um móvel pra frente da porta antes de dormir…"',
-    '"…pano mole rasga na mão. Calça grossa, só com faca. Duas tiras viram atadura…"',
-    '"…na delegacia e no posto de saúde ficaram uns cadernos que valem ouro…"',
-    '"…lençol na janela. Se não te veem, não te procuram…"',
-    '"…o Seu Bento ainda troca mercadoria, lá pro lado da roça, a oeste…"',
-  ],
-};
+const RADIO = [
+  '"…esta é uma mensagem gravada. Permaneça em casa e aguarde…"',
+  '"…se alguém ainda escuta isso: ferva a água antes de beber…"',
+  '"…eles seguem barulho. Gerador ligado é sino de igreja…"',
+  '"…vi fumaça pros lados do bairro de baixo. Se for gente, cuidado…"',
+  '"…chiado… quem for mordido, não esconda… chiado…"',
+  '"…dica de quem sobreviveu: arraste um móvel pra frente da porta antes de dormir…"',
+  '"…pano mole rasga na mão. Calça grossa, só com faca. Duas tiras viram atadura…"',
+  '"…na delegacia e no posto de saúde ficaram uns cadernos que valem ouro…"',
+  '"…lençol na janela. Se não te veem, não te procuram…"',
+  '"…o Seu Bento ainda troca mercadoria, lá pro lado da roça, a oeste…"',
+];
 /* fala -> arquivo em sounds/voz/. Quem não está aqui fica só na legenda */
 const VOICES = {
-  [RADIO.bairro[0]]: 'radio1',
-  [RADIO.bairro[1]]: 'radio2',
-  [RADIO.bairro[2]]: 'radio3',
-  [RADIO.bairro[3]]: 'radio4',
-  [RADIO.bairro[4]]: 'radio5',
-  [RADIO.bairro[9]]: 'radio6',
+  [RADIO[0]]: 'radio1',
+  [RADIO[1]]: 'radio2',
+  [RADIO[2]]: 'radio3',
+  [RADIO[3]]: 'radio4',
+  [RADIO[4]]: 'radio5',
+  [RADIO[9]]: 'radio6',
   '"Atenção: um bando grande se movendo. Hoje à noite, tranquem tudo."': 'radio7',
   '"Ô, menino! Fecha essa porta. Toma, leva essa marmita."': 'cida',
+  ['"' + CIDA_STAGES[1].hello + '"']: 'cida2',
+  ['"' + CIDA_STAGES[2].hello + '"']: 'cida3',
   '"Chega mais, uai. Aqui é na troca. Fiado só amanhã."': 'bento',
 };
 let voice = null; // a fala que está tocando agora
@@ -79,20 +61,14 @@ function talkOut(text, radio) {
   return buffer.duration;
 }
 const EARSHOT = 6; // daqui pra fora não dá pra ouvir
-/* onde tem aparelho ligado, em cada mapa: [x, z, virado pra] */
-const RADIOS = {
-  bairro: [[-13.6, -8.2, Math.PI / 2]], // na sala do abrigo, onde o jogo começa
-  ravena: [
-    [14.2, 10.6, Math.PI], // na porta da venda
-    [-20.4, 22.5, Math.PI], // na varanda do sítio
-  ],
-};
+/* onde tem aparelho ligado: [x, z, virado pra] */
+const RADIOS = [[-13.6, -8.2, Math.PI / 2]]; // na sala do abrigo, onde o jogo começa
 let radioT = 0,
   radioShow = 0,
   radioN = 0,
   talk = null;
 
-const nearRadio = () => RADIOS[MAP].some(([x, z]) => Math.hypot(P.x - x, P.z - z) < EARSHOT);
+const nearRadio = () => RADIOS.some(([x, z]) => Math.hypot(P.x - x, P.z - z) < EARSHOT);
 
 /* radinho de pilha em cima de um caixote */
 function radioSet(x, z, face) {
@@ -161,14 +137,13 @@ function radioTick(dt) {
     el.hidden = true;
     return;
   }
-  const lines = RADIO[MAP == 'bairro' ? 'bairro' : 'dia' + (tale ? tale.act : 1)];
   if (radioShow > 0) radioShow -= dt;
   else if ((radioT -= dt) <= 0) {
     hiss();
-    radioShow = Math.max(7, talkOut(lines[radioN % lines.length], true) + 1);
+    radioShow = Math.max(7, talkOut(RADIO[radioN % RADIO.length], true) + 1);
     radioT = 2;
     radioN++;
   }
-  if (radioShow > 0) caption('RÁDIO', lines[(radioN - 1) % lines.length]);
+  if (radioShow > 0) caption('RÁDIO', RADIO[(radioN - 1) % RADIO.length]);
   else el.hidden = true;
 }

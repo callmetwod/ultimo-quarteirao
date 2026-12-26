@@ -141,7 +141,6 @@ function fxTick(dt) {
 /* a neblina depende da chuva e da distância de visão escolhida */
 let foggy = false;
 function applyFog(rain = foggy) {
-  if (MAP == 'ravena') return;
   foggy = rain;
   S.fog.near = rain ? 9 : 14;
   S.fog.far = (rain ? 30 : 42) * viewScale();
