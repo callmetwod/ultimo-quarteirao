@@ -1,4 +1,4 @@
--- ranking mundial (banco D1 ultimo-quarteirao-ranking)
+-- ranking mundial (bancos D1 ultimo-quarteirao-ranking e ultimo-quarteirao-ranking-dev)
 CREATE TABLE IF NOT EXISTS ranking (
   player TEXT PRIMARY KEY,
   name TEXT NOT NULL,

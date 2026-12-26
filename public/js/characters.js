@@ -176,6 +176,11 @@ function person(o) {
       b(el, 0.03, 0.14, 0.012, 0x5a1512, 0, -0.13, 0.087);
       b(el, 0.02, 0.07, 0.016, 0xd8d0b0, 0, -0.12, 0.088);
     } else if (o.sleeves) b(el, 0.162, 0.05, 0.182, dk(top), 0, -A + 0.08, 0);
+    if (o.bandage && d == 1) {
+      // faixa no antebraço, com a mancha aparecendo
+      b(el, 0.166, 0.17, 0.186, 0xe6dfcc, 0, -0.12, 0);
+      b(el, 0.07, 0.07, 0.19, 0x7a2018, 0, -0.12, 0);
+    }
     const c = o.gloves || o.skin;
     b(hd, 0.135, 0.12, 0.155, c, 0, -0.035, 0);
     b(hd, 0.045, 0.065, 0.05, shade(c, 0.88), -d * 0.07, -0.025, 0.075);

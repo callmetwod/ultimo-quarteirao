@@ -61,6 +61,8 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - **Você volta:** quem morre fica andando pelo bairro com as suas coisas. Derrube pra recuperar.
 - **Vozes** no rádio e nos vizinhos ([como são feitas](docs/VOZES.md)).
 - **Rastros dos vídeos:** bilhetes e objetos aparecem no mapa conforme os episódios vão ao ar.
+- **Dona Cida muda com os vídeos:** de casa pra venda, com a faixa no braço e depois a febre, na data de cada
+  episódio (`CIDA_STAGES`, em `survivors.js`).
 - No carregamento, um minijogo de tiro na cabeça; com o celular em pé, a câmera fica mais afastada.
 
 ## Controles

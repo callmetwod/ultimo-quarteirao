@@ -50,7 +50,7 @@ function snapshot() {
       met: s.met,
       hello: s.hello,
       gift: s.gift,
-      story: s.story,
+      stage: s.stage,
     })),
     traps: traps.map(({ x, z, uses, kind }) => ({ x, z, uses, kind })),
     gen: { fuel: gen.fuel, on: gen.on },
@@ -71,7 +71,7 @@ function snapshot() {
 }
 function saveGame() {
   // no meio do agarrão ou arrastando móvel fica o último ponto salvo
-  if (!running || MAP != 'bairro' || (grab && !grab.eating) || P.drag) return;
+  if (!running || (grab && !grab.eating) || P.drag) return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot()));
   } catch (e) {}
@@ -164,7 +164,7 @@ function restore(s) {
   if (s.people) {
     survivors.forEach((p) => S.remove(p.m.g));
     survivors = [];
-    for (const p of s.people) addSurvivor(p).met = p.met;
+    for (const p of s.people.map(catchUpCida)) addSurvivor(p).met = p.met;
     // partida salva antes de o morador existir: ele chega agora
     for (const id in RESIDENTS) if (!s.player[id]) addResident(id);
   }

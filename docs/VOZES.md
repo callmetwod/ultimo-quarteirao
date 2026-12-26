@@ -13,6 +13,8 @@ O filtro de radinho é aplicado pelo jogo, não pelo arquivo.
 | `radio6` | Rádio | idem | O Seu Bento ainda troca mercadoria, lá pro lado da roça, a oeste. |
 | `radio7` | Rádio | idem | Atenção: um bando grande se movendo. Hoje à noite, tranquem tudo. |
 | `cida` | Dona Cida | Edna, da biblioteca (`FrCDCQwye0euHmliGxP9`) | Ô, menino! Fecha essa porta. Toma, leva essa marmita. |
+| `cida2` | Dona Cida (a partir do ep. 2) | idem | Meu remédio de pressão ficou lá em casa... Cê busca pra mim? |
+| `cida3` | Dona Cida (a partir do ep. 3) | idem | Tem um Fusca ali fora. É só a febre, menino. Já passa. |
 | `bento` | Seu Bento | Seu Bento - velho mineiro (`2da4jTJnVFAilKWT8k9A`, só na conta do projeto) | Chega mais, uai. Aqui é na troca. Fiado só amanhã. |
 
 ## Como adicionar uma fala

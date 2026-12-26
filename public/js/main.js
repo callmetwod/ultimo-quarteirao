@@ -24,11 +24,6 @@ const camPos = new THREE.Vector3(),
 const warm = new THREE.Color(0x8a6a52);
 function update(dt) {
   time += dt / 420;
-  if (MAP == 'ravena') {
-    taleTick(dt);
-    // a história abriu uma conversa ou chegou no fim
-    if (!running || paused) return;
-  }
   if (time >= 1) {
     time -= 1;
     day++;
@@ -37,8 +32,7 @@ function update(dt) {
   }
   const night = time > 0.78 || time < 0.22;
   const light = clamp(Math.sin(((time - 0.2) * Math.PI) / 0.62) * 1.6, 0, 1);
-  // a noite do cerco é escura, mas dá pra ver quem vem
-  hemi.intensity = 0.3 + 0.35 * light + (MAP == 'ravena' && night ? 0.3 : 0);
+  hemi.intensity = 0.3 + 0.35 * light;
   sun.intensity = 0.12 + 0.7 * light;
   S.background.setHSL(0.56, 0.11, 0.07 + 0.38 * light);
   // amanhecer e entardecer puxam pro laranja
@@ -50,7 +44,7 @@ function update(dt) {
   if (gen.on) lamp.intensity = 1.1 - light * 0.75; // de dia a lâmpada quase some
   hordeTick(dt);
   spawnT -= dt;
-  if (MAP == 'bairro' && spawnT <= 0) {
+  if (spawnT <= 0) {
     spawnT = night ? 7 : 22;
     relocateFar();
     const alive = zombies.filter((q) => !q.dead).length;
@@ -157,10 +151,8 @@ function update(dt) {
   updateZ(dt, night);
   survivorsTick(dt);
   gunsTick(dt);
-  if (MAP == 'bairro') {
-    weatherTick(dt);
-    tipsTick(dt);
-  }
+  weatherTick(dt);
+  tipsTick(dt);
   tutorialTick();
   for (const o of doors)
     if (o.leaf) o.leaf.rotation.y += (doorAngle(o) - o.leaf.rotation.y) * Math.min(1, dt * 7);
@@ -451,7 +443,6 @@ function draw(dt) {
   fxTick(paused ? 0 : dt);
   sceneryTick(dt);
   chunksTick(dt);
-  ravenaTick(paused ? 0 : dt);
   hudTick();
   quickTick();
   reticle();
@@ -536,14 +527,6 @@ function ring(id, value, show) {
   el.classList.toggle('low', v < 35);
 }
 function die(turned) {
-  // na história a morte não mexe na partida do sandbox nem no recorde
-  if (MAP == 'ravena') {
-    running = false;
-    wake();
-    endGrab();
-    closePanel();
-    return taleDeath();
-  }
   const eaten = grab && grab.eating;
   running = false;
   wake();
@@ -692,22 +675,19 @@ function* resetSteps() {
   day = 1;
   spawnT = 30;
   camYaw = Math.PI;
-  if (MAP == 'ravena') buildRavena();
-  else {
-    yield* build();
-    buildScenery();
-    yield;
-    placeBooks();
-    emptyPantry();
-  }
-  if (MAP == 'bairro') buildMarks();
+  yield* build();
+  buildScenery();
+  yield;
+  placeBooks();
+  emptyPantry();
+  buildMarks();
   yield;
   buildFx();
   chunkify();
   yield;
   makeGrid();
   refreshLook();
-  if (MAP == 'bairro') for (let i = 0; i < 38; i++) spawnZ(false);
+  for (let i = 0; i < 38; i++) spawnZ(false);
   pm.g.position.set(P.x, 0, P.z);
   C.position.set(P.x, 4.6, P.z + 4.4);
 }
@@ -743,18 +723,12 @@ function start() {
   $('screen').style.display = 'none';
   document.body.classList.remove('menu');
   running = true;
-  startTutorial(!loaded && MAP == 'bairro');
+  startTutorial(!loaded);
   const ghost = readGhost();
-  if (MAP == 'bairro') spawnGhost();
-  if (MAP == 'bairro') {
-    say(loaded ? 'Jogo carregado. Dia ' + day : 'Ache o galpão: lá tem martelo e pregos.');
-    if (!loaded) originPerk();
-    if (!loaded && ghost)
-      speech(
-        'RÁDIO',
-        'Viram ' + ghost.name + ' andando feito um deles, ' + ghostWhere(ghost) + '.',
-      );
-  }
+  spawnGhost();
+  say(loaded ? 'Jogo carregado. Dia ' + day : 'Ache o galpão: lá tem martelo e pregos.');
+  if (!loaded && ghost)
+    speech('RÁDIO', 'Viram ' + ghost.name + ' andando feito um deles, ' + ghostWhere(ghost) + '.');
   loaded = false;
 }
 try {

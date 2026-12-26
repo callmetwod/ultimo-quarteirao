@@ -41,7 +41,7 @@ function ghostWhere(g) {
 }
 function spawnGhost() {
   const g = readGhost();
-  if (!g || MAP != 'bairro' || zombies.some((q) => q.ghost)) return;
+  if (!g || zombies.some((q) => q.ghost)) return;
   spawnZ(false, g.shirt);
   const q = zombies[zombies.length - 1];
   // se caiu colado em onde o jogo começa, ele já saiu andando um pouco
