@@ -233,16 +233,17 @@ function shoulder() {
     fz = Math.cos(camYaw);
   // deitado: enquadramento "por cima do ombro", personagem à esquerda e olhar quase reto
   const wide = isWide();
-  const reach = wide ? (room ? 0.65 : 0.8) : 0.6;
+  const reach = wide ? (room ? 0.65 : 0.8) : 0.35;
   // anda pro lado aos poucos, pra não pular por cima de uma parede fina
   let side = 0;
   while (side < reach && free(P.x - fz * (side + 0.1), P.z + fx * (side + 0.1))) side += 0.1;
   const px = P.x - fz * side,
     pz = P.z + fx * side,
-    py = (wide ? 1.65 : 1.95) - (P.sneak ? 0.3 : 0),
+    py = (wide ? 1.65 : 2.15) - (P.sneak ? 0.3 : 0),
     aiming = !!gunInHands(),
     pitch = aiming ? aimPitch() : camPitch,
-    len = (wide ? 2.8 : 3.3) - (aiming ? 0.6 : 0),
+    // em pé a tela é estreita: a câmera fica mais longe pra mostrar o que vem dos lados
+    len = (wide ? 2.8 : 4.8) - (aiming ? (wide ? 0.6 : 1) : 0),
     full = len * Math.cos(pitch);
   let d = 0;
   while (d < full && free(px - fx * (d + 0.1), pz - fz * (d + 0.1))) d += 0.1;
@@ -253,7 +254,9 @@ function shoulder() {
     Math.min(top, py + len * Math.sin(pitch) + (full - d) * 0.35 + tight * 0.35),
     pz - fz * d,
   );
-  camAt.set(px + fx * 3, py - Math.tan(pitch) * 3 - tight * 0.7, pz + fz * 3);
+  // em pé, olha um pouco mais pra baixo: o personagem sobe e sai de trás dos botões
+  const lift = wide ? 0 : 0.35;
+  camAt.set(px + fx * 3, py - Math.tan(pitch) * 3 - tight * 0.7 - lift, pz + fz * 3);
 }
 let flashT = 0,
   lastHp = 100;
@@ -427,7 +430,7 @@ function draw(dt) {
       ? C.aspect < 1
         ? 74
         : 60
-      : (C.aspect < 1 ? 64 : 46) + (indoors_ && !openCont ? 10 : 0);
+      : (C.aspect < 1 ? 64 : 46) + (indoors_ && !openCont ? (C.aspect < 1 ? 20 : 10) : 0);
   if (Math.abs(C.fov - fov) > 0.05) {
     C.fov += (fov - C.fov) * Math.min(1, dt * 6);
     C.updateProjectionMatrix();

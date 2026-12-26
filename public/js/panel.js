@@ -490,8 +490,6 @@ function show() {
       },
     );
   }
-  if (!trading && !openCont)
-    node('button', 'shut', last, 'Criar').onclick = () => !tooSoon() && openCraft();
   node('button', 'shut', last, 'Fechar').onclick = () => !tooSoon() && closePanel();
   fitCells(p);
   actionBar(p);
