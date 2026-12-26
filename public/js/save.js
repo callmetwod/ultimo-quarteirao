@@ -177,8 +177,7 @@ function restore(s) {
 /* jogo novo: apaga, monta o mapa limpo e passa pela abertura */
 function newGame() {
   clearSave();
-  reset();
-  showIntro(start);
+  rebuild(() => showIntro(start));
 }
 function newButton() {
   const fresh = $('new');

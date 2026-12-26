@@ -113,6 +113,8 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Quem morre volta como zumbi, com as coisas da partida anterior
 - [x] Vozes no rádio, na Dona Cida e no Seu Bento (ver docs/VOZES.md)
 - [x] Marcas dos vídeos no mapa, liberadas só na data de cada episódio
+- [x] Revisão geral: erro na virada do dia e ao bater em gente amiga, aviso da horda em toda partida, memória
+      de vídeo liberada ao recomeçar, menu e pausa inteiros com o celular deitado, prévia do link nas redes
 
 ## Próximas etapas
 

@@ -91,7 +91,7 @@ press('wakeBtn', () => wake('Você levantou'));
 press('bItem', useHeld);
 press('bStow', stow);
 press('gbtn', struggle);
-press('bBag', () => {
+function toggleBag() {
   if (grab) return;
   if (bagOpen) closePanel();
   else {
@@ -101,7 +101,8 @@ press('bBag', () => {
     show();
     snd('bag', 0.5);
   }
-});
+}
+press('bBag', toggleBag);
 press('bRun', () => {
   P.run = !P.run;
   if (P.run) P.sneak = false;
@@ -117,12 +118,16 @@ function marks() {
   $('bSneak').classList.toggle('on', P.sneak);
 }
 addEventListener('keydown', (e) => {
-  if (e.code == 'Escape' || e.code == 'KeyP') paused ? resume() : pause();
+  // no menu, na abertura ou escrevendo o nome, tecla não mexe no personagem
+  if (!running || e.target.tagName == 'INPUT') return;
+  // conversa aberta: só os botões dela fecham
+  if ((e.code == 'Escape' || e.code == 'KeyP') && $('talk').hidden) paused ? resume() : pause();
   if (paused) return;
   keys[e.code] = 1;
   if (e.code == 'KeyE') use();
   if (e.code == 'Space') attack();
   if (e.code == 'KeyF') push();
   if (e.code == 'KeyG') drop();
+  if (e.code == 'KeyI') toggleBag();
 });
 addEventListener('keyup', (e) => (keys[e.code] = 0));

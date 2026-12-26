@@ -58,6 +58,10 @@ function snd(kind, volume = 0.6, rate = 1) {
 }
 // volume cai com a distância até o jogador
 const near = (o, max = 16) => Math.max(0, 1 - Math.hypot(o.x - P.x, o.z - P.z) / max);
+// trocou de app: nem vento nem rádio continuam tocando por trás
+document.addEventListener('visibilitychange', () =>
+  document.hidden ? AC?.suspend() : AC?.resume(),
+);
 let msgT = 0;
 function say(t) {
   $('msg').textContent = t;

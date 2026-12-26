@@ -92,6 +92,8 @@ let radioT = 0,
   radioN = 0,
   talk = null;
 
+const nearRadio = () => RADIOS[MAP].some(([x, z]) => Math.hypot(P.x - x, P.z - z) < EARSHOT);
+
 /* radinho de pilha em cima de um caixote */
 function radioSet(x, z, face) {
   const g = new THREE.Group();
@@ -117,6 +119,7 @@ function radioReset() {
 /* alguém falando: a fala passa na frente do rádio */
 function speech(who, text) {
   const line = '"' + text + '"';
+  radioShow = 0; // interrompe a fala que estava no rádio
   talk = { who, text: line, t: Math.max(4.5, talkOut(line, who == 'RÁDIO') + 0.6) };
 }
 /* chiado curtinho de sintonia */
@@ -151,7 +154,7 @@ function radioTick(dt) {
     talk = null;
   }
   // longe do aparelho não se ouve nada; chegando perto, sintoniza
-  if (!RADIOS[MAP].some(([x, z]) => Math.hypot(P.x - x, P.z - z) < EARSHOT)) {
+  if (!nearRadio()) {
     if (radioShow > 0) hush(); // saiu de perto do aparelho
     radioShow = 0;
     radioT = 0.6;

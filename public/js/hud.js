@@ -110,6 +110,7 @@ function thumb(id) {
   R.setRenderTarget(null);
   R.setClearColor(color, alpha);
   s.remove(m);
+  freeGeo(m);
   // o WebGL entrega de ponta-cabeça
   const g = big.getContext('2d'),
     img = g.createImageData(SHOT, SHOT),

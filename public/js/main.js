@@ -625,6 +625,9 @@ function reset() {
   for (const step_ of resetSteps());
 }
 function* resetSteps() {
+  // devolve a memória de vídeo do mapa anterior, inclusive a dos blocos fora da vista
+  freeGeo(S);
+  for (const c of chunks.values()) [c.group, c.small].forEach(freeGeo);
   while (S.children.length) S.remove(S.children[0]);
   chunksReset();
   S.add(hemi, sun, sun.target, roomLight);
@@ -635,6 +638,7 @@ function* resetSteps() {
   zombies = [];
   cancelPlacing();
   radioReset();
+  hordeReset();
   builds = [];
   furnitureCount = 0;
   pm = null;
@@ -707,9 +711,24 @@ function* resetSteps() {
   pm.g.position.set(P.x, 0, P.z);
   C.position.set(P.x, 4.6, P.z + 4.4);
 }
-function restart() {
+/* refazer o mapa trava a tela por uns segundos: avisa antes */
+async function rebuild(then) {
+  $('building').hidden = false;
+  await nextFrame();
+  await nextFrame();
   reset();
-  start();
+  homeTitle();
+  $('building').hidden = true;
+  then();
+}
+const restart = () => rebuild(start);
+/* o título e a frase do menu, que a tela de morte troca */
+const HOME = [document.querySelector('#screen h1').innerHTML, $('tagline').textContent];
+function homeTitle() {
+  document.querySelector('#screen h1').innerHTML = HOME[0];
+  $('tagline').textContent = HOME[1];
+  const b = +localStorage.getItem('uq_best');
+  $('best').textContent = b ? 'Seu recorde: dia ' + b : '';
 }
 const installable = /\.(workers|pages)\.dev$/.test(location.hostname);
 function start() {
@@ -739,8 +758,7 @@ function start() {
   loaded = false;
 }
 try {
-  const b = +localStorage.getItem('uq_best');
-  if (b) $('best').textContent = 'Seu recorde: dia ' + b;
+  homeTitle();
 } catch (e) {}
 // monta o mapa em etapas, devolvendo o controle entre elas pro minijogo responder ao toque
 const nextFrame = () => new Promise((done) => setTimeout(done, 30));

@@ -12,7 +12,7 @@ const playerName = () => {
 };
 function setName(v) {
   try {
-    localStorage.setItem(NAME_KEY, v.trim().slice(0, 16));
+    localStorage.setItem(NAME_KEY, cleanName(v).slice(0, 16));
   } catch (e) {}
 }
 function records() {
@@ -72,7 +72,13 @@ const row = (text, mine) => {
   if (mine) li.className = 'you';
   return li;
 };
-const line = (r) => r.name + ' · ' + r.days + ' dia(s) · ' + r.kills + ' zumbis';
+const line = (r) =>
+  r.name +
+  ' · ' +
+  r.days +
+  (r.days == 1 ? ' dia · ' : ' dias · ') +
+  r.kills +
+  (r.kills == 1 ? ' zumbi' : ' zumbis');
 async function showWorld() {
   const el = $('worldList');
   el.replaceChildren(row('Carregando…'));

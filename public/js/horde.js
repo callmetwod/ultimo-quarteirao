@@ -48,13 +48,19 @@ function endHorde() {
   P.hordeLeft = 0;
   if (n) say('Amanheceu. A horda se espalhou.');
 }
+function hordeReset() {
+  hordeT = hordeWarned = 0;
+}
 function hordeTick(dt) {
   if (MAP != 'bairro') return;
   const night = time > 0.8 || time < 0.22;
   if (isHordeDay() && time > 0.68 && time < 0.8 && hordeWarned != day) {
     hordeWarned = day;
-    speech('RÁDIO', 'Atenção: um bando grande se movendo. Hoje à noite, tranquem tudo.');
-    hiss();
+    // o rádio só fala com quem está perto dele; longe, é o personagem que percebe
+    if (nearRadio()) {
+      hiss();
+      speech('RÁDIO', 'Atenção: um bando grande se movendo. Hoje à noite, tranquem tudo.');
+    } else say('Eles estão se juntando. Hoje à noite vem um bando');
   }
   if (isHordeDay() && time > 0.8 && P.hordeDay != day) {
     P.hordeDay = day;

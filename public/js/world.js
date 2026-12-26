@@ -307,6 +307,7 @@ function itemMesh(id) {
 }
 function restock(o) {
   if (!o.stock) return;
+  freeGeo(o.stock);
   while (o.stock.children.length) o.stock.remove(o.stock.children[0]);
   o.items.forEach((it, i) => {
     const m = itemMesh(it.id),
@@ -341,6 +342,7 @@ function dropItem(it, x, z) {
 }
 function unDrop(d) {
   S.remove(d.m);
+  freeGeo(d.m);
   drops.splice(drops.indexOf(d), 1);
 }
 

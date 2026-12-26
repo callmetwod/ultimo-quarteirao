@@ -26,6 +26,8 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize();
+/* tira da placa de vídeo o que não vai mais aparecer */
+const freeGeo = (o) => o.traverse((m) => m.geometry && m.geometry.dispose());
 const MC = {};
 const mat = (c) =>
   MC[c] ||

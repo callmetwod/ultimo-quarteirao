@@ -54,5 +54,11 @@ function ghostFell(q) {
   const g = q.ghost;
   writeGhost(null);
   for (const it of g.items) dropItem(it, q.x, q.z);
-  say('Era ' + g.name + ', do dia ' + g.day + '. As coisas ficaram no chão.');
+  say(
+    'Era ' +
+      g.name +
+      ', do dia ' +
+      g.day +
+      (g.items.length ? '. As coisas ficaram no chão.' : '. Não carregava nada.'),
+  );
 }
