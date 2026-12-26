@@ -1,6 +1,6 @@
 'use strict';
 // Rádio e falas: a legenda só aparece perto de um aparelho ligado ou quando alguém fala.
-// Por enquanto é texto; a voz vem depois.
+// Parte das falas tem voz (ElevenLabs, ver docs/VOZES.md); o resto é só legenda.
 
 const RADIO = {
   // primeiro dia, vendo a capital pegar fogo
@@ -34,6 +34,50 @@ const RADIO = {
     '"…o Seu Bento ainda troca mercadoria, lá pro lado da roça, a oeste…"',
   ],
 };
+/* fala -> arquivo em sounds/voz/. Quem não está aqui fica só na legenda */
+const VOICES = {
+  [RADIO.bairro[0]]: 'radio1',
+  [RADIO.bairro[1]]: 'radio2',
+  [RADIO.bairro[2]]: 'radio3',
+  [RADIO.bairro[3]]: 'radio4',
+  [RADIO.bairro[4]]: 'radio5',
+  [RADIO.bairro[9]]: 'radio6',
+  '"Atenção: um bando grande se movendo. Hoje à noite, tranquem tudo."': 'radio7',
+  '"Ô, menino! Fecha essa porta. Toma, leva essa marmita."': 'cida',
+  '"Chega mais, uai. Aqui é na troca. Fiado só amanhã."': 'bento',
+};
+let voice = null; // a fala que está tocando agora
+function hush() {
+  if (!voice) return;
+  try {
+    voice.stop();
+  } catch (e) {}
+  voice = null;
+}
+/* toca a fala, se tiver voz; devolve quantos segundos dura */
+function talkOut(text, radio) {
+  const buffer = AC && buffers['voz/' + VOICES[text]];
+  if (!buffer) return 0;
+  hush();
+  const src = AC.createBufferSource(),
+    gain = AC.createGain();
+  src.buffer = buffer;
+  gain.gain.value = 0.9 * opts.volume;
+  if (radio) {
+    // som de radinho de pilha
+    const low = AC.createBiquadFilter(),
+      high = AC.createBiquadFilter();
+    low.type = 'highpass';
+    low.frequency.value = 450;
+    high.type = 'lowpass';
+    high.frequency.value = 3200;
+    src.connect(low).connect(high).connect(gain);
+  } else src.connect(gain);
+  gain.connect(AC.destination);
+  src.start();
+  voice = src;
+  return buffer.duration;
+}
 const EARSHOT = 6; // daqui pra fora não dá pra ouvir
 /* onde tem aparelho ligado, em cada mapa: [x, z, virado pra] */
 const RADIOS = {
@@ -65,13 +109,15 @@ function radioSet(x, z, face) {
   aabb(x, z, 0.5, 0.4, {});
 }
 function radioReset() {
+  hush();
   radioT = radioShow = radioN = 0;
   talk = null;
   $('radio').hidden = true;
 }
 /* alguém falando: a fala passa na frente do rádio */
 function speech(who, text) {
-  talk = { who, text: '"' + text + '"', t: 4.5 };
+  const line = '"' + text + '"';
+  talk = { who, text: line, t: Math.max(4.5, talkOut(line, who == 'RÁDIO') + 0.6) };
 }
 /* chiado curtinho de sintonia */
 function hiss() {
@@ -96,26 +142,30 @@ function caption(who, text) {
 }
 function radioTick(dt) {
   const el = $('radio');
-  if (!running || paused || sleeping || grab || openCont || bagOpen) return void (el.hidden = true);
+  if (!running || paused || sleeping || grab || openCont || bagOpen) {
+    hush();
+    return void (el.hidden = true);
+  }
   if (talk) {
     if ((talk.t -= dt) > 0) return caption(talk.who, talk.text);
     talk = null;
   }
   // longe do aparelho não se ouve nada; chegando perto, sintoniza
   if (!RADIOS[MAP].some(([x, z]) => Math.hypot(P.x - x, P.z - z) < EARSHOT)) {
+    if (radioShow > 0) hush(); // saiu de perto do aparelho
     radioShow = 0;
     radioT = 0.6;
     el.hidden = true;
     return;
   }
+  const lines = RADIO[MAP == 'bairro' ? 'bairro' : 'dia' + (tale ? tale.act : 1)];
   if (radioShow > 0) radioShow -= dt;
   else if ((radioT -= dt) <= 0) {
-    radioN++;
-    radioShow = 7;
-    radioT = 9;
     hiss();
+    radioShow = Math.max(7, talkOut(lines[radioN % lines.length], true) + 1);
+    radioT = 2;
+    radioN++;
   }
-  const lines = RADIO[MAP == 'bairro' ? 'bairro' : 'dia' + (tale ? tale.act : 1)];
   if (radioShow > 0) caption('RÁDIO', lines[(radioN - 1) % lines.length]);
   else el.hidden = true;
 }

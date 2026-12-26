@@ -53,6 +53,16 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
   uma linha, com a melhor partida. É um placar de brincadeira: dá pra trapacear.
 - Botões **1** e **2** sacam a arma das costas e a da cintura (teclas 1 e 2 no computador).
 
+### Hordas, volta e vozes (beta 0.21)
+
+- **Horda** nas noites de dia par: vem de um lado, sabe onde você está e derruba porta, janela e tapume.
+  O rádio avisa no fim da tarde.
+- **Cada dia cobra mais:** fome e sede caem mais rápido e a mordida dá menos tempo.
+- **Você volta:** quem morre fica andando pelo bairro com as suas coisas. Derrube pra recuperar.
+- **Vozes** no rádio e nos vizinhos ([como são feitas](docs/VOZES.md)).
+- **Rastros dos vídeos:** bilhetes e objetos aparecem no mapa conforme os episódios vão ao ar.
+- No carregamento, um minijogo de tiro na cabeça; com o celular em pé, a câmera fica mais afastada.
+
 ## Controles
 
 | Ação | Toque | Teclado |
@@ -84,8 +94,12 @@ public/
     craft.js     rasgar, criar e livros
     records.js   recordes e ranking mundial
     intro.js     minijogo do carregamento e cena de abertura
+    horde.js     hordas das noites pares
+    ghost.js     o personagem que morreu volta como zumbi
+    marks.js     rastros dos vídeos no mapa, por data
+    radio.js     rádio, legendas e vozes
   icons/
-  sounds/        efeitos CC0
+  sounds/        efeitos CC0 e vozes (sounds/voz)
 docs/            prints e notas técnicas
 wrangler.jsonc   deploy no Cloudflare Workers (site estático)
 ```

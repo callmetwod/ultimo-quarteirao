@@ -26,14 +26,19 @@ const SOUNDS = {
   cabOpen: ['cabinet-open'],
   cabClose: ['cabinet-close'],
 };
+const VOICE_FILES = [1, 2, 3, 4, 5, 6, 7].map((i) => 'radio' + i).concat('cida', 'bento');
 let AC;
 const buffers = {};
 let loading = false;
 function loadSounds() {
   if (loading || !AC) return;
   loading = true;
-  for (const name of Object.values(SOUNDS).flat())
-    fetch(`sounds/${name}.ogg`)
+  const files = Object.values(SOUNDS)
+    .flat()
+    .map((n) => [n, n + '.ogg'])
+    .concat(VOICE_FILES.map((n) => ['voz/' + n, 'voz/' + n + '.mp3']));
+  for (const [name, file] of files)
+    fetch('sounds/' + file)
       .then((r) => r.arrayBuffer())
       .then((data) => AC.decodeAudioData(data))
       .then((buf) => (buffers[name] = buf))

@@ -120,7 +120,8 @@ function bite() {
 function infect(zone) {
   const where = zone ? ' ' + ZONES[zone].one.toUpperCase() : '';
   if (!P.inf) {
-    P.inf = 75;
+    // quanto mais dias, menos o corpo segura (de 75 s até 50 s)
+    P.inf = 75 - Math.min(25, (day - 1) * 4);
     P.bleed = true;
     say(
       'MORDIDA' + where + (zone && protAt(zone) ? ': passou pela roupa.' : '.') + ' Não tem cura.',
