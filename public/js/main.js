@@ -48,6 +48,7 @@ function update(dt) {
   S.fog.color.copy(S.background);
   if (raining) sun.intensity *= 0.5;
   if (gen.on) lamp.intensity = 1.1 - light * 0.75; // de dia a lâmpada quase some
+  hordeTick(dt);
   spawnT -= dt;
   if (MAP == 'bairro' && spawnT <= 0) {
     spawnT = night ? 7 : 22;
@@ -55,8 +56,10 @@ function update(dt) {
     const alive = zombies.filter((q) => !q.dead).length;
     if (alive < Math.min(64, 34 + day * 4 + (night ? 8 : 0))) spawnZ(night && Math.random() < 0.6);
   }
-  P.food = Math.max(0, P.food - dt * 0.13);
-  P.water = Math.max(0, P.water - dt * 0.19);
+  // a cada dia o corpo cobra um pouco mais (até metade a mais)
+  const toll = 1 + Math.min(0.5, (day - 1) * 0.08);
+  P.food = Math.max(0, P.food - dt * 0.13 * toll);
+  P.water = Math.max(0, P.water - dt * 0.19 * toll);
   if (P.food <= 0 || P.water <= 0) P.hp -= dt * 0.8;
   else if (P.food > 50 && P.water > 50) P.hp = Math.min(100, P.hp + dt * 0.25);
   if (raining) spawnT += dt * 0.3;
@@ -511,6 +514,7 @@ function draw(dt) {
       ? ''
       : 'none';
   $('state').textContent = [
+    hordeOn() ? 'HORDA' : '',
     P.inf ? 'INFECTADO ' + Math.ceil(P.inf) + 's' : '',
     P.bleed ? 'Sangrando' : '',
     P.scratch ? 'Arranhado' : '',
@@ -544,6 +548,7 @@ function die(turned) {
   running = false;
   wake();
   clearSave();
+  leaveGhost();
   const place = addRecord(day, P.kills);
   $('new').hidden = true;
   endGrab();
@@ -660,6 +665,9 @@ function* resetSteps() {
     bleed: false,
     grace: 0,
     seen: ['c0'],
+    hordeDay: 0,
+    hordeLeft: 0,
+    hordeSide: 0,
   });
   grab = null;
   wake();
@@ -688,6 +696,7 @@ function* resetSteps() {
     placeBooks();
     emptyPantry();
   }
+  if (MAP == 'bairro') buildMarks();
   yield;
   buildFx();
   chunkify();
@@ -716,9 +725,16 @@ function start() {
   document.body.classList.remove('menu');
   running = true;
   startTutorial(!loaded && MAP == 'bairro');
+  const ghost = readGhost();
+  if (MAP == 'bairro') spawnGhost();
   if (MAP == 'bairro') {
     say(loaded ? 'Jogo carregado. Dia ' + day : 'Ache o galpão: lá tem martelo e pregos.');
     if (!loaded) originPerk();
+    if (!loaded && ghost)
+      speech(
+        'RÁDIO',
+        'Viram ' + ghost.name + ' andando feito um deles, ' + ghostWhere(ghost) + '.',
+      );
   }
   loaded = false;
 }

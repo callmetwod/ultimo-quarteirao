@@ -132,6 +132,7 @@ function kill(q) {
     q.dead = 0.001;
     q.down = 0;
     P.kills++;
+    if (q.ghost) ghostFell(q);
   }
 }
 function front(range, arc) {
@@ -434,6 +435,7 @@ function label(t) {
   if (k == 'mend') return 'Consertar (' + health(o) + '%)';
   if (k == 'sofa') return 'Dormir';
   if (k == 'fix') {
+    if (o.fix == 'mark') return 'Olhar';
     if (o.fix == 'stove') return 'Cozinhar';
     if (o.fix == 'barrel') return 'Encher garrafa';
     if (P.hands.some((i) => i && i.id == 'galao')) return 'Abastecer';
@@ -494,7 +496,8 @@ function use() {
   } else if (k == 'gate') toggleGate(o);
   else if (k == 'mend') mend(o);
   else if (k == 'sofa') goToSleep();
-  else if (k == 'fix') ({ stove: openCook, barrel: fillBottle, gen: useGen })[o.fix]();
+  else if (k == 'fix')
+    ({ stove: openCook, barrel: fillBottle, gen: useGen, mark: readMark })[o.fix](o);
   else if (k == 'drop') {
     if (take(o.it)) {
       unDrop(o);

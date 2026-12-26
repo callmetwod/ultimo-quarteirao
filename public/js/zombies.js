@@ -24,7 +24,8 @@ function freeSpot(min) {
 // quem ficou muito pra trás e não está atrás de você reaparece mais perto, já fora da vista
 function relocateFar() {
   for (const q of zombies) {
-    if (q.dead || q.aware || q.heard || Math.hypot(q.x - P.x, q.z - P.z) < 58) continue;
+    if (q.dead || q.aware || q.heard || q.horde || q.ghost || Math.hypot(q.x - P.x, q.z - P.z) < 58)
+      continue;
     const [x, z] = freeSpot(36);
     Object.assign(q, { x, z, path: [] });
     q.m.g.position.set(x, 0, z);
@@ -84,7 +85,7 @@ function din(amount) {
   dinLast = clock;
 }
 const siege = () => dinTotal >= 3 && clock - dinLast < 3.5;
-const canBreak = (q) => q.rage > 0 || (q.heard && siege());
+const canBreak = (q) => q.rage > 0 || q.horde || (q.heard && siege());
 function wanderAway(q) {
   for (let i = 0; i < 30; i++) {
     const x = Math.round(rnd(1 - N, N - 1)),
@@ -223,7 +224,7 @@ function updateZ(dt, night) {
     }
     let tx = null,
       tz = null,
-      sp = q.aware ? 2.05 : q.heard && siege() ? 1.3 : 0.65;
+      sp = q.aware ? 2.05 : q.horde ? 1.5 : q.heard && siege() ? 1.3 : 0.65;
     if (night) sp *= 1.2;
     if (d < 1 && sees(q, P)) {
       g.rotation.y = Math.atan2(P.x - q.x, P.z - q.z);

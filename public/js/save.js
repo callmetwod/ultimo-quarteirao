@@ -4,7 +4,7 @@
 const SAVE_KEY = 'uq_save';
 let loaded = false;
 const PLAYER =
-  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen cida bento books'.split(
+  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen cida bento books hordeDay hordeLeft hordeSide'.split(
     ' ',
   );
 
@@ -57,7 +57,7 @@ function snapshot() {
     builds: builds.map(({ build, x, z, horiz, hp, open }) => ({ build, x, z, horiz, hp, open })),
     drops: drops.map(({ it, x, z }) => ({ it, x, z })),
     zombies: zombies
-      .filter((q) => !q.dead)
+      .filter((q) => !q.dead && !q.ghost) // o seu antigo eu é guardado à parte
       .map((q) => ({
         x: q.x,
         z: q.z,
@@ -65,6 +65,7 @@ function snapshot() {
         down: q.down,
         yaw: q.m.g.rotation.y,
         shirt: q.shirt,
+        horde: q.horde,
       })),
   };
 }
@@ -156,7 +157,7 @@ function restore(s) {
   for (const z of s.zombies) {
     spawnZ(false, z.shirt);
     const q = zombies[zombies.length - 1];
-    Object.assign(q, { x: z.x, z: z.z, hp: z.hp, down: z.down });
+    Object.assign(q, { x: z.x, z: z.z, hp: z.hp, down: z.down, horde: z.horde });
     q.m.g.position.set(z.x, 0, z.z);
     q.m.g.rotation.y = z.yaw;
   }
