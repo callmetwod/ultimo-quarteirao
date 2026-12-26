@@ -373,7 +373,7 @@ function buildTown() {
 }
 
 /* cerca em volta do mapa, em pedaços pra desenhar só o que está na tela */
-function fence() {
+function fence(unseen) {
   for (let side = 0; side < 4; side++)
     for (let from = -N; from <= N; from += 16) {
       const g = new THREE.Group();
@@ -398,6 +398,8 @@ function fence() {
           );
         aabb(x, z, 1, 1, { sight: true });
       }
+      // em Ravena o limite é o mato: só a colisão fica
+      if (unseen) continue;
       bake(g);
       S.add(g);
     }

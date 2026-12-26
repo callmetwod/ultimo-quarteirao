@@ -23,7 +23,11 @@ const camPos = new THREE.Vector3(),
 const warm = new THREE.Color(0x8a6a52);
 function update(dt) {
   time += dt / 420;
-  if (MAP == 'ravena') time = 0.74;
+  if (MAP == 'ravena') {
+    time = 0.74; // fim de tarde parado, e sem fome enquanto é só passeio
+    P.food = P.water = 80;
+    P.sleep = 100;
+  }
   if (time >= 1) {
     time -= 1;
     day++;

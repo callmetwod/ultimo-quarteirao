@@ -162,7 +162,7 @@ function hurtSurvivor(s, dmg, byPlayer) {
   const wasFriendly = s.mood == 'friendly';
   if (byPlayer && wasFriendly) {
     P.rep--;
-    say(s.name + ': Tá maluco?! Vai pagar por isso!');
+    speech(s.name, 'Tá maluco?! Vai pagar por isso!');
     turnHostile(s);
     if (outcast()) alive().forEach(turnHostile);
   }
@@ -248,7 +248,7 @@ function survivorTick(s, dt) {
   }
   if (s.dead || s.stun > 0) return arm;
   if (s.mood == 'hostile' && d < (P.sneak ? 6 : 12) && sees(s, P)) {
-    if (s.seen <= 0) say(s.name + ': Larga tudo aí!');
+    if (s.seen <= 0) speech(s.name, 'Larga tudo aí!');
     s.seen = 6;
   }
   if (threat) {
@@ -286,7 +286,7 @@ function survivorTick(s, dt) {
     s.path = [];
     if (!s.met) {
       s.met = true;
-      say(s.name + ': Calma, não fui mordido. Quer trocar alguma coisa?');
+      speech(s.name, 'Calma, não fui mordido. Quer trocar alguma coisa?');
     }
   } else {
     if (!s.path.length && Math.random() < dt * 0.25) {

@@ -175,10 +175,14 @@
   bottom: calc(232px + env(safe-area-inset-bottom));
 }
 @media (orientation: landscape) {
-  /* deitado sobra largura: usar fica ao lado do empurrar, no alcance do polegar */
+  /* deitado: usar fica na diagonal, entre o empurrar e o correr */
   #bUse {
-    right: calc(214px + env(safe-area-inset-right));
-    bottom: calc(22px + env(safe-area-inset-bottom));
+    right: calc(193px + env(safe-area-inset-right));
+    bottom: calc(79px + env(safe-area-inset-bottom));
+  }
+  #bItem {
+    right: calc(198px + env(safe-area-inset-right));
+    bottom: calc(152px + env(safe-area-inset-bottom));
   }
   #bStow {
     right: calc(134px + env(safe-area-inset-right));
@@ -188,8 +192,8 @@
     bottom: calc(216px + env(safe-area-inset-bottom));
   }
   #bDrag {
-    right: calc(212px + env(safe-area-inset-right));
-    bottom: calc(168px + env(safe-area-inset-bottom));
+    right: calc(204px + env(safe-area-inset-right));
+    bottom: calc(218px + env(safe-area-inset-bottom));
   }
 }
 
@@ -250,7 +254,7 @@ button#bPause {
 @media (orientation: landscape) {
   #radio {
     left: 162px;
-    right: 282px;
+    right: 270px;
     bottom: calc(12px + env(safe-area-inset-bottom));
     max-width: 420px;
   }

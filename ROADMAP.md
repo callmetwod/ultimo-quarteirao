@@ -88,6 +88,8 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [ ] Vozes (rádio, vizinhos) em áudio pré-gerado
 - [x] Interface nova: menu limpo com faixa de notícia, anéis de status, controles redesenhados (beta 0.16)
 - [x] Transmissões de rádio em legenda
+- [x] Rádio como aparelho no mapa: a legenda só aparece perto ou quando alguém fala
+- [ ] Sandbox com mapa maior
 - [ ] Arrastar e redimensionar os botões
 
 ## Depois

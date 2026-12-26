@@ -182,7 +182,7 @@ function buildFar() {
     smoke = flat(0x23232a, { transparent: true, opacity: 0.82, depthWrite: false });
   for (let i = 0; i < 46; i++) {
     const a = (i / 46) * Math.PI * 2,
-      city = Math.cos(a) > 0.6,
+      city = Math.cos(a) > 0.45,
       h = city ? 6 + speck(i, 1, 1) * 2 : 7 + speck(i, 2, 2) * 7,
       [x, z] = at(a, 67);
     mesh(new THREE.ConeGeometry(9 + speck(i, 3, 3) * 4, h, 5), city ? ridge : hill, x, h / 2 - 1.5, z);
@@ -191,22 +191,39 @@ function buildFar() {
   mesh(new THREE.ConeGeometry(14, 21, 6), hill, 6, 8.5, -65);
   mesh(new THREE.BoxGeometry(1.1, 0.9, 0.6), flat(0xd8d4c8), 6, 19.2, -63.5);
   // a capital: prédios, janelas acesas e focos de incêndio
-  for (let i = 0; i < 70; i++) {
-    const a = (speck(i, 4, 4) - 0.5) * 1.3,
-      r = 56 + speck(i, 5, 5) * 7,
-      h = 4 + speck(i, 6, 6) * (Math.abs(a) < 0.3 ? 11 : 6),
-      w = 1 + speck(i, 7, 7) * 1.6,
-      [x, z] = at(a, r),
-      b = mesh(new THREE.BoxGeometry(w, h, w), tower, x, h / 2 - 1, z);
-    b.lookAt(0, h / 2 - 1, 0);
+  const COUNT = 150,
+    towers = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), tower, COUNT),
+    lights = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.2, 0.05), light, COUNT * 4),
+    o = new THREE.Object3D(),
+    win = new THREE.Object3D();
+  let lit = 0;
+  for (let i = 0; i < COUNT; i++) {
+    const a = (speck(i, 4, 4) - 0.5) * 2,
+      r = 54 + speck(i, 5, 5) * 11,
+      h = 4 + speck(i, 6, 6) * (Math.abs(a) < 0.4 ? 15 : 8),
+      w = 1 + speck(i, 7, 7) * 1.8,
+      [x, z] = at(a, r);
+    o.position.set(x, h / 2 - 1, z);
+    o.rotation.set(0, Math.atan2(-x, -z), 0);
+    o.scale.set(w, h, w);
+    o.updateMatrix();
+    towers.setMatrixAt(i, o.matrix);
     for (let k = 0; k < 4; k++)
-      if (speck(i, k, 8) > 0.5)
-        mesh(new THREE.BoxGeometry(0.16, 0.2, 0.05), light, (speck(i, k, 9) - 0.5) * w * 0.8, (speck(i, k, 10) - 0.5) * h * 0.9, w / 2 + 0.03, b);
+      if (speck(i, k, 8) > 0.5) {
+        win.position.set((speck(i, k, 9) - 0.5) * w * 0.8, (speck(i, k, 10) - 0.5) * h * 0.9, w / 2 + 0.03);
+        win.position.applyEuler(o.rotation).add(o.position);
+        win.rotation.copy(o.rotation);
+        win.updateMatrix();
+        lights.setMatrixAt(lit++, win.matrix);
+      }
   }
+  lights.count = lit;
+  towers.frustumCulled = lights.frustumCulled = false;
+  root.add(towers, lights);
   const flames = [],
     puffs = [];
-  for (let c = 0; c < 5; c++) {
-    const a = [-0.42, -0.17, 0.03, 0.22, 0.46][c],
+  for (let c = 0; c < 7; c++) {
+    const a = [-0.78, -0.45, -0.19, 0.03, 0.24, 0.5, 0.81][c],
       [x, z] = at(a, 54),
       base = 2.5 + speck(c, 1, 9) * 4;
     for (const [r, o] of [[2.2, 0.22], [4.5, 0.1]]) {
@@ -282,7 +299,15 @@ function buildRavena() {
   road(34, 48, 5, 9);
   road(9, 12, 10, 40);
   box(16.4, 0.016, 15, BARRO, 0, 0.008, -11.5).castShadow = false; // chão do adro
-  fence();
+  fence(true);
+  // moita baixa na beirada oeste: fecha o caminho sem tapar a vista
+  scatter(new THREE.DodecahedronGeometry(0.7, 0), 0x2f4426, 260, (o) => {
+    o.position.set(-N - fix(-0.3, 2.5), 0.25, fix(-N, N));
+    if (o.position.z > 4.5 && o.position.z < 9.5) return false;
+    o.scale.set(fix(0.8, 1.5), fix(0.5, 1), fix(0.8, 1.5));
+    return true;
+  });
+  RADIOS.ravena.forEach(([x, z, face]) => radioSet(x, z, face));
 
   church(0.8, -13);
   stoneWall(-8, -4.2, -1.4, -4.2);

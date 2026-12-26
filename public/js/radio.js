@@ -1,5 +1,6 @@
 'use strict';
-// Rádio: de vez em quando entra uma transmissão. Por enquanto só legenda; a voz vem depois.
+// Rádio e falas: a legenda só aparece perto de um aparelho ligado ou quando alguém fala.
+// Por enquanto é texto; a voz vem depois.
 
 const RADIO = {
   // primeiro dia, vendo a capital pegar fogo
@@ -19,14 +20,44 @@ const RADIO = {
     '"…chiado… quem for mordido, não esconda… chiado…"',
   ],
 };
-let radioT = 6,
+const EARSHOT = 6; // daqui pra fora não dá pra ouvir
+/* onde tem aparelho ligado, em cada mapa: [x, z, virado pra] */
+const RADIOS = {
+  bairro: [[-10.8, -5.3, 0]], // na frente do abrigo, do lado da porta
+  ravena: [
+    [14.2, 10.6, Math.PI], // na porta da venda
+    [-20.4, 22.5, Math.PI], // na varanda do sítio
+  ],
+};
+let radioT = 0,
   radioShow = 0,
-  radioN = 0;
+  radioN = 0,
+  talk = null;
 
+/* radinho de pilha em cima de um caixote */
+function radioSet(x, z, face) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = face;
+  box(0.5, 0.46, 0.4, 0x7a5a36, 0, 0.23, 0, g);
+  for (const y of [0.08, 0.38]) box(0.52, 0.05, 0.42, 0x5c432a, 0, y, 0, g);
+  box(0.42, 0.24, 0.16, 0x8a2f26, 0, 0.58, 0, g);
+  box(0.16, 0.16, 0.02, 0x22262a, -0.09, 0.58, 0.09, g);
+  box(0.13, 0.05, 0.02, 0xd9b46a, 0.1, 0.63, 0.09, g);
+  box(0.04, 0.04, 0.03, 0xc9c4b8, 0.13, 0.54, 0.09, g);
+  box(0.02, 0.42, 0.02, 0xb8bec4, 0.17, 0.9, -0.04, g).rotation.z = -0.3;
+  bake(g);
+  S.add(g);
+  aabb(x, z, 0.5, 0.4, {});
+}
 function radioReset() {
-  radioT = 6;
-  radioShow = radioN = 0;
+  radioT = radioShow = radioN = 0;
+  talk = null;
   $('radio').hidden = true;
+}
+/* alguém falando: a fala passa na frente do rádio */
+function speech(who, text) {
+  talk = { who, text: '"' + text + '"', t: 4.5 };
 }
 /* chiado curtinho de sintonia */
 function hiss() {
@@ -44,16 +75,32 @@ function hiss() {
   src.connect(band).connect(gain).connect(AC.destination);
   src.start();
 }
+function caption(who, text) {
+  if ($('radioWho').textContent != who) $('radioWho').textContent = who;
+  if ($('radioTxt').textContent != text) $('radioTxt').textContent = text;
+  $('radio').hidden = false;
+}
 function radioTick(dt) {
-  const busy = !running || paused || sleeping || grab || openCont || bagOpen;
-  $('radio').hidden = busy || radioShow <= 0;
-  if (busy) return;
+  const el = $('radio');
+  if (!running || paused || sleeping || grab || openCont || bagOpen) return void (el.hidden = true);
+  if (talk) {
+    if ((talk.t -= dt) > 0) return caption(talk.who, talk.text);
+    talk = null;
+  }
+  // longe do aparelho não se ouve nada; chegando perto, sintoniza
+  if (!RADIOS[MAP].some(([x, z]) => Math.hypot(P.x - x, P.z - z) < EARSHOT)) {
+    radioShow = 0;
+    radioT = 0.6;
+    el.hidden = true;
+    return;
+  }
   if (radioShow > 0) radioShow -= dt;
   else if ((radioT -= dt) <= 0) {
-    const lines = RADIO[MAP];
-    $('radioTxt').textContent = lines[radioN++ % lines.length];
+    radioN++;
     radioShow = 7;
-    radioT = rnd(45, 80);
+    radioT = 9;
     hiss();
   }
+  if (radioShow > 0) caption('RÁDIO', RADIO[MAP][(radioN - 1) % RADIO[MAP].length]);
+  else el.hidden = true;
 }
