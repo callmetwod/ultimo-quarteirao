@@ -5,6 +5,7 @@ const G = 2 * N + 1,
   cell = (v) => clamp(Math.round(v), -N, N) + N;
 let grid = [];
 function makeGrid() {
+  solidsMoved();
   grid = new Array(G * G).fill(null);
   for (const o of solids) {
     if (passable(o)) continue;
@@ -12,7 +13,8 @@ function makeGrid() {
       for (let z = cell(o.z - o.hd + 0.2); z <= cell(o.z + o.hd - 0.2); z++) grid[z * G + x] = o;
   }
 }
-const passable = (o) => (o.type ? !o.barred && (o.broken || (o.open && !o.planks)) : !!(o.build && o.open));
+const passable = (o) =>
+  o.type ? !o.barred && (o.broken || (o.open && !o.planks)) : !!(o.build && o.open);
 const breakable = (o) => o && !o.barred && (o.type || o.kind);
 /* giro da folha: aberta, arrombada ou fechada */
 const doorAngle = (o) => (o.broken ? -2 : o.open ? -1.7 : 0) * (o.side || 1);
@@ -105,7 +107,7 @@ function collide(o, r, dx, dz) {
     const nx = o.x + (axis ? 0 : dx),
       nz = o.z + (axis ? dz : 0);
     let hit = false;
-    for (const s of solids) {
+    for (const s of solidsNear(nx, nz)) {
       if (passable(s) || s === P.drag) continue;
       if (Math.abs(nx - s.x) < s.hw + r && Math.abs(nz - s.z) < s.hd + r) {
         /* se já está dentro (móvel solto em cima), deixa sair */

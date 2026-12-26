@@ -71,6 +71,7 @@ function buildShelter() {
     box(0.06, 0.06, 0.14, 0xb8bec4, 0, 0.22, 0.4, g);
     bake(g);
   }
+  RADIOS.bairro.forEach(([x, z, face]) => radioSet(x, z, face));
   gen = Object.assign(fixture('gen', -17, -2, 0.9), { fuel: 0, on: false });
   box(0.9, 0.5, 0.55, 0xb9862f, 0, 0.35, 0, gen.g);
   box(0.4, 0.2, 0.4, 0x22262a, -0.15, 0.7, 0, gen.g);
@@ -87,7 +88,7 @@ function buildShelter() {
 
 function setGen(on) {
   gen.on = on && gen.fuel > 0;
-  lamp.intensity = gen.on ? 1.1 : 0;
+  if (lamp) lamp.intensity = gen.on ? 1.1 : 0;
 }
 function useGen() {
   const can = P.hands.find((i) => i && i.id == 'galao');
@@ -109,7 +110,12 @@ const RECIPES = [
   { out: 'agua', need: ['suja'], info: 'ferve a água da torneira ou da chuva' },
   { out: 'arrozc', need: ['arroz', 'agua'], give: ['garrafa'] },
   { out: 'feijaoq', need: ['feijao'] },
-  { out: 'prato', need: ['arroz', 'feijao', 'agua'], give: ['garrafa'], info: 'o que mais sustenta' },
+  {
+    out: 'prato',
+    need: ['arroz', 'feijao', 'agua'],
+    give: ['garrafa'],
+    info: 'o que mais sustenta',
+  },
 ];
 /* os itens que a receita vai gastar, ou null se faltar algum */
 function ingredients(r) {
@@ -149,8 +155,14 @@ function drawCook() {
   p.style.display = 'block';
   p.innerHTML = '';
   const head = node('h2', null, p, 'Cozinhar');
-  node('button', null, head, 'Fechar').onclick = () => performance.now() - openedAt > 400 && closePanel();
-  node('small', 'note', p, fire ? 'Isqueiro: ' + fire.uses + ' uso(s)' : 'Falta um isqueiro com você');
+  node('button', null, head, 'Fechar').onclick = () =>
+    performance.now() - openedAt > 400 && closePanel();
+  node(
+    'small',
+    'note',
+    p,
+    fire ? 'Isqueiro: ' + fire.uses + ' uso(s)' : 'Falta um isqueiro com você',
+  );
   for (const r of RECIPES) {
     const row = node('div', 'it recipe', p);
     node('img', null, row).src = thumb(r.out);
@@ -160,7 +172,9 @@ function drawCook() {
       'small',
       null,
       txt,
-      [d.food ? 'fome +' + d.food : '', d.drink ? 'sede +' + d.drink : '', r.info || ''].filter(Boolean).join(' · '),
+      [d.food ? 'fome +' + d.food : '', d.drink ? 'sede +' + d.drink : '', r.info || '']
+        .filter(Boolean)
+        .join(' · '),
     );
     const list = node('small', 'need', txt),
       pool = [...have];
@@ -198,7 +212,10 @@ function addTrap(x, z, uses, kind = 'trap') {
 function whichSide(o) {
   const dx = o.x - P.x,
     dz = o.z - P.z,
-    a = Math.atan2(dx * Math.cos(camYaw) - dz * Math.sin(camYaw), dx * Math.sin(camYaw) + dz * Math.cos(camYaw));
+    a = Math.atan2(
+      dx * Math.cos(camYaw) - dz * Math.sin(camYaw),
+      dx * Math.sin(camYaw) + dz * Math.cos(camYaw),
+    );
   if (Math.abs(a) < 0.8) return 'à frente';
   if (Math.abs(a) > 2.35) return 'atrás de você';
   return a > 0 ? 'à esquerda' : 'à direita';

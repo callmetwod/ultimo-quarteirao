@@ -75,7 +75,11 @@ function wallBlock(p, x, z, col, out, style, inn = [], paint, tile) {
   if (out.length > 1) put(p, 1.1, WH, 1.1, light, x, WH / 2, z).scale.set(0.985, 0.999, 0.985);
 }
 
-const FLOORS = { frio: [0x9a978c, 0x7d7a72], ceramica: [0xb5825a, 0xa5744f], claro: [0xc4bba4, 0xb3aa92] };
+const FLOORS = {
+  frio: [0x9a978c, 0x7d7a72],
+  ceramica: [0xb5825a, 0xa5744f],
+  claro: [0xc4bba4, 0xb3aa92],
+};
 function floorBoards(p, x0, z0, w, d, tiles) {
   if (tiles) {
     const [a, c] = FLOORS[tiles] || FLOORS.frio;
@@ -139,7 +143,16 @@ function signBoard(text, color, x, y, z, rot) {
   m.position.set(x, y, z);
   m.rotation.y = rot;
   S.add(m);
-  const back = put(S, 2.7, 0.66, 0.06, 0x23201c, x - Math.sin(rot) * 0.05, y, z - Math.cos(rot) * 0.05);
+  const back = put(
+    S,
+    2.7,
+    0.66,
+    0.06,
+    0x23201c,
+    x - Math.sin(rot) * 0.05,
+    y,
+    z - Math.cos(rot) * 0.05,
+  );
   back.rotation.y = rot;
   if (y > 2.46) signs.push({ m, back, x, z, rot });
 }
@@ -454,7 +467,8 @@ function fuscaModel(x, z, color, rot) {
   p(1.3, 0.34, 0.4, color, 0, 0.66, 1.18);
   p(1.08, 0.2, 0.26, color, 0, 0.58, 1.46);
   p(1.34, 0.36, 1.34, glass, 0, 1.06, 0.14);
-  for (const sz of [-0.5, 0.18, 0.8]) for (const sx of [-0.67, 0.67]) p(0.08, 0.38, 0.1, color, sx, 1.06, sz);
+  for (const sz of [-0.5, 0.18, 0.8])
+    for (const sx of [-0.67, 0.67]) p(0.08, 0.38, 0.1, color, sx, 1.06, sz);
   p(1.36, 0.14, 1.24, color, 0, 1.3, 0.16);
   p(1.18, 0.1, 0.94, color, 0, 1.4, 0.16);
   for (const sx of [-1, 1]) {

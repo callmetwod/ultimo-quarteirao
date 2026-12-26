@@ -1,7 +1,12 @@
 'use strict';
 // Peças dos modelos low poly: junção de malhas, armas e itens de mão
 
-const shade = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
+// sem passar de 1: canal estourado vaza pro vizinho e a parede clara vira azul
+const shade = (c, f) => {
+  const k = new THREE.Color(c).multiplyScalar(f);
+  k.setRGB(Math.min(1, k.r), Math.min(1, k.g), Math.min(1, k.b));
+  return k.getHex();
+};
 const VMAT = new THREE.MeshStandardMaterial({
   vertexColors: true,
   flatShading: true,
@@ -14,6 +19,7 @@ function bake(root) {
   const pos = [],
     nor = [],
     col = [],
+    index = [],
     gone = [];
   const walk = (o, m) => {
     for (const c of o.children) {
@@ -21,15 +27,25 @@ function bake(root) {
       c.updateMatrix();
       const cm = m.clone().multiply(c.matrix);
       if (c.isMesh) {
-        const g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone();
+        const g = c.geometry.clone();
         g.applyMatrix4(cm);
         const p = g.attributes.position,
           n = g.attributes.normal,
-          k = c.material.color;
-        for (let i = 0; i < p.count; i++) {
-          pos.push(p.getX(i), p.getY(i), p.getZ(i));
-          nor.push(n.getX(i), n.getY(i), n.getZ(i));
-          col.push(k.r, k.g, k.b);
+          k = c.material.color,
+          rgb = [k.r, k.g, k.b].map((v) => Math.round(v * 255)),
+          seen = new Map(), // vértices repetidos da mesma peça viram um só
+          count = g.index ? g.index.count : p.count;
+        for (let i = 0; i < count; i++) {
+          const v = g.index ? g.index.getX(i) : i,
+            id = p.getX(v).toFixed(4) + ',' + p.getY(v).toFixed(4) + ',' + p.getZ(v).toFixed(4);
+          let at = seen.get(id);
+          if (at === undefined) {
+            seen.set(id, (at = pos.length / 3));
+            pos.push(p.getX(v), p.getY(v), p.getZ(v));
+            nor.push(n.getX(v) * 127, n.getY(v) * 127, n.getZ(v) * 127);
+            col.push(...rgb);
+          }
+          index.push(at);
         }
         g.dispose();
         c.geometry.dispose();
@@ -41,10 +57,17 @@ function bake(root) {
   walk(root, new THREE.Matrix4());
   gone.forEach((c) => c.parent && c.parent.remove(c));
   if (!pos.length) return root;
+  // formato enxuto: o mapa inteiro precisa caber na memória do celular.
+  // A luz é chapada (flatShading), então a normal de um vértice só serve de enfeite
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nor), 3, true));
+  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col), 3, true));
+  g.setIndex(
+    pos.length / 3 < 65536
+      ? new THREE.Uint16BufferAttribute(index, 1)
+      : new THREE.Uint32BufferAttribute(index, 1),
+  );
   const mesh = new THREE.Mesh(g, VMAT);
   mesh.castShadow = mesh.receiveShadow = true;
   root.add(mesh);
@@ -354,7 +377,16 @@ const ITEM_MODELS = (() => {
   const shirt = (g, c, long) => {
     b(g, 0.3, 0.05, 0.36, c, 0, 0.03, 0);
     for (const s of [-1, 1])
-      b(g, long ? 0.09 : 0.1, 0.045, long ? 0.34 : 0.14, shade(c, 0.85), s * 0.2, 0.03, long ? -0.01 : -0.11).rotation.y = s * 0.28;
+      b(
+        g,
+        long ? 0.09 : 0.1,
+        0.045,
+        long ? 0.34 : 0.14,
+        shade(c, 0.85),
+        s * 0.2,
+        0.03,
+        long ? -0.01 : -0.11,
+      ).rotation.y = s * 0.28;
     b(g, 0.12, 0.056, 0.05, shade(c, 0.6), 0, 0.032, -0.17);
   };
   const pants = (g, c, pockets) => {
@@ -370,13 +402,23 @@ const ITEM_MODELS = (() => {
     cyl(0.17, 0.11, 0.1, 0xd8d0b8, 0, 0.05, 0, g, 10);
     cyl(0.15, 0.15, 0.03, c, 0, 0.11, 0, g, 10);
     for (let i = 0; i < 9; i++)
-      b(g, 0.035, 0.03, 0.025, shade(c, beans ? 1.35 : 0.9), Math.sin(i * 2.4) * 0.09, 0.13, Math.cos(i * 2.4) * 0.09).rotation.y = i;
+      b(
+        g,
+        0.035,
+        0.03,
+        0.025,
+        shade(c, beans ? 1.35 : 0.9),
+        Math.sin(i * 2.4) * 0.09,
+        0.13,
+        Math.cos(i * 2.4) * 0.09,
+      ).rotation.y = i;
   };
   return {
     jaqueta(g) {
       shirt(g, 0x5a3a28, true);
       b(g, 0.02, 0.062, 0.34, 0xc9ced2, 0, 0.033, 0.01);
-      for (const s of [-1, 1]) b(g, 0.1, 0.062, 0.05, 0x7a5238, s * 0.07, 0.033, -0.12).rotation.y = s * 0.6;
+      for (const s of [-1, 1])
+        b(g, 0.1, 0.062, 0.05, 0x7a5238, s * 0.07, 0.033, -0.12).rotation.y = s * 0.6;
     },
     moletom(g) {
       shirt(g, D.moletom.c, true);
@@ -389,8 +431,10 @@ const ITEM_MODELS = (() => {
       for (const s of [-1, 1]) {
         const x = s * 0.1;
         b(g, 0.13, 0.06, 0.14, D.luvas.c, x, 0.04, 0.02);
-        for (let i = -1.5; i <= 1.5; i++) b(g, 0.026, 0.05, 0.1, D.luvas.c, x + i * 0.032, 0.04, -0.09);
-        b(g, 0.04, 0.05, 0.09, shade(D.luvas.c, 0.85), x - s * 0.08, 0.04, -0.01).rotation.y = -s * 0.6;
+        for (let i = -1.5; i <= 1.5; i++)
+          b(g, 0.026, 0.05, 0.1, D.luvas.c, x + i * 0.032, 0.04, -0.09);
+        b(g, 0.04, 0.05, 0.09, shade(D.luvas.c, 0.85), x - s * 0.08, 0.04, -0.01).rotation.y =
+          -s * 0.6;
         b(g, 0.14, 0.07, 0.05, 0x2b2019, x, 0.04, 0.11);
       }
     },
@@ -404,7 +448,10 @@ const ITEM_MODELS = (() => {
         b(g, 0.012, 0.1, 0.012, 0xd8dde0, x, 0.15, z).rotation.z = Math.sin(i * 3) * 0.3;
         b(g, 0.028, 0.012, 0.028, 0xd8dde0, x - Math.sin(i * 3) * 0.015, 0.2, z);
       }
-      for (const [x, z, r] of [[0.19, 0.08, 0.5], [0.2, -0.03, 1.9]]) {
+      for (const [x, z, r] of [
+        [0.19, 0.08, 0.5],
+        [0.2, -0.03, 1.9],
+      ]) {
         const n = new THREE.Group();
         n.position.set(x, 0.01, z);
         n.rotation.y = r;
@@ -414,7 +461,17 @@ const ITEM_MODELS = (() => {
       }
     },
     lencol(g) {
-      for (let i = 0; i < 3; i++) b(g, 0.36 - i * 0.015, 0.045, 0.28 - i * 0.01, i % 2 ? 0xd8d4c6 : 0xf1ede2, i * 0.006, 0.025 + i * 0.048, 0);
+      for (let i = 0; i < 3; i++)
+        b(
+          g,
+          0.36 - i * 0.015,
+          0.045,
+          0.28 - i * 0.01,
+          i % 2 ? 0xd8d4c6 : 0xf1ede2,
+          i * 0.006,
+          0.025 + i * 0.048,
+          0,
+        );
       for (const x of [-0.08, 0.02]) b(g, 0.035, 0.006, 0.28, 0x4a7aa8, x, 0.148, 0);
       b(g, 0.35, 0.02, 0.012, 0x4a7aa8, 0, 0.074, 0.14);
     },
@@ -483,9 +540,11 @@ const ITEM_MODELS = (() => {
     galao(g) {
       b(g, 0.3, 0.34, 0.15, D.galao.c, 0, 0.17, 0);
       b(g, 0.17, 0.04, 0.05, shade(D.galao.c, 0.7), -0.03, 0.39, 0);
-      for (const s of [-1, 1]) b(g, 0.04, 0.05, 0.05, shade(D.galao.c, 0.7), -0.03 + s * 0.065, 0.35, 0);
+      for (const s of [-1, 1])
+        b(g, 0.04, 0.05, 0.05, shade(D.galao.c, 0.7), -0.03 + s * 0.065, 0.35, 0);
       b(g, 0.05, 0.07, 0.05, 0x26323a, 0.11, 0.37, 0).rotation.z = -0.4;
-      for (const r of [0.75, -0.75]) b(g, 0.03, 0.26, 0.156, shade(D.galao.c, 0.75), 0, 0.17, 0).rotation.z = r;
+      for (const r of [0.75, -0.75])
+        b(g, 0.03, 0.26, 0.156, shade(D.galao.c, 0.75), 0, 0.17, 0).rotation.z = r;
     },
   };
 })();

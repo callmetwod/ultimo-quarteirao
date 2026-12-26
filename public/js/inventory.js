@@ -15,9 +15,7 @@ const pockets = () =>
     .map(([k, n]) => ({ it: P.wear[k], n, d: D[P.wear[k].id] }));
 const FULL = 'Você não tem espaço. Libere o inventário ou fique com as mãos livres';
 const noRoom = (it) =>
-  D[it.id].h == 2
-    ? 'Essa precisa das duas mãos: libere as mãos pra pegar'
-    : FULL;
+  D[it.id].h == 2 ? 'Essa precisa das duas mãos: libere as mãos pra pegar' : FULL;
 const carried = () => [...P.hands.filter(Boolean), ...pockets().flatMap((p) => p.it.inv)];
 /* ---------- grade ---------- */
 const shape = (it, r = it.r) => {
@@ -65,6 +63,17 @@ function insert(list, dim, it) {
 }
 /* itens sem lugar válido (save antigo) ganham um; o que não couber fica com gx -1 */
 function layout(list, dim) {
+  place(list, dim);
+  // sobrou item fora da grade: arruma tudo de novo, os grandes primeiro
+  if (list.some((it) => !(it.gx >= 0))) {
+    list.forEach((it) => (it.gx = -1));
+    place(
+      [...list].sort((a, b) => D[b.id].s - D[a.id].s),
+      dim,
+    );
+  }
+}
+function place(list, dim) {
   const done = [];
   for (const it of list) {
     if (!(it.gx >= 0 && freeAt(done, dim, it, it.gx, it.gy, it.r))) {

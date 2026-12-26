@@ -122,7 +122,9 @@ function infect(zone) {
   if (!P.inf) {
     P.inf = 75;
     P.bleed = true;
-    say('MORDIDA' + where + (zone && protAt(zone) ? ': passou pela roupa.' : '.') + ' Não tem cura.');
+    say(
+      'MORDIDA' + where + (zone && protAt(zone) ? ': passou pela roupa.' : '.') + ' Não tem cura.',
+    );
   } else say('Outra mordida. Você já está infectado');
 }
 function kill(q) {
@@ -273,7 +275,11 @@ const slingWhy = (it) =>
       ? 'Só arma comprida vai nas costas'
       : 'Sem bandoleira: precisa de uma mochila pra prender nas costas';
 const holds = (it) =>
-  canSling(it) && !P.wear.sling ? 'sling' : D[it.id].belt && !P.wear.holster && P.wear.legs ? 'holster' : null;
+  canSling(it) && !P.wear.sling
+    ? 'sling'
+    : D[it.id].belt && !P.wear.holster && P.wear.legs
+      ? 'holster'
+      : null;
 const sheathed = () => P.wear.sling || P.wear.holster;
 function stowLabel() {
   const it = P.hands[0] || P.hands[1];
@@ -388,7 +394,7 @@ function target() {
     c.push([r[1] + 0.3, 'sofa', r[0]]);
   if (
     (r = nearest(
-      alive().filter((s) => s.mood == 'friendly'),
+      alive().filter((s) => s.mood == 'friendly' && !s.story),
       1.9,
     ))
   )
@@ -398,6 +404,8 @@ function target() {
     1.6,
   );
   if (piece) c.push([piece[1] - 0.1, canMend(piece[0]) ? 'mend' : 'gate', piece[0]]);
+  // ponto da história passa na frente de porta e gaveta
+  if ((r = nearest(spotsNow(), 1.9))) c.push([r[1] - 0.8, 'story', r[0]]);
   c.sort((a, b) => a[0] - b[0]);
   const board = P.hands[0] && (P.hands[0].id == 'tabua' || P.hands[0].id == 'lencol');
   if (board) {
@@ -418,6 +426,7 @@ function target() {
 function label(t) {
   if (!t) return 'Usar';
   const [, k, o] = t;
+  if (k == 'story') return o.label;
   if (k == 'npc') return 'Trocar com ' + o.name.split(' ').pop();
   if (k == 'build') return 'Construir';
   if (k == 'unbuild') return 'Desmontar';
@@ -474,15 +483,15 @@ function use() {
   const t = target();
   if (!t) return;
   const [, k, o] = t;
-  if (k == 'npc') openTrade(o);
+  if (k == 'story') o.act();
+  else if (k == 'npc') openTrade(o);
   else if (k == 'build') openBuild();
   else if (k == 'unbuild') {
     removeBuild(o, BUILDS[o.build].boards);
     snd('crack', 0.7);
     noise(8);
     say('Desmontado');
-  }
-  else if (k == 'gate') toggleGate(o);
+  } else if (k == 'gate') toggleGate(o);
   else if (k == 'mend') mend(o);
   else if (k == 'sofa') goToSleep();
   else if (k == 'fix') ({ stove: openCook, barrel: fillBottle, gen: useGen })[o.fix]();
@@ -491,8 +500,7 @@ function use() {
       unDrop(o);
       snd('pick', 0.6);
       say('Pegou: ' + D[o.it.id].n);
-    } else
-      say(noRoom(o.it));
+    } else say(noRoom(o.it));
     refreshLook();
   } else if (k == 'cont') {
     openCont = o;
@@ -544,17 +552,27 @@ function toggleDrag() {
   if (grab) return;
   if (P.drag) {
     const o = P.drag,
-      hit = solids.some(
-        (b) =>
-          b !== o &&
-          !passable(b) &&
-          Math.abs(o.x - b.x) < o.hw + b.hw - 0.12 &&
-          Math.abs(o.z - b.z) < o.hd + b.hd - 0.12,
-      );
-    if (hit) {
+      fits = () =>
+        !solids.some(
+          (b) =>
+            b !== o &&
+            !passable(b) &&
+            Math.abs(o.x - b.x) < o.hw + b.hw - 0.12 &&
+            Math.abs(o.z - b.z) < o.hd + b.hd - 0.12,
+        );
+    // contra porta ou parede: puxa o móvel um pouco pra trás até encostar certinho
+    const ux = Math.sin(P.yaw),
+      uz = Math.cos(P.yaw);
+    for (let back = 0; !fits() && back < 8; back++) {
+      o.x -= ux * 0.1;
+      o.z -= uz * 0.1;
+    }
+    if (!fits()) {
       say('Não dá pra soltar aqui');
       return;
     }
+    o.g.position.set(o.x, 0, o.z);
+    o.hp = Math.max(o.hp, 140); // móvel escorando aguenta mais
     P.drag = null;
     makeGrid();
     noise(7);

@@ -29,6 +29,11 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Tábuas, lençóis e móveis para fortificar um abrigo e tapar a visão dos zumbis
 - Barulho contínuo (martelar, arrastar móvel) atrai arrombamento; silêncio faz desistirem
 - Sons de zumbis, passos, portas e madeira
+- Mapa de 320 × 320 m: bairro, vila, roça com sítios e milharais, celeiro e a Venda do Seu Bento
+- Dona Cida e Seu Bento, os mesmos dos vídeos, moram no mapa; se morrerem pros zumbis, levantam com a mesma roupa
+- Opções de gráfico: sombras, mato, distância de visão e nitidez
+- Na troca, cada item mostra quanto vale
+- Mundo desenhado em blocos, com menos detalhe de longe ([como funciona](docs/OTIMIZACAO.md))
 - Ciclo de dia e noite, instalável como app (PWA)
 - Partida salva automaticamente no aparelho; morrer apaga o save
 - Sobreviventes amigáveis e hostis, reputação e troca em grade; a aparência não entrega quem é hostil
@@ -37,6 +42,16 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Ferimentos (arranhão, corte, pé torcido), sono e som ambiente
 - Armas que quebram, comida que estraga, água da chuva e fogão
 - Casa base, armadilhas, conserto de barricadas e peças e gerador com luz e geladeira
+
+### Dificuldade e criação (beta 0.20)
+
+- Pouca coisa nos móveis e nada pra comer em casa: tem que sair.
+- Lençol e moletom rasgam na mão; jeans, cargo e jaqueta só com faca.
+- Duas tiras de pano viram atadura. Outras receitas vêm de livros: delegacia (silenciador de
+  garrafa), posto de saúde (kit médico) e a Venda do Seu Bento (água filtrada e fervida).
+- Recordes com nome no aparelho e um ranking mundial (`src/worker.js`, banco D1). Cada aparelho tem
+  uma linha, com a melhor partida. É um placar de brincadeira: dá pra trapacear.
+- Botões **1** e **2** sacam a arma das costas e a da cintura (teclas 1 e 2 no computador).
 
 ## Controles
 
@@ -64,8 +79,14 @@ public/
   index.html
   css/style.css
   js/            scripts na ordem em que o index.html carrega
+    chunks.js    blocos do mapa, nível de detalhe e colisão por células
+    outer.js     área nova do mapa: bairro novo, vila, roça e a venda
+    craft.js     rasgar, criar e livros
+    records.js   recordes e ranking mundial
+    intro.js     minijogo do carregamento e cena de abertura
   icons/
   sounds/        efeitos CC0
+docs/            prints e notas técnicas
 wrangler.jsonc   deploy no Cloudflare Workers (site estático)
 ```
 
@@ -77,6 +98,7 @@ JavaScript puro, [Three.js](https://threejs.org/) r128, Web Audio API e Cloudfla
 
 - `main`: versão estável, publicada automaticamente
 - `dev`: novidades em teste, que só vão para a `main` depois de aprovadas
+- Código formatado com [Prettier](https://prettier.io/): `npx prettier@3 --write "public/**/*.{js,css,html}"`
 - Commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/)
 
 ## Próximos passos

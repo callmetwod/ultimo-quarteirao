@@ -34,8 +34,31 @@ const VALUE = {
   escolar: 12,
   trilha: 28,
 };
-const NAMES = ['Caio', 'Bia', 'Renan', 'Dona Lurdes', 'Tiago', 'Jussara', 'Nando', 'Wesley', 'Jéssica', 'Seu Arnaldo', 'Cida', 'Maicon', 'Larissa', 'Toninho'];
-const WOMEN = ['Bia', 'Dona Lurdes', 'Jussara', 'Dona Marta', 'Jéssica', 'Cida', 'Larissa'];
+const NAMES = [
+  'Caio',
+  'Bia',
+  'Renan',
+  'Dona Lurdes',
+  'Tiago',
+  'Jussara',
+  'Nando',
+  'Wesley',
+  'Jéssica',
+  'Seu Arnaldo',
+  'Maicon',
+  'Larissa',
+  'Toninho',
+];
+const WOMEN = [
+  'Bia',
+  'Dona Cida',
+  'Dona Lurdes',
+  'Jussara',
+  'Dona Marta',
+  'Jéssica',
+  'Cida',
+  'Larissa',
+];
 /* um nome que ninguém vivo esteja usando */
 const freeName = () => pick(NAMES.filter((n) => !alive().some((s) => s.name == n)));
 let survivors = [],
@@ -44,9 +67,36 @@ let survivors = [],
 const valueOf = (it) => (spoiled(it) ? 1 : VALUE[it.id] || 1);
 const sellValue = (it) => Math.max(1, Math.floor(valueOf(it) * 0.7));
 const alive = () => survivors.filter((s) => !s.dead);
-// quem já machucou gente boa não é mais bem recebido
-const outcast = () => P.rep <= -2;
-
+/* moradores fixos, os mesmos dos vídeos. A chave marca no save que já entraram na partida */
+const RESIDENTS = {
+  cida: {
+    name: 'Dona Cida',
+    look: 4,
+    shirt: 0x7a4a86,
+    x: 9,
+    z: 10,
+    weapon: 'martelo',
+    hello: 'Ô, menino! Fecha essa porta. Toma, leva essa marmita.',
+    gift: 'marmita',
+    stock: ['atadura', 'kit', 'arroz', 'agua'],
+  },
+  bento: {
+    name: 'Seu Bento',
+    look: 9,
+    shirt: 0x5d6b7a,
+    x: -96,
+    z: -6,
+    weapon: 'taco',
+    hello: 'Chega mais, uai. Aqui é na troca. Fiado só amanhã.',
+    stock: ['marmita', 'feijao', 'agua', 'pregos', 'galao', 'trilha', 'pedecabra'],
+  },
+};
+const resident = (name) => Object.values(RESIDENTS).some((r) => r.name == name);
+function addResident(id) {
+  const { stock, ...data } = RESIDENTS[id];
+  P[id] = true; // só entra uma vez por partida: se morrer, não volta
+  addSurvivor({ ...data, items: stock.map(mk) });
+}
 function addSurvivor(data) {
   const s = Object.assign(
     {
@@ -84,7 +134,9 @@ function dressSurvivor(s) {
     shirt: s.shirt,
     stripes: n % 5 == 1 ? 0xe8e4d8 : null,
     tank: !old && n % 7 == 3,
-    pants: shorts ? [0x3d5a80, 0x2c2f36, 0x66704a, 0x8a2f26][n % 4] : [0x2c2f36, 0x303b52, 0x4a4a3c][n % 3],
+    pants: shorts
+      ? [0x3d5a80, 0x2c2f36, 0x66704a, 0x8a2f26][n % 4]
+      : [0x2c2f36, 0x303b52, 0x4a4a3c][n % 3],
     shorts,
     sandals: shorts || n % 4 == 1,
     boot: [0x3b2c1f, 0x2b2b2e, 0x8a8a8a][n % 3],
@@ -110,6 +162,7 @@ function turnHostile(s) {
 }
 function spawnSurvivors() {
   survivors = [];
+  Object.keys(RESIDENTS).forEach(addResident);
   addSurvivor({
     name: 'Dona Marta',
     x: 11,
@@ -137,10 +190,11 @@ function spawnSurvivors() {
 }
 // gente nova chega de tempos em tempos
 function newSurvivor() {
-  if (alive().length >= 3) return;
+  if (alive().filter((s) => !resident(s.name)).length >= 3) return;
   for (let i = 0; i < 40; i++) {
-    const x = Math.round(rnd(2 - N, N - 2)),
-      z = Math.round(rnd(2 - N, N - 2));
+    // aparece a uma boa distância, mas não do outro lado do mapa
+    const x = Math.round(clamp(P.x + rnd(-55, 55), 2 - N, N - 2)),
+      z = Math.round(clamp(P.z + rnd(-55, 55), 2 - N, N - 2));
     if (Math.hypot(x - P.x, z - P.z) < 16 || indoor(x, z) || grid[cell(z) * G + cell(x)]) continue;
     const bad = Math.random() < 0.45;
     addSurvivor({
@@ -157,12 +211,13 @@ function newSurvivor() {
 }
 
 function hurtSurvivor(s, dmg, byPlayer) {
+  if (s.story) return;
   s.hp -= dmg;
   s.stun = 0.4;
   const wasFriendly = s.mood == 'friendly';
   if (byPlayer && wasFriendly) {
     P.rep--;
-    say(s.name + ': Tá maluco?! Vai pagar por isso!');
+    speech(s.name, 'Tá maluco?! Vai pagar por isso!');
     turnHostile(s);
     if (outcast()) alive().forEach(turnHostile);
   }
@@ -232,6 +287,11 @@ function survivorTick(s, dt) {
   s.stun -= dt;
   s.seen -= dt;
   let arm = 0;
+  // gente da história fica no lugar dela, olhando pra você
+  if (s.story) {
+    if (d < 4) facing(s, P, dt);
+    return arm;
+  }
   // zumbis também vão atrás deles
   let threat = null;
   for (const q of zombies) {
@@ -248,7 +308,7 @@ function survivorTick(s, dt) {
   }
   if (s.dead || s.stun > 0) return arm;
   if (s.mood == 'hostile' && d < (P.sneak ? 6 : 12) && sees(s, P)) {
-    if (s.seen <= 0) say(s.name + ': Larga tudo aí!');
+    if (s.seen <= 0) speech(s.name, 'Larga tudo aí!');
     s.seen = 6;
   }
   if (threat) {
@@ -286,7 +346,9 @@ function survivorTick(s, dt) {
     s.path = [];
     if (!s.met) {
       s.met = true;
-      say(s.name + ': Calma, não fui mordido. Quer trocar alguma coisa?');
+      speech(s.name, s.hello || 'Calma, não fui mordido. Quer trocar alguma coisa?');
+      if (s.gift) dropItem(mk(s.gift), P.x, P.z);
+      s.gift = null;
     }
   } else {
     if (!s.path.length && Math.random() < dt * 0.25) {
@@ -310,7 +372,8 @@ function survivorsTick(dt) {
       body.position.y = 0.12;
       // quem morre pros zumbis levanta como um deles
       if (s.turns && s.dead > 12) {
-        spawnZ(false);
+        // morador fixo levanta com a mesma roupa (a blusa roxa da Dona Cida)
+        spawnZ(false, resident(s.name) ? s.shirt : null);
         Object.assign(zombies[zombies.length - 1], { x: s.x, z: s.z });
         dispose(s.m);
         survivors.splice(i, 1);

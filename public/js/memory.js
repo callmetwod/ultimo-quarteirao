@@ -2,7 +2,9 @@
 // Memória do bairro: o personagem lembra mais ou menos, e só fica exato depois de passar lá
 
 const placeName = (i) =>
-  i === P.base ? 'Base' : HOUSES[i].name || (i == 0 ? 'Abrigo' : i == 3 ? 'Galpão' : '');
+  i === P.base
+    ? 'Base'
+    : HOUSES[i].tag || HOUSES[i].name || (i == 0 ? 'Abrigo' : i == 3 ? 'Galpão' : '');
 /* como ele lembra cada casa: um pouco fora do lugar e com outro tamanho */
 function vague(i) {
   const h = HOUSES[i];
@@ -41,8 +43,9 @@ function memoryTick(dt) {
 function drawMap() {
   const c = $('map'),
     g = c.getContext('2d'),
-    k = c.width / (2 * N),
-    px = (v) => (v + N) * k;
+    half = MAP == 'ravena' ? 48 : Math.min(N, 96), // recorte de ~190 m em volta de você
+    k = c.width / (2 * half),
+    px = (v) => (v + half) * k;
   g.setLineDash([]);
   g.fillStyle = '#d9cfb2';
   g.fillRect(0, 0, c.width, c.height);
@@ -54,6 +57,12 @@ function drawMap() {
     g.lineTo(c.width, y);
     g.stroke();
   }
+  // o mapa acompanha o personagem, parando nas bordas
+  const room = MAP == 'ravena' ? 0 : N - half,
+    ox = clamp(P.x, -room, room) * k,
+    oz = clamp(P.z, -room, room) * k;
+  g.save();
+  g.translate(-ox, -oz);
   for (const [key, x1, z1, x2, z2] of STREETS) {
     const seen = knows(key),
       j = seen ? 0 : (speck(x1, z1, 3) - 0.5) * 4;
@@ -70,9 +79,7 @@ function drawMap() {
   HOUSES.forEach((h, i) => {
     const seen = knows('c' + i) || i === P.base,
       v = vague(i),
-      r = seen
-        ? [h.x0, h.z0, h.x1 - h.x0, h.z1 - h.z0]
-        : [v.x - v.w / 2, v.z - v.d / 2, v.w, v.d];
+      r = seen ? [h.x0, h.z0, h.x1 - h.x0, h.z1 - h.z0] : [v.x - v.w / 2, v.z - v.d / 2, v.w, v.d];
     g.setLineDash(seen ? [] : [3, 3]);
     g.lineWidth = 1.2;
     g.fillStyle = i === P.base ? '#b98a2e' : seen ? '#5b5348' : '#8d846f22';
@@ -82,7 +89,11 @@ function drawMap() {
     const name = placeName(i);
     if (!name) return;
     g.fillStyle = seen ? '#fffaf0' : '#6a624f';
-    g.fillText(name + (seen ? '' : '?'), px(r[0] + r[2] / 2), px(r[1] + r[3] / 2) + 4);
+    const label = name + (seen ? '' : '?'),
+      edge = g.measureText(label).width / 2 + 3;
+    const at = px(r[0] + r[2] / 2);
+    if (at < ox || at > ox + c.width) return; // lugar fora do recorte
+    g.fillText(label, clamp(at, ox + edge, ox + c.width - edge), px(r[1] + r[3] / 2) + 4);
   });
   g.setLineDash([]);
   g.fillStyle = '#c0392b';
@@ -94,5 +105,6 @@ function drawMap() {
   g.lineTo(6, -6);
   g.lineTo(-6, -6);
   g.fill();
+  g.restore();
   g.restore();
 }

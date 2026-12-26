@@ -73,7 +73,14 @@ function aimShot(w) {
         near_ = t;
         head = isHead;
       }
-    } else if (q.mood != 'friendly' && miss < off && y > -0.4 && y < 2.3 && along < wall + 0.3 && sees(P, q)) {
+    } else if (
+      q.mood != 'friendly' &&
+      miss < off &&
+      y > -0.4 &&
+      y < 2.3 &&
+      along < wall + 0.3 &&
+      sees(P, q)
+    ) {
       // ajuda pro dedo: passou raspando, conta no corpo (na cabeça só acertando de verdade)
       soft = q;
       softT = along;
@@ -98,6 +105,18 @@ function damageTarget(o, dmg, head) {
   else if (Math.random() < 0.25) o.down = 2;
 }
 
+/* os nove chumbos abrem em leque a partir do cano */
+function pellets(from, to) {
+  const dist = Math.min(9, from.distanceTo(to) + 2),
+    dir = to.clone().sub(from).normalize();
+  return Array.from({ length: 9 }, () => {
+    const d = dir.clone();
+    d.x += rnd(-0.13, 0.13);
+    d.y += rnd(-0.07, 0.07);
+    d.z += rnd(-0.13, 0.13);
+    return from.clone().addScaledVector(d.normalize(), dist * rnd(0.7, 1));
+  });
+}
 function shoot(w) {
   const gun = D[w.id].gun;
   if (reloading) return;
@@ -112,9 +131,12 @@ function shoot(w) {
   const hit = aimShot(w),
     target = hit.o,
     dist = target ? Math.hypot(target.x - P.x, target.z - P.z) : gun.range;
-  muzzle(muzzlePoint(), hit.point);
+  const from = muzzlePoint();
+  muzzle(from, ...(gun.spread ? pellets(from, hit.point) : [hit.point]));
   P.kick = gun.spread ? 0.5 : 0.28;
-  gunshot(gun.spread ? 1 : 0.8, gun.spread ? 0.6 : 1);
+  const quiet = w.sil > 0; // silenciador de garrafa: abafa, não cala
+  gunshot(quiet ? 0.25 : gun.spread ? 1 : 0.8, gun.spread ? 0.6 : 1);
+  if (quiet && --w.sil == 0) say('O silenciador se desfez');
   shake(gun.spread ? 0.16 : 0.07);
   if (gun.spread) {
     const aim = Math.atan2(hit.point.x - P.x, hit.point.z - P.z);
@@ -129,14 +151,15 @@ function shoot(w) {
     }
   } else if (target) {
     // de longe e sem fôlego erra mais; agachado firma a mira
-    const chance = 0.98 - Math.max(0, dist - 5) * 0.025 - (P.st < 20 ? 0.2 : 0) + (P.sneak ? 0.08 : 0);
+    const chance =
+      0.98 - Math.max(0, dist - 5) * 0.025 - (P.st < 20 ? 0.2 : 0) + (P.sneak ? 0.08 : 0);
     if (Math.random() < chance) {
       damageTarget(target, gun.dmg * rnd(0.85, 1.15) * (hit.head ? 2.5 : 1), hit.head);
       if (hit.head) say('Na cabeça!');
     }
   }
-  noise(gun.noise);
-  din(3);
+  noise(gun.noise * (quiet ? 0.3 : 1));
+  din(quiet ? 0.8 : 3);
 }
 
 function gunsTick(dt) {

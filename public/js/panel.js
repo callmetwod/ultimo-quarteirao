@@ -12,6 +12,7 @@ function offsetView() {
 }
 const contSound = (o, way) => snd((o.kind == 'geladeira' ? 'fridge' : 'cab') + way, 0.7);
 function closePanel() {
+  $('craft').hidden = true;
   if (openCont) contSound(openCont, 'Close');
   else if (bagOpen) snd('bag', 0.4, 0.85);
   if (openCont) openCont.open = false;
@@ -57,7 +58,8 @@ function moveItem(it, from, to, x, y) {
     offering = s && to.theirs && !from.theirs;
   if (buying && s.credit < valueOf(it)) return say('Falta crédito. Ofereça alguma coisa antes');
   if (offering && it.inv && it.inv.length) return say('Esvazie antes de oferecer');
-  if (to.type == 'grid' && to.max && D[it.id].s > to.max) return say('Grande demais pra esse bolso');
+  if (to.type == 'grid' && to.max && D[it.id].s > to.max)
+    return say('Grande demais pra esse bolso');
   if (to.type == 'grid' && (it === to.holder || (to.pocket && it.inv && it.inv.length)))
     return say('Esvazie antes de guardar');
   const undo = detach(it, from);
@@ -85,7 +87,17 @@ function moveItem(it, from, to, x, y) {
   }
   if (!ok) {
     undo();
-    say(to.type == 'sling' ? slingWhy(it) : to.type == 'holster' ? 'Na cintura só vai pistola ou faca, e de calça' : to.mine ? FULL : to.type == 'grid' ? 'Não cabe aí' : 'Libere as mãos primeiro');
+    say(
+      to.type == 'sling'
+        ? slingWhy(it)
+        : to.type == 'holster'
+          ? 'Na cintura só vai pistola ou faca, e de calça'
+          : to.mine
+            ? FULL
+            : to.type == 'grid'
+              ? 'Não cabe aí'
+              : 'Libere as mãos primeiro',
+    );
   } else {
     if (buying) s.credit -= valueOf(it);
     if (offering) s.credit += sellValue(it);
@@ -154,6 +166,9 @@ function tile(it, par, from, fixed) {
   const d = D[it.id],
     n = d.gun ? it.load : d.uses ? it.uses : it.inv && it.inv.length ? it.inv.length : null;
   if (n != null) node('em', null, t, n);
+  // na troca, cada item mostra quanto custa (dele) ou quanto rende (seu)
+  if (trading && from && from.type != 'worn')
+    node('b', 'price', t, from.theirs ? valueOf(it) : '+' + sellValue(it));
   t.title = itemName(it);
   if (fixed)
     t.onclick = () => {
@@ -210,12 +225,21 @@ function mineSide(par) {
     );
   });
   slot(hands, 'Costas', P.wear.sling, { type: 'sling', key: 'sling' }, false, { type: 'sling' });
-  slot(hands, 'Cintura', P.wear.holster, { type: 'sling', key: 'holster' }, false, { type: 'holster' });
+  slot(hands, 'Cintura', P.wear.holster, { type: 'sling', key: 'holster' }, false, {
+    type: 'holster',
+  });
   for (const pk of pockets())
     gridBox(
       par,
       pk.n,
-      { type: 'grid', list: pk.it.inv, dim: gridFor(pk.it), max: pk.d.max, pocket: true, mine: true },
+      {
+        type: 'grid',
+        list: pk.it.inv,
+        dim: gridFor(pk.it),
+        max: pk.d.max,
+        pocket: true,
+        mine: true,
+      },
       'só item pequeno'.slice(0, pk.d.max < 3 ? 99 : 0),
     );
   node('h4', null, par, 'Vestindo');
@@ -226,7 +250,13 @@ function mineSide(par) {
     ['hands', 'Luvas'],
     ['back', 'Mochila'],
   ])
-    slot(worn, n + (P.wear[k] && D[P.wear[k].id].cap ? ' · ' + D[P.wear[k].id].cap : ''), P.wear[k], { type: 'worn', key: k }, true);
+    slot(
+      worn,
+      n + (P.wear[k] && D[P.wear[k].id].cap ? ' · ' + D[P.wear[k].id].cap : ''),
+      P.wear[k],
+      { type: 'worn', key: k },
+      true,
+    );
   bodyTable(par);
 }
 /* quanto a roupa segura em cada parte do corpo */
@@ -246,7 +276,8 @@ function bodyTable(par) {
 }
 /* onde está o item selecionado */
 function whereIs(it) {
-  if (trading && trading.items.includes(it)) return { type: 'theirs', list: trading.items, dim: TRADE_DIM, theirs: true };
+  if (trading && trading.items.includes(it))
+    return { type: 'theirs', list: trading.items, dim: TRADE_DIM, theirs: true };
   if (openCont && openCont.items.includes(it)) return { type: 'cont' };
   const h = P.hands.indexOf(it);
   if (h >= 0) return { type: 'hand', key: h };
@@ -273,7 +304,11 @@ function actionBar(p) {
     'small',
     null,
     info,
-    (at.type == 'cont' ? o.k.n + ' · ' : at.type == 'theirs' ? 'com ' + trading.name + ' · ' : 'com você · ') +
+    (at.type == 'cont'
+      ? o.k.n + ' · '
+      : at.type == 'theirs'
+        ? 'com ' + trading.name + ' · '
+        : 'com você · ') +
       (d.dmg ? stats(d) + ' · ' : '') +
       (d.wear ? spaceText(d) + ' · ' : '') +
       weightOf(it).toFixed(1) +
@@ -341,6 +376,7 @@ function actionBar(p) {
       },
       true,
     );
+  if (at.type != 'worn') craftButtons(it, at, btn);
   if (at.type == 'worn') {
     btn('Tirar', 'wear', () => {
       if (it.inv) {
@@ -354,7 +390,8 @@ function actionBar(p) {
   }
   if (d.food || d.drink || d.heal)
     btn(useLabel(it), d.heal ? 'wear' : 'pick', () => consume(it), !o);
-  if (d.dmg && P.hands[0] !== it) btn(at.type == 'sling' ? 'Sacar' : 'Equipar', null, () => equip(it), !o);
+  if (d.dmg && P.hands[0] !== it)
+    btn(at.type == 'sling' ? 'Sacar' : 'Equipar', null, () => equip(it), !o);
   if (d.wear) btn('Vestir', 'wear', () => wearItem(it), !o);
   if (at.type == 'hand') {
     const place = holds(it);
@@ -396,8 +433,15 @@ function actionBar(p) {
 /* cada lado usa o quadrado maior que couber na largura dele */
 function fitCells(p) {
   for (const side of p.querySelectorAll('.side')) {
-    const wide = Math.max(0, ...[...side.querySelectorAll('.grid')].map((g) => +g.style.getPropertyValue('--w')));
-    if (wide) side.style.setProperty('--cell', clamp(Math.floor((side.clientWidth - 16) / wide), 29, 42) + 'px');
+    const wide = Math.max(
+      0,
+      ...[...side.querySelectorAll('.grid')].map((g) => +g.style.getPropertyValue('--w')),
+    );
+    if (wide)
+      side.style.setProperty(
+        '--cell',
+        clamp(Math.floor((side.clientWidth - 16) / wide), 29, 42) + 'px',
+      );
   }
 }
 function show() {
@@ -414,7 +458,10 @@ function show() {
       'h3',
       null,
       mine,
-      (openCont || trading ? 'COM VOCÊ' : 'NO CORPO E NAS MÃOS') + ' · ' + load().toFixed(1) + ' KG',
+      (trading ? 'SEU' : openCont ? 'COM VOCÊ' : 'NO CORPO E NAS MÃOS') +
+        ' · ' +
+        load().toFixed(1) +
+        ' KG',
     );
   let last = myHead;
   mineSide(mine);
@@ -429,13 +476,19 @@ function show() {
   }
   if (trading) {
     const other = node('section', 'side other', cols);
-    last = node('h3', null, other, 'COM ' + trading.name.toUpperCase() + ' · CRÉDITO ' + trading.credit);
-    gridBox(other, 'Arraste pra oferecer ou pegar', {
-      type: 'grid',
-      list: trading.items,
-      dim: TRADE_DIM,
-      theirs: true,
-    });
+    last = node('h3', null, other, trading.name.toUpperCase() + ' · CRÉDITO ' + trading.credit);
+    gridBox(
+      other,
+      'Tudo vale ' +
+        trading.items.reduce((n, it) => n + valueOf(it), 0) +
+        ' · arraste pra oferecer (+) ou pegar',
+      {
+        type: 'grid',
+        list: trading.items,
+        dim: TRADE_DIM,
+        theirs: true,
+      },
+    );
   }
   node('button', 'shut', last, 'Fechar').onclick = () => !tooSoon() && closePanel();
   fitCells(p);

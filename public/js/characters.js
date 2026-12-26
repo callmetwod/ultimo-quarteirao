@@ -238,7 +238,12 @@ function stride(v) {
   if (v > 3.2) return { len: 2.5, duty: 0.32, lift: 0.24, hip: 0.72 };
   // devagar (agachado) é passinho; andando normal a passada abre e a cadência cai
   const t = clamp((v - 1.5) / 0.9, 0, 1);
-  return { len: mix(1.1, 1.75, t), duty: mix(0.6, 0.48, t), lift: mix(0.13, 0.11, t), hip: mix(0.765, 0.725, t) };
+  return {
+    len: mix(1.1, 1.75, t),
+    duty: mix(0.6, 0.48, t),
+    lift: mix(0.13, 0.11, t),
+    hip: mix(0.765, 0.725, t),
+  };
 }
 // quanto a fase do passo anda pra cada metro percorrido
 const stepPhase = (v, dist) => (dist * Math.PI * 2) / (stride(v).len * PERSON_SCALE);
@@ -364,8 +369,7 @@ function refreshLook() {
     g.position.set(0, 0.34, wedged ? -0.175 : b ? -0.45 : -0.17);
     g.rotation.z = 0.8;
     pm.spine.add(g);
-    if (D[id].strap)
-      box(0.055, 0.82, 0.015, 0x3a2b1c, 0, 0.3, 0.148, pm.spine).rotation.z = 0.8;
+    if (D[id].strap) box(0.055, 0.82, 0.015, 0x3a2b1c, 0, 0.3, 0.148, pm.spine).rotation.z = 0.8;
   }
   if (P.wear.holster) {
     const id = P.wear.holster.id,

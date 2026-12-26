@@ -4,7 +4,7 @@
 const SAVE_KEY = 'uq_save';
 let loaded = false;
 const PLAYER =
-  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen'.split(
+  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen cida bento books'.split(
     ' ',
   );
 
@@ -12,6 +12,7 @@ function snapshot() {
   return {
     v: 1,
     lay: 3,
+    size: N,
     day,
     keys: allKeys,
     time,
@@ -19,7 +20,12 @@ function snapshot() {
     camYaw,
     player: Object.fromEntries(PLAYER.map((k) => [k, P[k]])),
     // posição só de quem você arrastou: o resto fica onde o mundo manda
-    conts: conts.map(({ key, x, z, hp, items, moved }) => ({ key, hp, items, ...(moved && { x, z }) })),
+    conts: conts.map(({ key, x, z, hp, items, moved }) => ({
+      key,
+      hp,
+      items,
+      ...(moved && { x, z }),
+    })),
     doors: doors.map((o) => ({
       at: o.x + ',' + o.z,
       planks: (o.plankM || []).map((p) => [p.position.z, p.rotation.z]),
@@ -42,6 +48,9 @@ function snapshot() {
       credit: s.credit,
       items: s.items,
       met: s.met,
+      hello: s.hello,
+      gift: s.gift,
+      story: s.story,
     })),
     traps: traps.map(({ x, z, uses, kind }) => ({ x, z, uses, kind })),
     gen: { fuel: gen.fuel, on: gen.on },
@@ -49,12 +58,19 @@ function snapshot() {
     drops: drops.map(({ it, x, z }) => ({ it, x, z })),
     zombies: zombies
       .filter((q) => !q.dead)
-      .map((q) => ({ x: q.x, z: q.z, hp: q.hp, down: q.down, yaw: q.m.g.rotation.y })),
+      .map((q) => ({
+        x: q.x,
+        z: q.z,
+        hp: q.hp,
+        down: q.down,
+        yaw: q.m.g.rotation.y,
+        shirt: q.shirt,
+      })),
   };
 }
 function saveGame() {
   // no meio do agarrão ou arrastando móvel fica o último ponto salvo
-  if (!running || (grab && !grab.eating) || P.drag) return;
+  if (!running || MAP != 'bairro' || (grab && !grab.eating) || P.drag) return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot()));
   } catch (e) {}
@@ -116,7 +132,9 @@ function restore(s) {
     if (d.broken) breakOpening(o);
     o.hp = d.hp;
   }
-  [...drops].forEach(unDrop);
+  // partida do mapa menor: o que está no chão da parte nova continua lá
+  const old = s.size || 48;
+  [...drops].filter((d) => Math.abs(d.x) <= old && Math.abs(d.z) <= old).forEach(unDrop);
   for (const d of s.drops) {
     dropItem(d.it, d.x, d.z);
     const added = drops[drops.length - 1];
@@ -136,7 +154,7 @@ function restore(s) {
   zombies.forEach((q) => S.remove(q.m.g));
   zombies = [];
   for (const z of s.zombies) {
-    spawnZ(false);
+    spawnZ(false, z.shirt);
     const q = zombies[zombies.length - 1];
     Object.assign(q, { x: z.x, z: z.z, hp: z.hp, down: z.down });
     q.m.g.position.set(z.x, 0, z.z);
@@ -146,6 +164,8 @@ function restore(s) {
     survivors.forEach((p) => S.remove(p.m.g));
     survivors = [];
     for (const p of s.people) addSurvivor(p).met = p.met;
+    // partida salva antes de o morador existir: ele chega agora
+    for (const id in RESIDENTS) if (!s.player[id]) addResident(id);
   }
   for (const o of conts) if (o.show) restock(o);
   makeGrid();
@@ -153,17 +173,37 @@ function restore(s) {
   marks();
   loaded = true;
 }
+/* jogo novo: apaga, monta o mapa limpo e passa pela abertura */
+function newGame() {
+  clearSave();
+  reset();
+  showIntro(start);
+}
+function newButton() {
+  const fresh = $('new');
+  let sure = false;
+  fresh.hidden = false;
+  fresh.textContent = 'Novo jogo';
+  fresh.onclick = () => {
+    if (!sure) {
+      sure = true;
+      fresh.textContent = 'Apagar o jogo salvo? Toque de novo';
+      return;
+    }
+    fresh.hidden = true;
+    newGame();
+  };
+}
 function setupMenu() {
-  const s = readSave(),
-    fresh = $('new');
+  const s = readSave();
   if (!s) {
     $('go').textContent = 'Novo jogo';
-    $('go').onclick = start;
+    $('go').onclick = () => showIntro(start);
     return;
   }
   $('go').textContent = 'Continuar (dia ' + s.day + ')';
   $('go').onclick = () => {
-    fresh.hidden = true;
+    $('new').hidden = true;
     try {
       restore(s);
     } catch (e) {
@@ -173,19 +213,25 @@ function setupMenu() {
     }
     start();
   };
-  fresh.hidden = false;
-  let sure = false;
-  fresh.onclick = () => {
-    if (!sure) {
-      sure = true;
-      fresh.textContent = 'Apagar o jogo salvo? Toque de novo';
-      return;
-    }
-    fresh.hidden = true;
-    clearSave();
-    reset();
-    start();
+  newButton();
+}
+/* do pause pro menu, sem recarregar o mapa */
+function backToMenu() {
+  saveGame();
+  resume();
+  closePanel();
+  cancelPlacing();
+  running = false;
+  document.body.classList.add('menu');
+  $('screen').style.display = '';
+  menuView('vHome');
+  $('go').textContent = 'Continuar (dia ' + day + ')';
+  $('go').onclick = () => {
+    $('screen').style.display = 'none';
+    document.body.classList.remove('menu');
+    running = true;
   };
+  newButton();
 }
 addEventListener('pagehide', saveGame);
 document.addEventListener('visibilitychange', () => document.hidden && saveGame());

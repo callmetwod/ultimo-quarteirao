@@ -14,7 +14,7 @@ let parts = [],
 function buildFx() {
   parts = [];
   flashLight = new THREE.PointLight(0xffcc66, 0, 9);
-  tracer = new THREE.Line(
+  tracer = new THREE.LineSegments(
     new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
     new THREE.LineBasicMaterial({ color: 0xffe2a0 }),
   );
@@ -30,8 +30,12 @@ function buildFx() {
   );
   rain.visible = false;
   rain.frustumCulled = false;
-  spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.09), new THREE.MeshBasicMaterial({ color: 0xffd36a }));
+  spark = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.09),
+    new THREE.MeshBasicMaterial({ color: 0xffd36a }),
+  );
   spark.visible = false;
+  spark.userData.global = true;
   S.add(flashLight, tracer, spark, rain);
 }
 
@@ -52,16 +56,19 @@ function muzzlePoint() {
   g.updateWorldMatrix(true, false);
   return g.localToWorld(new THREE.Vector3(...MUZZLE[w.id]));
 }
-function muzzle(from, end) {
+/* ends: um ponto de chegada, ou vários (os chumbos da doze) */
+function muzzle(from, ...ends) {
   flashLight.position.copy(from);
   flashLight.intensity = 2.5;
   spark.position.copy(from);
   spark.scale.setScalar(firstPerson() ? 0.4 : 1);
   spark.rotation.set(rnd(0, 3), rnd(0, 3), 0);
   spark.visible = true;
-  tracer.geometry.setFromPoints([from, end]);
+  // a geometria é recriada: o número de pontos muda de uma arma pra outra
+  tracer.geometry.dispose();
+  tracer.geometry = new THREE.BufferGeometry().setFromPoints(ends.flatMap((e) => [from, e]));
   tracer.visible = true;
-  muzzleT = 0.07;
+  muzzleT = ends.length > 1 ? 0.12 : 0.07;
 }
 const shake = (a) => (shakeAmount = Math.max(shakeAmount, a));
 
@@ -89,8 +96,7 @@ function gunshot(volume, pitch = 1) {
 function setRain(on) {
   raining = on;
   rain.visible = on;
-  S.fog.near = on ? 9 : 14;
-  S.fog.far = on ? 30 : 42;
+  applyFog(on);
 }
 function weatherTick(dt) {
   if ((weatherT -= dt) > 0) return;
@@ -129,4 +135,13 @@ function fxTick(dt) {
     a.needsUpdate = true;
     rain.position.set(P.x, 0, P.z);
   }
+}
+
+/* a neblina depende da chuva e da distância de visão escolhida */
+let foggy = false;
+function applyFog(rain = foggy) {
+  if (MAP == 'ravena') return;
+  foggy = rain;
+  S.fog.near = rain ? 9 : 14;
+  S.fog.far = (rain ? 30 : 42) * viewScale();
 }

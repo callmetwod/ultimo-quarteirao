@@ -77,9 +77,55 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Inventário com o nome do móvel na faixa e espaços maiores
 - [x] Canteiro de obra com pilha de tábuas, no lugar das tábuas soltas
 
+## Beta 0.18 · Mundo aberto como jogo principal
+- [x] Modo história fora do menu (o código continua no repositório)
+- [x] Dona Cida no bairro, na casa ao lado do fusca
+- [x] Mundo em blocos, nível de detalhe e colisão por células ([medições](docs/OTIMIZACAO.md))
+- [x] Conferir o desempenho no celular (liso, com um engasgo no começo)
+
+## Beta 0.19 · Mapa maior
+- [x] Mapa de 320 × 320 m, com bairro novo, vila, roça e a Venda do Seu Bento
+- [x] Seu Bento morando na venda
+- [x] Valor dos itens na tela de troca
+- [x] Opções de gráfico e aviso de carregamento
+- [ ] Conferir no celular o carregamento e o desempenho
+
+## Beta 0.20 · Mais difícil, recordes e criação
+
+- [x] Corrigido o travamento com tela preta no celular (modelos 3D de 190 MB para 37 MB)
+- [x] Menos itens nos móveis; o jogo começa sem comida e sem água em casa
+- [x] Recordes com nome (dias e zumbis), guardados no aparelho
+- [x] Abertura que dá pra pular e tela de carregamento com dicas
+- [x] Começa dentro de casa, com o rádio na sala dando dicas
+- [x] Móvel arrastado encosta em porta e janela e aguenta mais
+- [x] Rasgar tecido, criar itens e livros que ensinam receitas
+- [x] Aviso de versão beta
+- [x] Ranking mundial (Worker + banco D1)
+- [x] Minijogo no carregamento, montado em etapas pra responder ao toque
+- [x] Abertura em cena 3D dentro do mapa, e nome do jogador na primeira vez
+- [x] Voltar pro menu pelo pause
+- [x] Tela própria pra criar, saque rápido (costas e cintura) e doze com chumbos
+
+## Próximas etapas
+- [ ] Sobrevivência difícil no bairro: fome, infecção, base e hordas
+- [ ] Morte com replay: o personagem vira zumbi carregando a mochila
+- [ ] Marcas dos vídeos no mapa
+- [ ] Vozes no rádio e nos vizinhos (falas curtas)
+- [ ] Mapa da roça e, por último, a cidade grande
+
 ## 1.0 · Acabamento
 - [ ] Definir o lugar do Brasil que inspira o mapa
-- [ ] Objetivo e história
+- [ ] Objetivo do sandbox
+
+## Histórias (guardadas, fora do menu desde a beta 0.18)
+
+- [x] Cenário de Ravena (Sabará, MG) andável, com a capital queimando ao longe
+- [x] Interface nova: menu limpo com faixa de notícia, anéis de status, controles redesenhados (beta 0.16)
+- [x] Transmissões de rádio em legenda
+- [x] Rádio como aparelho no mapa: a legenda só aparece perto ou quando alguém fala
+- [x] História "o do interior" (primeira versão): três dias em Ravena, três finais, salva por dia e libera uma origem no sandbox
+- [x] Sandbox com mapa maior: centro, praça, vila, roça e baixada (quase 3x a área)
+- [ ] Arrastar e redimensionar os botões
 
 ## Depois
 - [ ] Desmembramento: acertar braço, perna ou cabeça muda o que o zumbi consegue fazer

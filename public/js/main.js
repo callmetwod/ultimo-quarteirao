@@ -11,6 +11,7 @@ let running = false,
 // como o jogador está se movendo de verdade (pra animação não patinar)
 const moveNow = { v: 0, fwd: 1, side: 0 };
 const isWide = () => innerWidth > innerHeight;
+const SPAWN = { x: -10, z: -9 }; // sala da primeira casa
 const defaultPitch = () => (opts.fp ? 0.08 : isWide() ? 0.2 : 0.36);
 let wasWide = isWide();
 addEventListener('resize', () => {
@@ -23,6 +24,11 @@ const camPos = new THREE.Vector3(),
 const warm = new THREE.Color(0x8a6a52);
 function update(dt) {
   time += dt / 420;
+  if (MAP == 'ravena') {
+    taleTick(dt);
+    // a história abriu uma conversa ou chegou no fim
+    if (!running || paused) return;
+  }
   if (time >= 1) {
     time -= 1;
     day++;
@@ -31,7 +37,8 @@ function update(dt) {
   }
   const night = time > 0.78 || time < 0.22;
   const light = clamp(Math.sin(((time - 0.2) * Math.PI) / 0.62) * 1.6, 0, 1);
-  hemi.intensity = 0.3 + 0.35 * light;
+  // a noite do cerco é escura, mas dá pra ver quem vem
+  hemi.intensity = 0.3 + 0.35 * light + (MAP == 'ravena' && night ? 0.3 : 0);
   sun.intensity = 0.12 + 0.7 * light;
   S.background.setHSL(0.56, 0.11, 0.07 + 0.38 * light);
   // amanhecer e entardecer puxam pro laranja
@@ -42,10 +49,11 @@ function update(dt) {
   if (raining) sun.intensity *= 0.5;
   if (gen.on) lamp.intensity = 1.1 - light * 0.75; // de dia a lâmpada quase some
   spawnT -= dt;
-  if (spawnT <= 0) {
+  if (MAP == 'bairro' && spawnT <= 0) {
     spawnT = night ? 7 : 22;
+    relocateFar();
     const alive = zombies.filter((q) => !q.dead).length;
-    if (alive < Math.min(80, 44 + day * 5 + (night ? 10 : 0))) spawnZ(night && Math.random() < 0.6);
+    if (alive < Math.min(64, 34 + day * 4 + (night ? 8 : 0))) spawnZ(night && Math.random() < 0.6);
   }
   P.food = Math.max(0, P.food - dt * 0.13);
   P.water = Math.max(0, P.water - dt * 0.19);
@@ -134,6 +142,7 @@ function update(dt) {
   if (!openCont && !grab) P.yaw = camYaw;
   if (P.drag) {
     const o = P.drag;
+    solidsMoved();
     o.x = P.x + Math.sin(P.yaw) * 0.85;
     o.z = P.z + Math.cos(P.yaw) * 0.85;
     o.g.position.set(o.x, 0, o.z);
@@ -145,8 +154,10 @@ function update(dt) {
   updateZ(dt, night);
   survivorsTick(dt);
   gunsTick(dt);
-  weatherTick(dt);
-  tipsTick(dt);
+  if (MAP == 'bairro') {
+    weatherTick(dt);
+    tipsTick(dt);
+  }
   tutorialTick();
   for (const o of doors)
     if (o.leaf) o.leaf.rotation.y += (doorAngle(o) - o.leaf.rotation.y) * Math.min(1, dt * 7);
@@ -156,7 +167,7 @@ function update(dt) {
   if (P.hp <= 0) die();
 }
 const blocked = (x, z) =>
-  solids.some(
+  solidsNear(x, z).some(
     (o) =>
       (o.wall || (o.type && !passable(o))) &&
       Math.abs(x - o.x) < o.hw + 0.12 &&
@@ -166,10 +177,13 @@ const blocked = (x, z) =>
 function roomOf(x, z) {
   return HOUSES.find((h) => x > h.x0 + 0.4 && x < h.x1 - 0.4 && z > h.z0 + 0.4 && z < h.z1 - 0.4);
 }
-const inRoom = (h, x, z) => !h || (x > h.x0 + 0.62 && x < h.x1 - 0.62 && z > h.z0 + 0.62 && z < h.z1 - 0.62);
+const inRoom = (h, x, z) =>
+  !h || (x > h.x0 + 0.62 && x < h.x1 - 0.62 && z > h.z0 + 0.62 && z < h.z1 - 0.62);
 // com arma, a câmera abaixa pra mira (o centro da tela) alcançar o peito e a cabeça
-const aimPitch = () => (opts.fp ? camPitch : clamp(camPitch - (isWide() ? 0.12 : 0.24), -0.25, 0.6));
-const aimDrop = () => (opts.fp ? camPitch : clamp(Math.atan(Math.tan(aimPitch()) * 0.6), -0.3, 0.5));
+const aimPitch = () =>
+  opts.fp ? camPitch : clamp(camPitch - (isWide() ? 0.12 : 0.24), -0.25, 0.6);
+const aimDrop = () =>
+  opts.fp ? camPitch : clamp(Math.atan(Math.tan(aimPitch()) * 0.6), -0.3, 0.5);
 /* 1ª pessoa: a câmera fica nos olhos do personagem */
 const firstPerson = () => opts.fp && !openCont && running;
 function eyes() {
@@ -178,7 +192,11 @@ function eyes() {
     fz = Math.cos(camYaw),
     y = P.sneak ? 1.24 : 1.57;
   // balanço leve da cabeça no passo
-  camPos.set(P.x + fx * 0.06, y - Math.abs(Math.cos(walk)) * (P.gk || 0) * (moveNow.v > 3.2 ? 0.05 : 0.025), P.z + fz * 0.06);
+  camPos.set(
+    P.x + fx * 0.06,
+    y - Math.abs(Math.cos(walk)) * (P.gk || 0) * (moveNow.v > 3.2 ? 0.05 : 0.025),
+    P.z + fz * 0.06,
+  );
   if (grab) {
     // agarrado: a cabeça recua um pouco e encara quem está mordendo
     const q = grab.list[0],
@@ -215,23 +233,30 @@ function shoulder() {
     fz = Math.cos(camYaw);
   // deitado: enquadramento "por cima do ombro", personagem à esquerda e olhar quase reto
   const wide = isWide();
-  const reach = wide ? (room ? 0.65 : 0.8) : 0.6;
+  const reach = wide ? (room ? 0.65 : 0.8) : 0.35;
   // anda pro lado aos poucos, pra não pular por cima de uma parede fina
   let side = 0;
   while (side < reach && free(P.x - fz * (side + 0.1), P.z + fx * (side + 0.1))) side += 0.1;
   const px = P.x - fz * side,
     pz = P.z + fx * side,
-    py = (wide ? 1.65 : 1.95) - (P.sneak ? 0.3 : 0),
+    py = (wide ? 1.65 : 2.15) - (P.sneak ? 0.3 : 0),
     aiming = !!gunInHands(),
     pitch = aiming ? aimPitch() : camPitch,
-    len = (wide ? 2.8 : 3.3) - (aiming ? 0.6 : 0),
+    // em pé a tela é estreita: a câmera fica mais longe pra mostrar o que vem dos lados
+    len = (wide ? 2.8 : 4.8) - (aiming ? (wide ? 0.6 : 1) : 0),
     full = len * Math.cos(pitch);
   let d = 0;
   while (d < full && free(px - fx * (d + 0.1), pz - fz * (d + 0.1))) d += 0.1;
   // encostado na parede: a câmera sobe e olha mais pra baixo, pra não perder o personagem
   const tight = Math.max(0, 1.4 - d);
-  camPos.set(px - fx * d, Math.min(top, py + len * Math.sin(pitch) + (full - d) * 0.35 + tight * 0.35), pz - fz * d);
-  camAt.set(px + fx * 3, py - Math.tan(pitch) * 3 - tight * 0.7, pz + fz * 3);
+  camPos.set(
+    px - fx * d,
+    Math.min(top, py + len * Math.sin(pitch) + (full - d) * 0.35 + tight * 0.35),
+    pz - fz * d,
+  );
+  // em pé, olha um pouco mais pra baixo: o personagem sobe e sai de trás dos botões
+  const lift = wide ? 0 : 0.35;
+  camAt.set(px + fx * 3, py - Math.tan(pitch) * 3 - tight * 0.7 - lift, pz + fz * 3);
 }
 let flashT = 0,
   lastHp = 100;
@@ -384,11 +409,12 @@ function draw(dt) {
       f = o.g.rotation.y;
     const h = roomOf(o.x + Math.sin(f) * 0.6, o.z + Math.cos(f) * 0.6);
     let d = 0.8;
-    while (d < 3.1 && inRoom(h, o.x + Math.sin(f) * (d + 0.1), o.z + Math.cos(f) * (d + 0.1))) d += 0.1;
+    while (d < 3.1 && inRoom(h, o.x + Math.sin(f) * (d + 0.1), o.z + Math.cos(f) * (d + 0.1)))
+      d += 0.1;
     camPos.set(o.x + Math.sin(f) * d, h ? WH - 0.25 : 2.7, o.z + Math.cos(f) * d);
     camAt.set(o.x, 0.95, o.z);
     offsetView();
-  } else if (document.body.classList.contains('menu')) tour();
+  } else if (document.body.classList.contains('menu')) cine ? cineTick(dt) : tour();
   else if (opts.fp) {
     eyes();
     if (bagOpen || trading) offsetView();
@@ -400,7 +426,11 @@ function draw(dt) {
   C.position.lerp(camPos, firstPerson() ? 1 : Math.min(1, dt * 14));
   // dentro de casa abre um pouco o ângulo, pra caber o cômodo
   const indoors_ = !!roomOf(P.x, P.z),
-    fov = firstPerson() ? (C.aspect < 1 ? 74 : 60) : (C.aspect < 1 ? 64 : 46) + (indoors_ && !openCont ? 10 : 0);
+    fov = firstPerson()
+      ? C.aspect < 1
+        ? 74
+        : 60
+      : (C.aspect < 1 ? 64 : 46) + (indoors_ && !openCont ? (C.aspect < 1 ? 20 : 10) : 0);
   if (Math.abs(C.fov - fov) > 0.05) {
     C.fov += (fov - C.fov) * Math.min(1, dt * 6);
     C.updateProjectionMatrix();
@@ -417,19 +447,25 @@ function draw(dt) {
   }
   fxTick(paused ? 0 : dt);
   sceneryTick(dt);
+  chunksTick(dt);
+  ravenaTick(paused ? 0 : dt);
   hudTick();
+  quickTick();
   reticle();
   // encostado na parede a câmera chega perto demais: esconde o personagem
-  pm.g.visible = !openCont && (firstPerson() || Math.hypot(C.position.x - P.x, C.position.y - 1.5, C.position.z - P.z) > 0.6);
+  pm.g.visible =
+    !openCont &&
+    (firstPerson() || Math.hypot(C.position.x - P.x, C.position.y - 1.5, C.position.z - P.z) > 0.6);
   // nos olhos o corpo de cima some (as mãos são desenhadas à parte); olhando pra baixo vê as pernas
   pm.spine.visible = !firstPerson();
   sun.position.set(P.x + 8, 9, P.z + 5);
   sun.target.position.set(P.x, 0, P.z);
-  $('hp').style.width = clamp(P.hp, 0, 100) + '%';
-  $('en').style.width = P.st + '%';
-  $('fo').style.width = P.food + '%';
-  $('wa').style.width = P.water + '%';
-  $('sl').style.width = P.sleep + '%';
+  // vida, fome e sede ficam; fôlego e sono só aparecem quando importam
+  ring('hp', P.hp, true);
+  ring('en', P.st, P.st < 99);
+  ring('fo', P.food, true);
+  ring('wa', P.water, true);
+  ring('sl', P.sleep, P.sleep < 50);
   const h = (time * 24) | 0,
     m = ((((time * 24) % 1) * 6) | 0) * 10;
   $('info').textContent =
@@ -439,9 +475,6 @@ function draw(dt) {
     String(h).padStart(2, '0') +
     ':' +
     String(m).padStart(2, '0') +
-    ' · ' +
-    P.kills +
-    ' mortos' +
     (P.base === null || inBase()
       ? ''
       : ' · base ' + Math.round(Math.hypot(baseCenter().x - P.x, baseCenter().z - P.z)) + ' m');
@@ -467,6 +500,7 @@ function draw(dt) {
     : wp
       ? D[wp.id].n.split(' ')[0]
       : 'Socar';
+  $('bHit').classList.toggle('lbl', !!gw); // a legenda só importa com a munição
   $('bDrag').style.display =
     P.drag ||
     (!held &&
@@ -490,18 +524,32 @@ function draw(dt) {
   R.render(S, C);
   if (firstPerson()) vmRender(dt);
 }
+function ring(id, value, show) {
+  const el = $(id),
+    v = Math.round(clamp(value, 0, 100));
+  el.hidden = !show;
+  el.style.setProperty('--v', v);
+  el.classList.toggle('low', v < 35);
+}
 function die(turned) {
+  // na história a morte não mexe na partida do sandbox nem no recorde
+  if (MAP == 'ravena') {
+    running = false;
+    wake();
+    endGrab();
+    closePanel();
+    return taleDeath();
+  }
   const eaten = grab && grab.eating;
   running = false;
   wake();
   clearSave();
+  const place = addRecord(day, P.kills);
   $('new').hidden = true;
   endGrab();
   closePanel();
-  let b = 0;
   try {
-    b = +localStorage.getItem('uq_best') || 0;
-    localStorage.setItem('uq_best', Math.max(b, day));
+    localStorage.setItem('uq_best', Math.max(+localStorage.getItem('uq_best') || 0, day));
   } catch (e) {}
   const sc = $('screen');
   sc.style.display = 'flex';
@@ -513,14 +561,13 @@ function die(turned) {
     : eaten
       ? 'Você foi devorado'
       : 'Você morreu';
-  $('tagline').textContent =
-    'Sobreviveu até o dia ' + day + ' e derrubou ' + P.kills + ' zumbis.';
-  $('best').textContent = 'Recorde anterior: ' + (b ? 'dia ' + b : 'nenhum');
+  $('tagline').textContent = 'Sobreviveu até o dia ' + day + ' e derrubou ' + P.kills + ' zumbis.';
+  $('best').textContent = place ? place + 'º lugar nos recordes' : 'Ficou fora dos dez melhores';
   $('go').textContent = 'Jogar de novo';
   $('go').onclick = restart;
 }
 let saveT = 5;
-function loop(t) {
+function step(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0);
   last = t;
   if (running && !paused) {
@@ -537,11 +584,44 @@ function loop(t) {
     if (msgT > 0 && (msgT -= dt) <= 0) $('msg').textContent = '';
   }
   ambientTick(dt);
+  radioTick(running && !paused ? dt : 0);
   draw(dt);
-  requestAnimationFrame(loop);
 }
+/* um erro num quadro não pode congelar o jogo: avisa uma vez e segue */
+let lastError = '';
+function loop(t) {
+  requestAnimationFrame(loop);
+  try {
+    step(t);
+  } catch (e) {
+    console.error(e);
+    if (e.message != lastError) say('Deu um erro (' + e.message + '). Tira um print e me manda.');
+    lastError = e.message;
+  }
+}
+/* o celular pode tirar a memória de vídeo do navegador: salva e avisa em vez de ficar preto */
+R.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  saveGame();
+  paused = true;
+  $('lost').hidden = false;
+});
+$('lostBtn').onclick = () => location.reload();
+/* a comida e a água de casa acabaram: é por isso que você precisa sair */
+function emptyPantry() {
+  for (const o of conts) {
+    if (houseAt(o.x, o.z) != 0) continue;
+    o.items = o.items.filter((i) => !D[i.id].food && !D[i.id].drink);
+    if (o.show) restock(o);
+  }
+}
+/* monta tudo de uma vez (recomeçar); no primeiro carregamento vai em etapas */
 function reset() {
+  for (const step_ of resetSteps());
+}
+function* resetSteps() {
   while (S.children.length) S.remove(S.children[0]);
+  chunksReset();
   S.add(hemi, sun, sun.target, roomLight);
   solids = [];
   conts = [];
@@ -549,17 +629,19 @@ function reset() {
   drops = [];
   zombies = [];
   cancelPlacing();
+  radioReset();
   builds = [];
   furnitureCount = 0;
   pm = null;
   closePanel();
   Object.assign(P, {
-    x: -10,
-    z: -3,
+    x: SPAWN.x,
+    z: SPAWN.z,
     yaw: Math.PI,
     hp: 100,
-    food: 80,
-    water: 80,
+    food: 45,
+    water: 40,
+    books: [],
     hands: [null, null],
     wear: { legs: mk('jeans'), torso: null, hands: null, back: null, sling: null, holster: null },
     cd: 0,
@@ -584,8 +666,7 @@ function reset() {
   sleepWarn = 0;
   reloading = null;
   raining = false;
-  S.fog.near = 14;
-  S.fog.far = 42;
+  applyFog(false);
   weatherT = rnd(120, 300);
   resume();
   dinTotal = 0;
@@ -599,12 +680,21 @@ function reset() {
   day = 1;
   spawnT = 30;
   camYaw = Math.PI;
-  build();
-  buildScenery();
+  if (MAP == 'ravena') buildRavena();
+  else {
+    yield* build();
+    buildScenery();
+    yield;
+    placeBooks();
+    emptyPantry();
+  }
+  yield;
   buildFx();
+  chunkify();
+  yield;
   makeGrid();
   refreshLook();
-  for (let i = 0; i < 52; i++) spawnZ(false);
+  if (MAP == 'bairro') for (let i = 0; i < 38; i++) spawnZ(false);
   pm.g.position.set(P.x, 0, P.z);
   C.position.set(P.x, 4.6, P.z + 4.4);
 }
@@ -625,17 +715,28 @@ function start() {
   $('screen').style.display = 'none';
   document.body.classList.remove('menu');
   running = true;
-  startTutorial(!loaded);
-  say(loaded ? 'Jogo carregado. Dia ' + day : 'Ache o galpão: lá tem martelo e pregos.');
+  startTutorial(!loaded && MAP == 'bairro');
+  if (MAP == 'bairro') {
+    say(loaded ? 'Jogo carregado. Dia ' + day : 'Ache o galpão: lá tem martelo e pregos.');
+    if (!loaded) originPerk();
+  }
   loaded = false;
 }
 try {
   const b = +localStorage.getItem('uq_best');
   if (b) $('best').textContent = 'Seu recorde: dia ' + b;
 } catch (e) {}
-reset();
-setupMenu();
-requestAnimationFrame(loop);
+// monta o mapa em etapas, devolvendo o controle entre elas pro minijogo responder ao toque
+const nextFrame = () => new Promise((done) => setTimeout(done, 30));
+(async () => {
+  await nextFrame();
+  applyGfx();
+  for (const step_ of resetSteps()) await nextFrame();
+  R.compile(S, C); // prepara os materiais agora, pra não engasgar nos primeiros passos
+  setupMenu();
+  requestAnimationFrame(loop);
+  loadingDone();
+})();
 
 if (installable && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -1,27 +1,43 @@
 'use strict';
 // Comportamento dos zumbis
 
-function spawnZ(chase) {
+// os zumbis vivem em volta de você: o mapa é grande demais pra simular todos
+const NEAR = 44;
+function freeSpot(min) {
+  const at = (v) => Math.round(rnd(Math.max(2 - N, v - NEAR), Math.min(N - 2, v + NEAR)));
   let x,
     z,
     t = 0;
   do {
-    x = Math.round(rnd(-N + 2, N - 2));
-    z = Math.round(rnd(-N + 2, N - 2));
+    x = at(P.x);
+    z = at(P.z);
     t++;
   } while (
     t < 60 &&
-    (Math.hypot(x - P.x, z - P.z) < 14 ||
+    (Math.hypot(x - P.x, z - P.z) < min ||
       grid[cell(z) * G + cell(x)] ||
       indoor(x, z) ||
       (P.base !== null && Math.hypot(x - baseCenter().x, z - baseCenter().z) < 15))
   );
+  return [x, z];
+}
+// quem ficou muito pra trás e não está atrás de você reaparece mais perto, já fora da vista
+function relocateFar() {
+  for (const q of zombies) {
+    if (q.dead || q.aware || q.heard || Math.hypot(q.x - P.x, q.z - P.z) < 58) continue;
+    const [x, z] = freeSpot(36);
+    Object.assign(q, { x, z, path: [] });
+    q.m.g.position.set(x, 0, z);
+  }
+}
+function spawnZ(chase, shirt) {
+  const [x, z] = freeSpot(14);
   const side = () => pick([-1, 1, 0]),
     bare = side(),
     m = person({
       zombie: true,
       skin: pick([0x879271, 0x7c8a6c, 0x8f9480]),
-      shirt: pick([0x4c4650, 0x5c4c3c, 0x39453f, 0x6a3a34, 0x55584f]),
+      shirt: shirt || pick([0x4c4650, 0x5c4c3c, 0x39453f, 0x6a3a34, 0x55584f]),
       pants: pick([0x2b2f38, 0x3a3428, 0x33404a]),
       shorts: Math.random() < 0.3,
       sandals: Math.random() < 0.2,
@@ -34,6 +50,7 @@ function spawnZ(chase) {
       bare,
     });
   zombies.push({
+    shirt, // só quem tem roupa própria (ex.: Dona Cida)
     x,
     z,
     hp: 100,
@@ -211,7 +228,13 @@ function updateZ(dt, night) {
     if (d < 1 && sees(q, P)) {
       g.rotation.y = Math.atan2(P.x - q.x, P.z - q.z);
       if (q.cd <= 0 && q.stun <= 0) grabBy(q);
-    } else if (q.aware && d < 3 && sees(q, P) && !grid[cell(q.z) * G + cell(q.x)] && clearLine(q.x, q.z, P.x, P.z)) {
+    } else if (
+      q.aware &&
+      d < 3 &&
+      sees(q, P) &&
+      !grid[cell(q.z) * G + cell(q.x)] &&
+      clearLine(q.x, q.z, P.x, P.z)
+    ) {
       tx = P.x;
       tz = P.z;
     } else if (q.path.length) {

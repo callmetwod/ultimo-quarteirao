@@ -2,7 +2,7 @@
 // Pausa e ajustes
 
 const OPTS_KEY = 'uq_opts';
-const opts = { volume: 1, sens: 1, fp: false };
+const opts = { volume: 1, sens: 1, fp: false, shadows: true, grass: true, far: true, sharp: true };
 try {
   Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)));
 } catch (e) {}
@@ -23,7 +23,13 @@ function pause() {
   joyId = look = null;
   joy = { x: 0, y: 0 };
   $('knob').style.transform = '';
-  $('base').hidden = houseAt(P.x, P.z) < 0 || inBase();
+  const preview = MAP != 'bairro';
+  $('base').hidden = preview || houseAt(P.x, P.z) < 0 || inBase();
+  // na prévia não tem mapa nem partida salva pra apagar
+  $('restart').hidden = $('map').hidden = document.querySelector('.maptip').hidden = preview;
+  $('toMenu').textContent = preview ? 'Sair da prévia' : 'Voltar pro menu';
+  $('toMenu').hidden = false;
+  $('msg').textContent = '';
   $('pause').style.display = 'flex';
   drawMap();
 }
@@ -48,7 +54,8 @@ for (const [id, key] of [
 $('vol').onchange = $('vol2').onchange = () => snd('pick', 0.6); // amostra do volume escolhido
 // 1ª ou 3ª pessoa
 function viewLabel() {
-  $('view').textContent = $('view2').textContent = 'Câmera: ' + (opts.fp ? '1ª pessoa' : '3ª pessoa');
+  $('view').textContent = $('view2').textContent =
+    'Câmera: ' + (opts.fp ? '1ª pessoa' : '3ª pessoa');
 }
 function toggleView() {
   opts.fp = !opts.fp;
@@ -58,12 +65,44 @@ function toggleView() {
 }
 $('view').onclick = $('view2').onclick = toggleView;
 viewLabel();
+// gráficos: cada chave liga ou desliga uma coisa que pesa
+const GFX = [
+  ['shadows', 'Sombras', 'ligadas', 'desligadas'],
+  ['grass', 'Mato e sujeira', 'ligados', 'desligados'],
+  ['far', 'Distância de visão', 'normal', 'curta'],
+  ['sharp', 'Nitidez', 'alta', 'baixa'],
+];
+const viewScale = () => (opts.far ? 1 : 0.72);
+function applyGfx() {
+  sun.castShadow = opts.shadows;
+  R.setPixelRatio(Math.min(devicePixelRatio, opts.sharp ? 1.6 : 1));
+  resize();
+  applyFog();
+  cullAt = null;
+}
+$('gfxList').replaceChildren(
+  ...GFX.map(([key, name, on, off]) => {
+    const b = document.createElement('button');
+    const label = () => (b.textContent = name + ': ' + (opts[key] ? on : off));
+    b.onclick = () => {
+      opts[key] = !opts[key];
+      saveOpts();
+      label();
+      applyGfx();
+    };
+    label();
+    return b;
+  }),
+);
+$('gfxBtn').onclick = $('gfxBtn2').onclick = () => ($('gfx').hidden = false);
+$('gfxBack').onclick = () => ($('gfx').hidden = true);
 // telas do menu inicial
 function menuView(id) {
-  for (const v of ['vHome', 'vHow', 'vOpts']) $(v).hidden = v != id;
+  for (const v of ['vHome', 'vHow', 'vOpts', 'vRec']) $(v).hidden = v != id;
   $('screen').classList.toggle('sub', id != 'vHome');
   $('screen').scrollTop = 0;
 }
+$('toMenu').onclick = () => (MAP != 'bairro' ? location.reload() : backToMenu());
 $('howBtn').onclick = () => menuView('vHow');
 $('optBtn').onclick = () => menuView('vOpts');
 for (const b of document.querySelectorAll('#screen .back')) b.onclick = () => menuView('vHome');
