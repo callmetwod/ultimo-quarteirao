@@ -386,7 +386,8 @@ function survivorTick(s, dt) {
   } else if (s.mood == 'friendly' && d < 3.5 && sees(s, P)) {
     facing(s, P, dt);
     s.path = [];
-    if (!s.met) {
+    // um de cada vez: espera o outro terminar de falar
+    if (!s.met && !talk) {
       s.met = true;
       speech(s.name, s.hello || 'Calma, não fui mordido. Quer trocar alguma coisa?');
       if (s.gift) dropItem(mk(s.gift), P.x, P.z);
