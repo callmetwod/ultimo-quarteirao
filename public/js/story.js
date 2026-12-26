@@ -392,4 +392,4 @@ function taleTick(dt) {
   $('goal').hidden = false;
 }
 
-$('ravenaBtn').onclick = taleMenu;
+// o modo história saiu do menu (beta 0.18); o código fica para reaproveitar no mundo aberto

@@ -34,7 +34,7 @@ const VALUE = {
   escolar: 12,
   trilha: 28,
 };
-const NAMES = ['Caio', 'Bia', 'Renan', 'Dona Lurdes', 'Tiago', 'Jussara', 'Nando', 'Wesley', 'Jéssica', 'Seu Arnaldo', 'Cida', 'Maicon', 'Larissa', 'Toninho'];
+const NAMES = ['Caio', 'Bia', 'Renan', 'Dona Lurdes', 'Tiago', 'Jussara', 'Nando', 'Wesley', 'Jéssica', 'Seu Arnaldo', 'Maicon', 'Larissa', 'Toninho'];
 const WOMEN = ['Bia', 'Dona Cida', 'Dona Lurdes', 'Jussara', 'Dona Marta', 'Jéssica', 'Cida', 'Larissa'];
 /* um nome que ninguém vivo esteja usando */
 const freeName = () => pick(NAMES.filter((n) => !alive().some((s) => s.name == n)));
@@ -44,6 +44,20 @@ let survivors = [],
 const valueOf = (it) => (spoiled(it) ? 1 : VALUE[it.id] || 1);
 const sellValue = (it) => Math.max(1, Math.floor(valueOf(it) * 0.7));
 const alive = () => survivors.filter((s) => !s.dead);
+/* Dona Cida, a mesma dos vídeos: mora na casa do fusca e usa a blusa roxa */
+const CIDA = { name: 'Dona Cida', look: 4, shirt: 0x7a4a86 };
+function addCida() {
+  P.cida = true; // só entra uma vez por partida: se morrer, não volta
+  addSurvivor({
+    ...CIDA,
+    x: 9,
+    z: 10,
+    weapon: 'martelo',
+    hello: 'Ô, menino! Fecha essa porta. Toma, leva essa marmita.',
+    gift: 'marmita',
+    items: ['atadura', 'kit', 'arroz', 'agua'].map(mk),
+  });
+}
 // quem já machucou gente boa não é mais bem recebido
 const outcast = () => P.rep <= -2;
 
@@ -110,6 +124,7 @@ function turnHostile(s) {
 }
 function spawnSurvivors() {
   survivors = [];
+  addCida();
   addSurvivor({
     name: 'Dona Marta',
     x: 11,
@@ -137,7 +152,7 @@ function spawnSurvivors() {
 }
 // gente nova chega de tempos em tempos
 function newSurvivor() {
-  if (alive().length >= 3) return;
+  if (alive().filter((s) => s.name != CIDA.name).length >= 3) return;
   for (let i = 0; i < 40; i++) {
     const x = Math.round(rnd(2 - N, N - 2)),
       z = Math.round(rnd(2 - N, N - 2));
@@ -292,7 +307,9 @@ function survivorTick(s, dt) {
     s.path = [];
     if (!s.met) {
       s.met = true;
-      speech(s.name, 'Calma, não fui mordido. Quer trocar alguma coisa?');
+      speech(s.name, s.hello || 'Calma, não fui mordido. Quer trocar alguma coisa?');
+      if (s.gift) dropItem(mk(s.gift), P.x, P.z);
+      s.gift = null;
     }
   } else {
     if (!s.path.length && Math.random() < dt * 0.25) {
@@ -316,7 +333,8 @@ function survivorsTick(dt) {
       body.position.y = 0.12;
       // quem morre pros zumbis levanta como um deles
       if (s.turns && s.dead > 12) {
-        spawnZ(false);
+        // a Dona Cida levanta com a mesma blusa roxa
+        spawnZ(false, s.name == CIDA.name ? s.shirt : null);
         Object.assign(zombies[zombies.length - 1], { x: s.x, z: s.z });
         dispose(s.m);
         survivors.splice(i, 1);

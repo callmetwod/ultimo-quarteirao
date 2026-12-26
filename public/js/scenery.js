@@ -21,14 +21,16 @@ const indoors = (x, z, pad) =>
   HOUSES.some((h) => x > h.x0 - pad && x < h.x1 + pad && z > h.z0 - pad && z < h.z1 + pad);
 
 /* muitas cópias de uma peça só, em um desenho só */
-function scatter(geo, color, count, place, side) {
-  const m = new THREE.InstancedMesh(
-      geo,
-      new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 1, side }),
-      count,
-    ),
+/* small = detalhe miúdo, que só aparece de perto (LOD) */
+function scatter(geo, color, count, place, side, small) {
+  const material = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      flatShading: true,
+      roughness: 1,
+      side,
+    }),
     o = new THREE.Object3D(),
-    c = new THREE.Color();
+    blocks = new Map(); // um InstancedMesh por bloco do mapa
   let n = 0;
   for (let tries = 0; n < count && tries < count * 3; tries++) {
     o.position.set(0, 0, 0);
@@ -36,15 +38,33 @@ function scatter(geo, color, count, place, side) {
     o.scale.set(1, 1, 1);
     if (!place(o)) continue;
     o.updateMatrix();
-    m.setMatrixAt(n, o.matrix);
-    c.setHex(color).multiplyScalar(fix(0.8, 1.2));
-    m.setColorAt(n++, c);
+    // cor única ou uma lista: assim várias cores saem num desenho só
+    const tone = Array.isArray(color) ? color[n % color.length] : color,
+      c = new THREE.Color(tone).multiplyScalar(fix(0.8, 1.2)),
+      key = chunkKey(o.position.x, o.position.z);
+    if (!blocks.has(key)) blocks.set(key, []);
+    blocks.get(key).push({ matrix: o.matrix.clone(), at: o.position.clone(), c });
+    n++;
   }
-  m.count = n;
-  m.receiveShadow = true;
-  m.frustumCulled = false;
-  S.add(m);
-  return m;
+  for (const [key, list] of blocks) {
+    // mesma forma, mas com uma esfera própria para a câmera poder descartar o bloco
+    const shape = new THREE.BufferGeometry();
+    for (const name in geo.attributes) shape.setAttribute(name, geo.attributes[name]);
+    shape.setIndex(geo.index);
+    const bounds = new THREE.Box3();
+    for (const item of list) bounds.expandByPoint(item.at);
+    bounds.expandByScalar(4); // tamanho da peça maior (arbusto da mata)
+    shape.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
+    const m = new THREE.InstancedMesh(shape, material, list.length);
+    list.forEach((item, i) => {
+      m.setMatrixAt(i, item.matrix);
+      m.setColorAt(i, item.c);
+    });
+    m.receiveShadow = true;
+    const chunk = chunkFor(key);
+    (small ? chunk.small : chunk.group).add(m);
+    chunk.box.union(bounds);
+  }
 }
 
 function tuftGeometry() {
@@ -62,6 +82,7 @@ function tuftGeometry() {
 }
 
 function ground() {
+  const area = (N / 80) ** 2; // mesma densidade em mapa maior
   const flat = new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2);
   const anywhere = (o, pad) => {
     const x = fix(-N, N),
@@ -73,21 +94,16 @@ function ground() {
     return true;
   };
   // manchas de terra e grama seca
-  for (const [color, y] of [
-    [0x4a4a30, 0.002],
-    [0x4b4334, 0.004],
-    [0x37452c, 0.006],
-  ])
-    scatter(flat, color, 480, (o) => {
-      if (!anywhere(o, 2.2)) return false;
-      o.position.y = y;
-      o.scale.setScalar(fix(0.6, 1.9));
-      return true;
-    });
+  scatter(flat, [0x4a4a30, 0x4b4334, 0x37452c], 1440 * area, (o) => {
+    if (!anywhere(o, 2.2)) return false;
+    o.position.y = fix(0.002, 0.006);
+    o.scale.setScalar(fix(0.6, 1.9));
+    return true;
+  });
   scatter(
     tuftGeometry(),
     0x66703c,
-    10000,
+    10000 * area,
     (o) => {
       if (!anywhere(o, 0.2)) return false;
       o.rotation.y = fix(0, 6);
@@ -95,32 +111,39 @@ function ground() {
       return true;
     },
     THREE.DoubleSide,
+    true,
   );
-  scatter(new THREE.DodecahedronGeometry(0.12, 0), 0x6b6a62, 1000, (o) => {
+  scatter(new THREE.DodecahedronGeometry(0.12, 0), 0x6b6a62, 1000 * area, (o) => {
     if (!anywhere(o, 0.3)) return false;
     o.position.y = 0.04;
     o.scale.set(fix(0.5, 1.6), fix(0.4, 0.9), fix(0.5, 1.6));
     o.rotation.y = fix(0, 6);
     return true;
-  });
+  }, undefined, true);
   // lixo espalhado no asfalto e nas calçadas
   const plate = new THREE.BoxGeometry(0.2, 0.012, 0.14);
-  for (const color of [0x9a9384, 0x5e4b3a, 0x3d5560])
-    scatter(plate, color, 200, (o) => {
+  scatter(
+    plate,
+    [0x9a9384, 0x5e4b3a, 0x3d5560],
+    600 * area,
+    (o) => {
       const along = fix(-N, N),
         across = fix(-3.4, 3.4);
       o.position.set(across, 0.025, along);
       if (fix(0, 1) < 0.5) o.position.set(along, 0.028, 2 + across * 0.8);
       o.rotation.y = fix(0, 6);
       return true;
-    });
+    },
+    undefined,
+    true,
+  );
   // rachaduras
-  scatter(new THREE.BoxGeometry(0.9, 0.006, 0.035), 0x17181a, 380, (o) => {
+  scatter(new THREE.BoxGeometry(0.9, 0.006, 0.035), 0x17181a, 380 * area, (o) => {
     o.position.set(fix(-1.8, 1.8), 0.019, fix(-N, N));
     if (fix(0, 1) < 0.5) o.position.set(fix(-N, N), 0.022, 2 + fix(-1.3, 1.3));
     o.rotation.y = fix(0, 6);
     return true;
-  });
+  }, undefined, true);
   // faixas e calçadas
   for (let i = -N + 1; i < N; i += 3) {
     if (Math.abs(i - 2) > 2.5) box(0.14, 0.006, 1.3, 0x9c8c52, 0, 0.022, i).castShadow = false;
@@ -399,7 +422,7 @@ function car(x, z, color, type = 'sedan') {
 function horizon() {
   // mata fechada do lado de fora da cerca
   const bush = new THREE.DodecahedronGeometry(2.1, 0);
-  scatter(bush, 0x24361f, 1060, (o) => {
+  scatter(bush, 0x24361f, (1060 * N) / 80, (o) => {
     const t = fix(-N - 6, N + 6),
       out = N + fix(1.4, 7),
       side = fix(0, 4) | 0;
@@ -421,6 +444,7 @@ function horizon() {
     new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }),
   );
   sky.scale.setScalar(0.72);
+  sky.userData.global = true;
   S.add(sky);
   // a neblina fecha nos 42 m: não adianta desenhar o que está muito além
   C.far = 54;

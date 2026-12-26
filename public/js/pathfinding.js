@@ -5,6 +5,7 @@ const G = 2 * N + 1,
   cell = (v) => clamp(Math.round(v), -N, N) + N;
 let grid = [];
 function makeGrid() {
+  solidsMoved();
   grid = new Array(G * G).fill(null);
   for (const o of solids) {
     if (passable(o)) continue;
@@ -105,7 +106,7 @@ function collide(o, r, dx, dz) {
     const nx = o.x + (axis ? 0 : dx),
       nz = o.z + (axis ? dz : 0);
     let hit = false;
-    for (const s of solids) {
+    for (const s of solidsNear(nx, nz)) {
       if (passable(s) || s === P.drag) continue;
       if (Math.abs(nx - s.x) < s.hw + r && Math.abs(nz - s.z) < s.hd + r) {
         /* se já está dentro (móvel solto em cima), deixa sair */

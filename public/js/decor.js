@@ -240,7 +240,8 @@ function decor(type, x, z, face = 0, color = 0x8a3a4a) {
   draw_(g, color);
   // um grupo por casa: menos desenho por quadro
   const n = houseAt(x, z);
-  (decorGroups[n] || (decorGroups[n] = new THREE.Group())).add(g);
+  const key = n >= 0 ? n : chunkKey(x, z); // fora de casa, um por bloco
+  (decorGroups[key] || (decorGroups[key] = new THREE.Group())).add(g);
   if (!d) return;
   const turned = Math.abs(Math.sin(face)) > 0.5;
   solid({ decor: type, x, z, hw: (turned ? d : w) / 2 - 0.04, hd: (turned ? w : d) / 2 - 0.04, sight: true });

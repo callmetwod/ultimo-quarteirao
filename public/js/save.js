@@ -4,7 +4,7 @@
 const SAVE_KEY = 'uq_save';
 let loaded = false;
 const PLAYER =
-  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen'.split(
+  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen cida'.split(
     ' ',
   );
 
@@ -43,6 +43,8 @@ function snapshot() {
       credit: s.credit,
       items: s.items,
       met: s.met,
+      hello: s.hello,
+      gift: s.gift,
       story: s.story,
     })),
     traps: traps.map(({ x, z, uses, kind }) => ({ x, z, uses, kind })),
@@ -51,7 +53,14 @@ function snapshot() {
     drops: drops.map(({ it, x, z }) => ({ it, x, z })),
     zombies: zombies
       .filter((q) => !q.dead)
-      .map((q) => ({ x: q.x, z: q.z, hp: q.hp, down: q.down, yaw: q.m.g.rotation.y })),
+      .map((q) => ({
+        x: q.x,
+        z: q.z,
+        hp: q.hp,
+        down: q.down,
+        yaw: q.m.g.rotation.y,
+        shirt: q.shirt,
+      })),
   };
 }
 function saveGame() {
@@ -140,7 +149,7 @@ function restore(s) {
   zombies.forEach((q) => S.remove(q.m.g));
   zombies = [];
   for (const z of s.zombies) {
-    spawnZ(false);
+    spawnZ(false, z.shirt);
     const q = zombies[zombies.length - 1];
     Object.assign(q, { x: z.x, z: z.z, hp: z.hp, down: z.down });
     q.m.g.position.set(z.x, 0, z.z);
@@ -150,6 +159,8 @@ function restore(s) {
     survivors.forEach((p) => S.remove(p.m.g));
     survivors = [];
     for (const p of s.people) addSurvivor(p).met = p.met;
+    // jogo salvo antes da beta 0.18: a Dona Cida chega agora
+    if (!s.player.cida) addCida();
   }
   for (const o of conts) if (o.show) restock(o);
   makeGrid();

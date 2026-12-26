@@ -161,7 +161,7 @@ function buildCity() {
     [-2, 68, 0x39506a, 'kombi'],
   ])
     car(x, z, c, t);
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 260 * (N / 80) ** 2; i++) {
     const x = Math.round(fix(2 - N, N - 2)),
       z = Math.round(fix(2 - N, N - 2));
     if (Math.max(Math.abs(x), Math.abs(z)) < 47 || onRoad(x, z) || indoors(x, z, 2)) continue;

@@ -30,14 +30,14 @@ function relocateFar() {
     q.m.g.position.set(x, 0, z);
   }
 }
-function spawnZ(chase) {
+function spawnZ(chase, shirt) {
   const [x, z] = freeSpot(14);
   const side = () => pick([-1, 1, 0]),
     bare = side(),
     m = person({
       zombie: true,
       skin: pick([0x879271, 0x7c8a6c, 0x8f9480]),
-      shirt: pick([0x4c4650, 0x5c4c3c, 0x39453f, 0x6a3a34, 0x55584f]),
+      shirt: shirt || pick([0x4c4650, 0x5c4c3c, 0x39453f, 0x6a3a34, 0x55584f]),
       pants: pick([0x2b2f38, 0x3a3428, 0x33404a]),
       shorts: Math.random() < 0.3,
       sandals: Math.random() < 0.2,
@@ -50,6 +50,7 @@ function spawnZ(chase) {
       bare,
     });
   zombies.push({
+    shirt, // só quem tem roupa própria (ex.: Dona Cida)
     x,
     z,
     hp: 100,

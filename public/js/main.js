@@ -141,6 +141,7 @@ function update(dt) {
   if (!openCont && !grab) P.yaw = camYaw;
   if (P.drag) {
     const o = P.drag;
+    solidsMoved();
     o.x = P.x + Math.sin(P.yaw) * 0.85;
     o.z = P.z + Math.cos(P.yaw) * 0.85;
     o.g.position.set(o.x, 0, o.z);
@@ -165,7 +166,7 @@ function update(dt) {
   if (P.hp <= 0) die();
 }
 const blocked = (x, z) =>
-  solids.some(
+  solidsNear(x, z).some(
     (o) =>
       (o.wall || (o.type && !passable(o))) &&
       Math.abs(x - o.x) < o.hw + 0.12 &&
@@ -426,6 +427,7 @@ function draw(dt) {
   }
   fxTick(paused ? 0 : dt);
   sceneryTick(dt);
+  chunksTick(dt);
   ravenaTick(paused ? 0 : dt);
   hudTick();
   reticle();
@@ -567,6 +569,7 @@ function loop(t) {
 }
 function reset() {
   while (S.children.length) S.remove(S.children[0]);
+  chunksReset();
   S.add(hemi, sun, sun.target, roomLight);
   solids = [];
   conts = [];
@@ -631,6 +634,7 @@ function reset() {
     buildScenery();
   }
   buildFx();
+  chunkify();
   makeGrid();
   refreshLook();
   if (MAP == 'bairro') for (let i = 0; i < 38; i++) spawnZ(false);

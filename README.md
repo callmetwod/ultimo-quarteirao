@@ -29,6 +29,8 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Tábuas, lençóis e móveis para fortificar um abrigo e tapar a visão dos zumbis
 - Barulho contínuo (martelar, arrastar móvel) atrai arrombamento; silêncio faz desistirem
 - Sons de zumbis, passos, portas e madeira
+- Dona Cida, a mesma dos vídeos, mora no bairro; se morrer pros zumbis, levanta com a mesma blusa
+- Mundo desenhado em blocos, com menos detalhe de longe ([como funciona](docs/OTIMIZACAO.md))
 - Ciclo de dia e noite, instalável como app (PWA)
 - Partida salva automaticamente no aparelho; morrer apaga o save
 - Sobreviventes amigáveis e hostis, reputação e troca em grade; a aparência não entrega quem é hostil
@@ -64,8 +66,10 @@ public/
   index.html
   css/style.css
   js/            scripts na ordem em que o index.html carrega
+    chunks.js    blocos do mapa, nível de detalhe e colisão por células
   icons/
   sounds/        efeitos CC0
+docs/            prints e notas técnicas
 wrangler.jsonc   deploy no Cloudflare Workers (site estático)
 ```
 

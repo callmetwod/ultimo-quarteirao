@@ -32,6 +32,7 @@ function buildFx() {
   rain.frustumCulled = false;
   spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.09), new THREE.MeshBasicMaterial({ color: 0xffd36a }));
   spark.visible = false;
+  spark.userData.global = true;
   S.add(flashLight, tracer, spark, rain);
 }
 

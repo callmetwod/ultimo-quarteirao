@@ -77,20 +77,31 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Inventário com o nome do móvel na faixa e espaços maiores
 - [x] Canteiro de obra com pilha de tábuas, no lugar das tábuas soltas
 
+## Beta 0.18 · Mundo aberto como jogo principal
+- [x] Modo história fora do menu (o código continua no repositório)
+- [x] Dona Cida no bairro, na casa ao lado do fusca
+- [x] Mundo em blocos, nível de detalhe e colisão por células ([medições](docs/OTIMIZACAO.md))
+- [ ] Conferir o desempenho no celular
+
+## Próximas etapas
+- [ ] Sobrevivência difícil no bairro: fome, infecção, base e hordas
+- [ ] Morte com replay: o personagem vira zumbi carregando a mochila
+- [ ] Marcas dos vídeos no mapa
+- [ ] Ampliar o mapa para 320 × 320 m, com conteúdo novo
+- [ ] Vozes no rádio e nos vizinhos (falas curtas)
+- [ ] Mapa da roça e, por último, a cidade grande
+
 ## 1.0 · Acabamento
 - [ ] Definir o lugar do Brasil que inspira o mapa
-- [ ] Objetivo e história
+- [ ] Objetivo do sandbox
 
-## Histórias (em prévia)
+## Histórias (guardadas, fora do menu desde a beta 0.18)
 
 - [x] Cenário de Ravena (Sabará, MG) andável, com a capital queimando ao longe
-- [ ] História 1: o cara do interior (dias de preparo e 2 a 3 finais)
-- [ ] Vozes (rádio, vizinhos) em áudio pré-gerado
 - [x] Interface nova: menu limpo com faixa de notícia, anéis de status, controles redesenhados (beta 0.16)
 - [x] Transmissões de rádio em legenda
 - [x] Rádio como aparelho no mapa: a legenda só aparece perto ou quando alguém fala
 - [x] História "o do interior" (primeira versão): três dias em Ravena, três finais, salva por dia e libera uma origem no sandbox
-- [ ] Vozes nas falas e no rádio
 - [x] Sandbox com mapa maior: centro, praça, vila, roça e baixada (quase 3x a área)
 - [ ] Arrastar e redimensionar os botões
 

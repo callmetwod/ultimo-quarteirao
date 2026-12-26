@@ -246,6 +246,7 @@ function buildFar() {
     root.add(h);
     return { h, rotor, lamp, i };
   });
+  root.userData.global = true;
   S.add(root);
   farCity = { root, flames, puffs, helis, t: 0 };
 }
