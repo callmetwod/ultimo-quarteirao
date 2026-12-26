@@ -4,12 +4,21 @@
 
 const RADIO = {
   // primeiro dia, vendo a capital pegar fogo
-  ravena: [
+  dia1: [
     '"…moradores de Belo Horizonte: não saiam de casa, repito, não saiam…"',
     '"…BR-381 parada nos dois sentidos. Quem está no carro, procure abrigo…"',
     '"…os hospitais não estão recebendo mais ninguém. Em caso de mordida…"',
     '"…helicópteros sobre o centro. Não é resgate. Não acene, fique dentro…"',
     '"…a gente continua no ar enquanto tiver diesel no gerador…"',
+  ],
+  dia2: [
+    '"…chiado… quem saiu pela estrada ontem não chegou… chiado…"',
+    '"…eles seguem barulho. Se puder, feche as janelas e fique quieto…"',
+    '"…o diesel daqui dá pra mais um dia…"',
+  ],
+  dia3: [
+    '"…se você está me ouvindo, apaga a luz. Eles estão subindo…"',
+    '"…chiado… foi um prazer. Se cuidem… chiado…"',
   ],
   // o sandbox é o mesmo mundo, semanas depois
   bairro: [
@@ -101,6 +110,7 @@ function radioTick(dt) {
     radioT = 9;
     hiss();
   }
-  if (radioShow > 0) caption('RÁDIO', RADIO[MAP][(radioN - 1) % RADIO[MAP].length]);
+  const lines = RADIO[MAP == 'bairro' ? 'bairro' : 'dia' + (tale ? tale.act : 1)];
+  if (radioShow > 0) caption('RÁDIO', lines[(radioN - 1) % lines.length]);
   else el.hidden = true;
 }

@@ -43,6 +43,14 @@
     <div id="info"></div>
     <button id="bPause" aria-label="Pausar">❚❚</button>
     <div id="msg" aria-live="polite"></div>
+    <div id="goal" hidden></div>
+    <div id="talk" hidden>
+      <div>
+        <b id="talkWho"></b>
+        <p id="talkText"></p>
+        <div id="talkBtns"></div>
+      </div>
+    </div>
     <div id="place">
       <b id="placeName"></b>
       <div>
@@ -127,13 +135,13 @@
     </div>
     <div id="screen">
       <div>
-        <h1><span>Último</span> Quarteirão <small>beta 0.16</small></h1>
+        <h1><span>Último</span> Quarteirão <small>beta 0.17</small></h1>
         <p id="tagline">Sobreviva o máximo de dias num bairro cercado.</p>
         <section id="vHome">
           <p id="best"></p>
           <button id="go">Novo jogo</button>
           <button id="new" class="alt" hidden>Novo jogo</button>
-          <button id="ravenaBtn" class="alt">Histórias · prévia</button>
+          <button id="ravenaBtn" class="alt">História: o do interior</button>
           <button id="howBtn" class="alt">Como jogar</button>
           <button id="optBtn" class="alt">Opções</button>
         </section>
@@ -215,6 +223,7 @@
     <script src="js/hud.js"></script>
     <script src="js/radio.js"></script>
     <script src="js/menu.js"></script>
+    <script src="js/story.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>

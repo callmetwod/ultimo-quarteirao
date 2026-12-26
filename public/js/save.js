@@ -43,6 +43,7 @@ function snapshot() {
       credit: s.credit,
       items: s.items,
       met: s.met,
+      story: s.story,
     })),
     traps: traps.map(({ x, z, uses, kind }) => ({ x, z, uses, kind })),
     gen: { fuel: gen.fuel, on: gen.on },

@@ -88,7 +88,7 @@ function buildShelter() {
 
 function setGen(on) {
   gen.on = on && gen.fuel > 0;
-  lamp.intensity = gen.on ? 1.1 : 0;
+  if (lamp) lamp.intensity = gen.on ? 1.1 : 0;
 }
 function useGen() {
   const can = P.hands.find((i) => i && i.id == 'galao');

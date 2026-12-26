@@ -388,7 +388,7 @@ function target() {
     c.push([r[1] + 0.3, 'sofa', r[0]]);
   if (
     (r = nearest(
-      alive().filter((s) => s.mood == 'friendly'),
+      alive().filter((s) => s.mood == 'friendly' && !s.story),
       1.9,
     ))
   )
@@ -398,6 +398,8 @@ function target() {
     1.6,
   );
   if (piece) c.push([piece[1] - 0.1, canMend(piece[0]) ? 'mend' : 'gate', piece[0]]);
+  // ponto da história passa na frente de porta e gaveta
+  if ((r = nearest(spotsNow(), 1.9))) c.push([r[1] - 0.8, 'story', r[0]]);
   c.sort((a, b) => a[0] - b[0]);
   const board = P.hands[0] && (P.hands[0].id == 'tabua' || P.hands[0].id == 'lencol');
   if (board) {
@@ -418,6 +420,7 @@ function target() {
 function label(t) {
   if (!t) return 'Usar';
   const [, k, o] = t;
+  if (k == 'story') return o.label;
   if (k == 'npc') return 'Trocar com ' + o.name.split(' ').pop();
   if (k == 'build') return 'Construir';
   if (k == 'unbuild') return 'Desmontar';
@@ -474,7 +477,8 @@ function use() {
   const t = target();
   if (!t) return;
   const [, k, o] = t;
-  if (k == 'npc') openTrade(o);
+  if (k == 'story') o.act();
+  else if (k == 'npc') openTrade(o);
   else if (k == 'build') openBuild();
   else if (k == 'unbuild') {
     removeBuild(o, BUILDS[o.build].boards);

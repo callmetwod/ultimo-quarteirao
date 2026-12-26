@@ -89,6 +89,8 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Interface nova: menu limpo com faixa de notícia, anéis de status, controles redesenhados (beta 0.16)
 - [x] Transmissões de rádio em legenda
 - [x] Rádio como aparelho no mapa: a legenda só aparece perto ou quando alguém fala
+- [x] História "o do interior" (primeira versão): três dias em Ravena, três finais, salva por dia e libera uma origem no sandbox
+- [ ] Vozes nas falas e no rádio
 - [x] Sandbox com mapa maior: centro, praça, vila, roça e baixada (quase 3x a área)
 - [ ] Arrastar e redimensionar os botões
 

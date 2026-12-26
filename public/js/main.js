@@ -24,9 +24,9 @@ const warm = new THREE.Color(0x8a6a52);
 function update(dt) {
   time += dt / 420;
   if (MAP == 'ravena') {
-    time = 0.74; // fim de tarde parado, e sem fome enquanto é só passeio
-    P.food = P.water = 80;
-    P.sleep = 100;
+    taleTick(dt);
+    // a história abriu uma conversa ou chegou no fim
+    if (!running || paused) return;
   }
   if (time >= 1) {
     time -= 1;
@@ -36,7 +36,8 @@ function update(dt) {
   }
   const night = time > 0.78 || time < 0.22;
   const light = clamp(Math.sin(((time - 0.2) * Math.PI) / 0.62) * 1.6, 0, 1);
-  hemi.intensity = 0.3 + 0.35 * light;
+  // a noite do cerco é escura, mas dá pra ver quem vem
+  hemi.intensity = 0.3 + 0.35 * light + (MAP == 'ravena' && night ? 0.3 : 0);
   sun.intensity = 0.12 + 0.7 * light;
   S.background.setHSL(0.56, 0.11, 0.07 + 0.38 * light);
   // amanhecer e entardecer puxam pro laranja
@@ -506,6 +507,14 @@ function ring(id, value, show) {
   el.classList.toggle('low', v < 35);
 }
 function die(turned) {
+  // na história a morte não mexe na partida do sandbox nem no recorde
+  if (MAP == 'ravena') {
+    running = false;
+    wake();
+    endGrab();
+    closePanel();
+    return taleDeath();
+  }
   const eaten = grab && grab.eating;
   running = false;
   wake();
@@ -646,13 +655,10 @@ function start() {
   document.body.classList.remove('menu');
   running = true;
   startTutorial(!loaded && MAP == 'bairro');
-  say(
-    MAP == 'ravena'
-      ? 'Prévia do cenário. Olhe a oeste, depois ande até a igreja e o sítio.'
-      : loaded
-        ? 'Jogo carregado. Dia ' + day
-        : 'Ache o galpão: lá tem martelo e pregos.',
-  );
+  if (MAP == 'bairro') {
+    say(loaded ? 'Jogo carregado. Dia ' + day : 'Ache o galpão: lá tem martelo e pregos.');
+    if (!loaded) originPerk();
+  }
   loaded = false;
 }
 try {

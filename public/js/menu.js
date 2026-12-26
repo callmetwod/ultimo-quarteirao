@@ -69,11 +69,6 @@ function menuView(id) {
   $('screen').classList.toggle('sub', id != 'vHome');
   $('screen').scrollTop = 0;
 }
-$('ravenaBtn').onclick = () => {
-  MAP = 'ravena';
-  reset();
-  start();
-};
 $('toMenu').onclick = () => location.reload();
 $('howBtn').onclick = () => menuView('vHow');
 $('optBtn').onclick = () => menuView('vOpts');

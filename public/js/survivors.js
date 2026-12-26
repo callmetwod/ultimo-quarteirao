@@ -35,7 +35,7 @@ const VALUE = {
   trilha: 28,
 };
 const NAMES = ['Caio', 'Bia', 'Renan', 'Dona Lurdes', 'Tiago', 'Jussara', 'Nando', 'Wesley', 'Jéssica', 'Seu Arnaldo', 'Cida', 'Maicon', 'Larissa', 'Toninho'];
-const WOMEN = ['Bia', 'Dona Lurdes', 'Jussara', 'Dona Marta', 'Jéssica', 'Cida', 'Larissa'];
+const WOMEN = ['Bia', 'Dona Cida', 'Dona Lurdes', 'Jussara', 'Dona Marta', 'Jéssica', 'Cida', 'Larissa'];
 /* um nome que ninguém vivo esteja usando */
 const freeName = () => pick(NAMES.filter((n) => !alive().some((s) => s.name == n)));
 let survivors = [],
@@ -157,6 +157,7 @@ function newSurvivor() {
 }
 
 function hurtSurvivor(s, dmg, byPlayer) {
+  if (s.story) return;
   s.hp -= dmg;
   s.stun = 0.4;
   const wasFriendly = s.mood == 'friendly';
@@ -232,6 +233,11 @@ function survivorTick(s, dt) {
   s.stun -= dt;
   s.seen -= dt;
   let arm = 0;
+  // gente da história fica no lugar dela, olhando pra você
+  if (s.story) {
+    if (d < 4) facing(s, P, dt);
+    return arm;
+  }
   // zumbis também vão atrás deles
   let threat = null;
   for (const q of zombies) {
