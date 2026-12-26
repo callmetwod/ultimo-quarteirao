@@ -121,7 +121,9 @@ function shoot(w) {
     dist = target ? Math.hypot(target.x - P.x, target.z - P.z) : gun.range;
   muzzle(muzzlePoint(), hit.point);
   P.kick = gun.spread ? 0.5 : 0.28;
-  gunshot(gun.spread ? 1 : 0.8, gun.spread ? 0.6 : 1);
+  const quiet = w.sil > 0; // silenciador de garrafa: abafa, não cala
+  gunshot(quiet ? 0.25 : gun.spread ? 1 : 0.8, gun.spread ? 0.6 : 1);
+  if (quiet && --w.sil == 0) say('O silenciador se desfez');
   shake(gun.spread ? 0.16 : 0.07);
   if (gun.spread) {
     const aim = Math.atan2(hit.point.x - P.x, hit.point.z - P.z);
@@ -143,8 +145,8 @@ function shoot(w) {
       if (hit.head) say('Na cabeça!');
     }
   }
-  noise(gun.noise);
-  din(3);
+  noise(gun.noise * (quiet ? 0.3 : 1));
+  din(quiet ? 0.8 : 3);
 }
 
 function gunsTick(dt) {

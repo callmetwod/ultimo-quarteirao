@@ -97,7 +97,7 @@ $('gfxBtn').onclick = $('gfxBtn2').onclick = () => ($('gfx').hidden = false);
 $('gfxBack').onclick = () => ($('gfx').hidden = true);
 // telas do menu inicial
 function menuView(id) {
-  for (const v of ['vHome', 'vHow', 'vOpts']) $(v).hidden = v != id;
+  for (const v of ['vHome', 'vHow', 'vOpts', 'vRec']) $(v).hidden = v != id;
   $('screen').classList.toggle('sub', id != 'vHome');
   $('screen').scrollTop = 0;
 }

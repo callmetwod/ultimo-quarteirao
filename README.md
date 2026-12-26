@@ -43,6 +43,14 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 - Armas que quebram, comida que estraga, água da chuva e fogão
 - Casa base, armadilhas, conserto de barricadas e peças e gerador com luz e geladeira
 
+### Dificuldade e criação (beta 0.20)
+
+- Pouca coisa nos móveis e nada pra comer em casa: tem que sair.
+- Lençol e moletom rasgam na mão; jeans, cargo e jaqueta só com faca.
+- Duas tiras de pano viram atadura. Outras receitas vêm de livros: delegacia (silenciador de
+  garrafa), posto de saúde (kit médico) e a Venda do Seu Bento (água filtrada e fervida).
+- Recordes com nome, guardados no próprio aparelho.
+
 ## Controles
 
 | Ação | Toque | Teclado |
@@ -71,6 +79,8 @@ public/
   js/            scripts na ordem em que o index.html carrega
     chunks.js    blocos do mapa, nível de detalhe e colisão por células
     outer.js     área nova do mapa: bairro novo, vila, roça e a venda
+    craft.js     rasgar, criar e livros
+    records.js   recordes, abertura e dicas do carregamento
   icons/
   sounds/        efeitos CC0
 docs/            prints e notas técnicas

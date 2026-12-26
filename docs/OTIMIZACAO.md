@@ -63,6 +63,14 @@ Com o conteúdo de verdade: 66 a 119 mil triângulos, 94 a 178 chamadas, 3,4 s d
 No celular, a beta 0.18 rodou lisa, com um engasgo no começo. Por isso a 0.19 mostra um aviso
 enquanto monta o mapa e prepara os materiais antes do primeiro quadro (`R.compile`).
 
+## Memória no celular (correção da beta 0.20)
+
+O mapa de 320 m travava e deixava a tela preta em celular. A causa mais provável era memória: os
+modelos juntados ocupavam cerca de 190 MB. Agora cada modelo é guardado indexado, sem vértice
+repetido, com normal em 8 bits e cor em 8 bits: **37 MB** de geometria e a memória do JavaScript caiu
+de 253 para cerca de 125 MB. Se ainda assim o aparelho derrubar o desenho, o jogo salva e mostra um
+botão pra voltar.
+
 ## Opções de gráfico
 
 | Opção | O que alivia |

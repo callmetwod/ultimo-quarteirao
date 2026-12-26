@@ -263,7 +263,9 @@ function furniture(kind, x, z, face, must, glass) {
   conts.push(o);
   if (k.cap) {
     const roll = Math.random(),
-      n = Math.random() < k.empty ? 0 : roll < 0.75 ? 1 : roll < 0.95 ? 2 : 3;
+      // pouca coisa sobrou: a maioria dos móveis está vazia
+      empty = 1 - (1 - k.empty) * 0.45,
+      n = Math.random() < empty ? 0 : roll < 0.85 ? 1 : 2;
     for (let i = 0; i < n; i++) add2(o, mk(pick(k.loot)));
     (must || []).forEach((id) => {
       o.items = o.items.filter((i) => i.id != id);

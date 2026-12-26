@@ -552,17 +552,27 @@ function toggleDrag() {
   if (grab) return;
   if (P.drag) {
     const o = P.drag,
-      hit = solids.some(
-        (b) =>
-          b !== o &&
-          !passable(b) &&
-          Math.abs(o.x - b.x) < o.hw + b.hw - 0.12 &&
-          Math.abs(o.z - b.z) < o.hd + b.hd - 0.12,
-      );
-    if (hit) {
+      fits = () =>
+        !solids.some(
+          (b) =>
+            b !== o &&
+            !passable(b) &&
+            Math.abs(o.x - b.x) < o.hw + b.hw - 0.12 &&
+            Math.abs(o.z - b.z) < o.hd + b.hd - 0.12,
+        );
+    // contra porta ou parede: puxa o móvel um pouco pra trás até encostar certinho
+    const ux = Math.sin(P.yaw),
+      uz = Math.cos(P.yaw);
+    for (let back = 0; !fits() && back < 8; back++) {
+      o.x -= ux * 0.1;
+      o.z -= uz * 0.1;
+    }
+    if (!fits()) {
       say('Não dá pra soltar aqui');
       return;
     }
+    o.g.position.set(o.x, 0, o.z);
+    o.hp = Math.max(o.hp, 140); // móvel escorando aguenta mais
     P.drag = null;
     makeGrid();
     noise(7);

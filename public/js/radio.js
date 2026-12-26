@@ -27,12 +27,17 @@ const RADIO = {
     '"…eles seguem barulho. Gerador ligado é sino de igreja…"',
     '"…vi fumaça pros lados do bairro de baixo. Se for gente, cuidado…"',
     '"…chiado… quem for mordido, não esconda… chiado…"',
+    '"…dica de quem sobreviveu: arraste um móvel pra frente da porta antes de dormir…"',
+    '"…pano mole rasga na mão. Calça grossa, só com faca. Duas tiras viram atadura…"',
+    '"…na delegacia e no posto de saúde ficaram uns cadernos que valem ouro…"',
+    '"…lençol na janela. Se não te veem, não te procuram…"',
+    '"…o Seu Bento ainda troca mercadoria, lá pro lado da roça, a oeste…"',
   ],
 };
 const EARSHOT = 6; // daqui pra fora não dá pra ouvir
 /* onde tem aparelho ligado, em cada mapa: [x, z, virado pra] */
 const RADIOS = {
-  bairro: [[-10.8, -5.3, 0]], // na frente do abrigo, do lado da porta
+  bairro: [[-13.6, -8.2, Math.PI / 2]], // na sala do abrigo, onde o jogo começa
   ravena: [
     [14.2, 10.6, Math.PI], // na porta da venda
     [-20.4, 22.5, Math.PI], // na varanda do sítio

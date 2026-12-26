@@ -15,6 +15,7 @@ function chunkFor(key) {
   let c = chunks.get(key);
   if (!c) {
     c = { group: new THREE.Group(), small: new THREE.Group(), box: new THREE.Box3() };
+    c.group.userData.chunk = true;
     chunks.set(key, c);
     S.add(c.group);
   }
@@ -36,7 +37,8 @@ function chunkify() {
     mid = new THREE.Vector3();
   S.updateMatrixWorld(true);
   for (const o of [...S.children]) {
-    if (keep.has(o) || o.isLight || o.isInstancedMesh || o.userData.global) continue;
+    if (keep.has(o) || o.isLight || o.isInstancedMesh || o.userData.global || o.userData.chunk)
+      continue;
     if (!o.isMesh && !o.isGroup) continue;
     box.setFromObject(o);
     if (box.isEmpty()) continue;

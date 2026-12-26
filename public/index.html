@@ -155,7 +155,19 @@
         <button id="toMenu" hidden>Sair da prévia</button>
       </div>
     </div>
-    <div id="loading">Montando o bairro…</div>
+    <div id="loading">
+      <p>Montando o bairro…</p>
+      <div class="bar"><i></i></div>
+      <small id="loadTip"></small>
+    </div>
+    <div id="intro" hidden>
+      <p id="introText" aria-live="polite"></p>
+      <input id="introName" maxlength="16" placeholder="Seu nome (pros recordes)" hidden />
+      <div>
+        <button id="introSkip">Pular</button>
+        <button id="introNext">Continuar</button>
+      </div>
+    </div>
     <div id="gfx" hidden>
       <div>
         <h2>Gráficos</h2>
@@ -170,14 +182,21 @@
     </div>
     <div id="screen">
       <div>
-        <h1><span>Último</span> Quarteirão <small>beta 0.19</small></h1>
+        <h1><span>Último</span> Quarteirão <small>beta 0.20</small></h1>
         <p id="tagline">Sobreviva o máximo de dias num bairro cercado.</p>
+        <p id="beta">Versão beta, em desenvolvimento: pode ter bugs. Achou um? Manda um print.</p>
         <section id="vHome">
           <p id="best"></p>
           <button id="go">Novo jogo</button>
           <button id="new" class="alt" hidden>Novo jogo</button>
+          <button id="recBtn" class="alt">Recordes</button>
           <button id="howBtn" class="alt">Como jogar</button>
           <button id="optBtn" class="alt">Opções</button>
+        </section>
+        <section id="vRec" hidden>
+          <label>Seu nome <input id="playerName" maxlength="16" autocomplete="off" /></label>
+          <ol id="recList"></ol>
+          <button class="back">Voltar</button>
         </section>
         <section id="vHow" hidden>
           <ul>
@@ -280,6 +299,8 @@
     <script src="js/radio.js"></script>
     <script src="js/menu.js"></script>
     <script src="js/story.js"></script>
+    <script src="js/craft.js"></script>
+    <script src="js/records.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>

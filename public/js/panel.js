@@ -375,6 +375,7 @@ function actionBar(p) {
       },
       true,
     );
+  if (at.type != 'worn') craftButtons(it, at, btn);
   if (at.type == 'worn') {
     btn('Tirar', 'wear', () => {
       if (it.inv) {
@@ -488,6 +489,8 @@ function show() {
       },
     );
   }
+  if (!trading && !openCont)
+    node('button', 'shut', last, 'Criar').onclick = () => !tooSoon() && openCraft();
   node('button', 'shut', last, 'Fechar').onclick = () => !tooSoon() && closePanel();
   fitCells(p);
   actionBar(p);

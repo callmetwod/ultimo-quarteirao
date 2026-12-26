@@ -11,6 +11,7 @@ let running = false,
 // como o jogador está se movendo de verdade (pra animação não patinar)
 const moveNow = { v: 0, fwd: 1, side: 0 };
 const isWide = () => innerWidth > innerHeight;
+const SPAWN = { x: -10, z: -9 }; // sala da primeira casa
 const defaultPitch = () => (opts.fp ? 0.08 : isWide() ? 0.2 : 0.36);
 let wasWide = isWide();
 addEventListener('resize', () => {
@@ -539,13 +540,12 @@ function die(turned) {
   running = false;
   wake();
   clearSave();
+  const place = addRecord(day, P.kills);
   $('new').hidden = true;
   endGrab();
   closePanel();
-  let b = 0;
   try {
-    b = +localStorage.getItem('uq_best') || 0;
-    localStorage.setItem('uq_best', Math.max(b, day));
+    localStorage.setItem('uq_best', Math.max(+localStorage.getItem('uq_best') || 0, day));
   } catch (e) {}
   const sc = $('screen');
   sc.style.display = 'flex';
@@ -558,7 +558,7 @@ function die(turned) {
       ? 'Você foi devorado'
       : 'Você morreu';
   $('tagline').textContent = 'Sobreviveu até o dia ' + day + ' e derrubou ' + P.kills + ' zumbis.';
-  $('best').textContent = 'Recorde anterior: ' + (b ? 'dia ' + b : 'nenhum');
+  $('best').textContent = place ? place + 'º lugar nos recordes' : 'Ficou fora dos dez melhores';
   $('go').textContent = 'Jogar de novo';
   $('go').onclick = restart;
 }
@@ -603,6 +603,14 @@ R.domElement.addEventListener('webglcontextlost', (e) => {
   $('lost').hidden = false;
 });
 $('lostBtn').onclick = () => location.reload();
+/* a comida e a água de casa acabaram: é por isso que você precisa sair */
+function emptyPantry() {
+  for (const o of conts) {
+    if (houseAt(o.x, o.z) != 0) continue;
+    o.items = o.items.filter((i) => !D[i.id].food && !D[i.id].drink);
+    if (o.show) restock(o);
+  }
+}
 function reset() {
   while (S.children.length) S.remove(S.children[0]);
   chunksReset();
@@ -619,12 +627,13 @@ function reset() {
   pm = null;
   closePanel();
   Object.assign(P, {
-    x: -10,
-    z: -3,
+    x: SPAWN.x,
+    z: SPAWN.z,
     yaw: Math.PI,
     hp: 100,
-    food: 80,
-    water: 80,
+    food: 45,
+    water: 40,
+    books: [],
     hands: [null, null],
     wear: { legs: mk('jeans'), torso: null, hands: null, back: null, sling: null, holster: null },
     cd: 0,
@@ -667,6 +676,8 @@ function reset() {
   else {
     build();
     buildScenery();
+    placeBooks();
+    emptyPantry();
   }
   buildFx();
   chunkify();

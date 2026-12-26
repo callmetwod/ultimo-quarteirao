@@ -90,6 +90,18 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Opções de gráfico e aviso de carregamento
 - [ ] Conferir no celular o carregamento e o desempenho
 
+## Beta 0.20 · Mais difícil, recordes e criação
+
+- [x] Corrigido o travamento com tela preta no celular (modelos 3D de 190 MB para 37 MB)
+- [x] Menos itens nos móveis; o jogo começa sem comida e sem água em casa
+- [x] Recordes com nome (dias e zumbis), guardados no aparelho
+- [x] Abertura que dá pra pular e tela de carregamento com dicas
+- [x] Começa dentro de casa, com o rádio na sala dando dicas
+- [x] Móvel arrastado encosta em porta e janela e aguenta mais
+- [x] Rasgar tecido, criar itens e livros que ensinam receitas
+- [x] Aviso de versão beta
+- [ ] Ranking online (precisa de um servidor pequeno)
+
 ## Próximas etapas
 - [ ] Sobrevivência difícil no bairro: fome, infecção, base e hordas
 - [ ] Morte com replay: o personagem vira zumbi carregando a mochila

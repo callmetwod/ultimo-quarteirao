@@ -4,7 +4,7 @@
 const SAVE_KEY = 'uq_save';
 let loaded = false;
 const PLAYER =
-  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen cida bento'.split(
+  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen cida bento books'.split(
     ' ',
   );
 
@@ -178,7 +178,7 @@ function setupMenu() {
     fresh = $('new');
   if (!s) {
     $('go').textContent = 'Novo jogo';
-    $('go').onclick = start;
+    $('go').onclick = () => showIntro(start);
     return;
   }
   $('go').textContent = 'Continuar (dia ' + s.day + ')';
