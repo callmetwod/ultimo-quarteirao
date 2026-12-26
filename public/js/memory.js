@@ -41,8 +41,9 @@ function memoryTick(dt) {
 function drawMap() {
   const c = $('map'),
     g = c.getContext('2d'),
-    k = c.width / (2 * N),
-    px = (v) => (v + N) * k;
+    half = MAP == 'ravena' ? 48 : N,
+    k = c.width / (2 * half),
+    px = (v) => (v + half) * k;
   g.setLineDash([]);
   g.fillStyle = '#d9cfb2';
   g.fillRect(0, 0, c.width, c.height);
@@ -82,7 +83,9 @@ function drawMap() {
     const name = placeName(i);
     if (!name) return;
     g.fillStyle = seen ? '#fffaf0' : '#6a624f';
-    g.fillText(name + (seen ? '' : '?'), px(r[0] + r[2] / 2), px(r[1] + r[3] / 2) + 4);
+    const label = name + (seen ? '' : '?'),
+      edge = g.measureText(label).width / 2 + 3;
+    g.fillText(label, clamp(px(r[0] + r[2] / 2), edge, c.width - edge), px(r[1] + r[3] / 2) + 4);
   });
   g.setLineDash([]);
   g.fillStyle = '#c0392b';

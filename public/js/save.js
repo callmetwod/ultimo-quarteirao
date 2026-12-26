@@ -12,6 +12,7 @@ function snapshot() {
   return {
     v: 1,
     lay: 3,
+    size: N,
     day,
     keys: allKeys,
     time,
@@ -116,7 +117,9 @@ function restore(s) {
     if (d.broken) breakOpening(o);
     o.hp = d.hp;
   }
-  [...drops].forEach(unDrop);
+  // partida do mapa menor: o que está no chão da parte nova continua lá
+  const old = s.size || 48;
+  [...drops].filter((d) => Math.abs(d.x) <= old && Math.abs(d.z) <= old).forEach(unDrop);
   for (const d of s.drops) {
     dropItem(d.it, d.x, d.z);
     const added = drops[drops.length - 1];

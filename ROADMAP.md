@@ -89,7 +89,7 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Interface nova: menu limpo com faixa de notícia, anéis de status, controles redesenhados (beta 0.16)
 - [x] Transmissões de rádio em legenda
 - [x] Rádio como aparelho no mapa: a legenda só aparece perto ou quando alguém fala
-- [ ] Sandbox com mapa maior
+- [x] Sandbox com mapa maior: centro, praça, vila, roça e baixada (quase 3x a área)
 - [ ] Arrastar e redimensionar os botões
 
 ## Depois

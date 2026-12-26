@@ -1,21 +1,37 @@
 'use strict';
 // Comportamento dos zumbis
 
-function spawnZ(chase) {
+// os zumbis vivem em volta de você: o mapa é grande demais pra simular todos
+const NEAR = 44;
+function freeSpot(min) {
+  const at = (v) => Math.round(rnd(Math.max(2 - N, v - NEAR), Math.min(N - 2, v + NEAR)));
   let x,
     z,
     t = 0;
   do {
-    x = Math.round(rnd(-N + 2, N - 2));
-    z = Math.round(rnd(-N + 2, N - 2));
+    x = at(P.x);
+    z = at(P.z);
     t++;
   } while (
     t < 60 &&
-    (Math.hypot(x - P.x, z - P.z) < 14 ||
+    (Math.hypot(x - P.x, z - P.z) < min ||
       grid[cell(z) * G + cell(x)] ||
       indoor(x, z) ||
       (P.base !== null && Math.hypot(x - baseCenter().x, z - baseCenter().z) < 15))
   );
+  return [x, z];
+}
+// quem ficou muito pra trás e não está atrás de você reaparece mais perto, já fora da vista
+function relocateFar() {
+  for (const q of zombies) {
+    if (q.dead || q.aware || q.heard || Math.hypot(q.x - P.x, q.z - P.z) < 58) continue;
+    const [x, z] = freeSpot(36);
+    Object.assign(q, { x, z, path: [] });
+    q.m.g.position.set(x, 0, z);
+  }
+}
+function spawnZ(chase) {
+  const [x, z] = freeSpot(14);
   const side = () => pick([-1, 1, 0]),
     bare = side(),
     m = person({

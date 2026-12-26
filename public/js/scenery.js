@@ -9,7 +9,13 @@ let roofs = [],
 const fix = (a, b) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
 
 function onRoad(x, z) {
-  return Math.abs(x) < 2.6 || Math.abs(z - 2) < 2.1 || Math.abs(z - SOUTH) < 2.1;
+  return (
+    Math.abs(x) < 2.6 ||
+    Math.abs(z - 2) < 2.1 ||
+    Math.abs(z - SOUTH) < 2.1 ||
+    Math.abs(Math.abs(x) - AVENIDAS) < 2.3 ||
+    Math.abs(Math.abs(z) - AVENIDAS) < 2.3
+  );
 }
 const indoors = (x, z, pad) =>
   HOUSES.some((h) => x > h.x0 - pad && x < h.x1 + pad && z > h.z0 - pad && z < h.z1 + pad);
@@ -61,6 +67,8 @@ function ground() {
     const x = fix(-N, N),
       z = fix(-N, N);
     if (onRoad(x, z) || indoors(x, z, pad)) return false;
+    // praça calçada não tem mato
+    if (x > 22 && x < 46 && z > -59 && z < -45) return false;
     o.position.set(x, 0, z);
     return true;
   };
@@ -70,7 +78,7 @@ function ground() {
     [0x4b4334, 0.004],
     [0x37452c, 0.006],
   ])
-    scatter(flat, color, 200, (o) => {
+    scatter(flat, color, 480, (o) => {
       if (!anywhere(o, 2.2)) return false;
       o.position.y = y;
       o.scale.setScalar(fix(0.6, 1.9));
@@ -79,7 +87,7 @@ function ground() {
   scatter(
     tuftGeometry(),
     0x66703c,
-    4600,
+    10000,
     (o) => {
       if (!anywhere(o, 0.2)) return false;
       o.rotation.y = fix(0, 6);
@@ -88,7 +96,7 @@ function ground() {
     },
     THREE.DoubleSide,
   );
-  scatter(new THREE.DodecahedronGeometry(0.12, 0), 0x6b6a62, 440, (o) => {
+  scatter(new THREE.DodecahedronGeometry(0.12, 0), 0x6b6a62, 1000, (o) => {
     if (!anywhere(o, 0.3)) return false;
     o.position.y = 0.04;
     o.scale.set(fix(0.5, 1.6), fix(0.4, 0.9), fix(0.5, 1.6));
@@ -98,7 +106,7 @@ function ground() {
   // lixo espalhado no asfalto e nas calçadas
   const plate = new THREE.BoxGeometry(0.2, 0.012, 0.14);
   for (const color of [0x9a9384, 0x5e4b3a, 0x3d5560])
-    scatter(plate, color, 120, (o) => {
+    scatter(plate, color, 200, (o) => {
       const along = fix(-N, N),
         across = fix(-3.4, 3.4);
       o.position.set(across, 0.025, along);
@@ -107,7 +115,7 @@ function ground() {
       return true;
     });
   // rachaduras
-  scatter(new THREE.BoxGeometry(0.9, 0.006, 0.035), 0x17181a, 230, (o) => {
+  scatter(new THREE.BoxGeometry(0.9, 0.006, 0.035), 0x17181a, 380, (o) => {
     o.position.set(fix(-1.8, 1.8), 0.019, fix(-N, N));
     if (fix(0, 1) < 0.5) o.position.set(fix(-N, N), 0.022, 2 + fix(-1.3, 1.3));
     o.rotation.y = fix(0, 6);
@@ -129,7 +137,7 @@ function ground() {
 }
 
 function poles() {
-  for (let z = -39; z <= 39; z += 13) {
+  for (let z = -52; z <= 52; z += 13) {
     if (Math.abs(z - SOUTH) < 4) continue;
     if (Math.abs(z - 2) < 4) continue;
     cyl(0.07, 0.1, 4.4, 0x3b332a, 3, 2.2, z);
@@ -139,7 +147,7 @@ function poles() {
     aabb(3, z, 0.25, 0.25, { sight: true });
   }
   for (const x of [2.6, 3.4]) {
-    const wire = box(0.015, 0.015, 78, 0x111214, x, 4.18, 0);
+    const wire = box(0.015, 0.015, 104, 0x111214, x, 4.18, 0);
     wire.castShadow = false;
   }
 }
@@ -344,6 +352,9 @@ const badTree = (x, z) =>
   Math.abs(z - 2) < 2.9 ||
   Math.abs(z - SOUTH) < 2.9 ||
   indoors(x, z, 1.6) ||
+  Math.abs(Math.abs(x) - AVENIDAS) < 3 ||
+  Math.abs(Math.abs(z) - AVENIDAS) < 3 ||
+  CLEARINGS.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1) ||
   doors.some((o) => Math.hypot(o.x - x, o.z - z) < 3) ||
   LOTS.some(
     ([x0, x1, z0, z1]) =>
@@ -388,7 +399,7 @@ function car(x, z, color, type = 'sedan') {
 function horizon() {
   // mata fechada do lado de fora da cerca
   const bush = new THREE.DodecahedronGeometry(2.1, 0);
-  scatter(bush, 0x24361f, 640, (o) => {
+  scatter(bush, 0x24361f, 1060, (o) => {
     const t = fix(-N - 6, N + 6),
       out = N + fix(1.4, 7),
       side = fix(0, 4) | 0;
@@ -409,7 +420,11 @@ function horizon() {
     g,
     new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }),
   );
+  sky.scale.setScalar(0.72);
   S.add(sky);
+  // a neblina fecha nos 42 m: não adianta desenhar o que está muito além
+  C.far = 54;
+  C.updateProjectionMatrix();
 }
 
 function buildScenery() {

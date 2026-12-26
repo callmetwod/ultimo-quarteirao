@@ -49,8 +49,9 @@ function update(dt) {
   spawnT -= dt;
   if (MAP == 'bairro' && spawnT <= 0) {
     spawnT = night ? 7 : 22;
+    relocateFar();
     const alive = zombies.filter((q) => !q.dead).length;
-    if (alive < Math.min(80, 44 + day * 5 + (night ? 10 : 0))) spawnZ(night && Math.random() < 0.6);
+    if (alive < Math.min(64, 34 + day * 4 + (night ? 8 : 0))) spawnZ(night && Math.random() < 0.6);
   }
   P.food = Math.max(0, P.food - dt * 0.13);
   P.water = Math.max(0, P.water - dt * 0.19);
@@ -623,7 +624,7 @@ function reset() {
   buildFx();
   makeGrid();
   refreshLook();
-  if (MAP == 'bairro') for (let i = 0; i < 52; i++) spawnZ(false);
+  if (MAP == 'bairro') for (let i = 0; i < 38; i++) spawnZ(false);
   pm.g.position.set(P.x, 0, P.z);
   C.position.set(P.x, 4.6, P.z + 4.4);
 }

@@ -290,7 +290,7 @@ function buildRavena() {
   );
   P.seen = HOUSES.map((h, i) => 'c' + i);
 
-  box(2 * N + 40, 0.2, 2 * N + 40, 0x4b5230, 0, -0.11, 0);
+  box(96 + 40, 0.2, 96 + 40, 0x4b5230, 0, -0.11, 0);
   cobbles(-34, 34, 4, 10); // rua principal
   cobbles(-11, 11, -4, 4); // largo
   road(-19, -15.6, 10, 27); // estrada de barro até o sítio
@@ -299,10 +299,10 @@ function buildRavena() {
   road(34, 48, 5, 9);
   road(9, 12, 10, 40);
   box(16.4, 0.016, 15, BARRO, 0, 0.008, -11.5).castShadow = false; // chão do adro
-  fence(true);
+  fence(true, 48);
   // moita baixa na beirada oeste: fecha o caminho sem tapar a vista
   scatter(new THREE.DodecahedronGeometry(0.7, 0), 0x2f4426, 260, (o) => {
-    o.position.set(-N - fix(-0.3, 2.5), 0.25, fix(-N, N));
+    o.position.set(-48 - fix(-0.3, 2.5), 0.25, fix(-48, 48));
     if (o.position.z > 4.5 && o.position.z < 9.5) return false;
     o.scale.set(fix(0.8, 1.5), fix(0.5, 1), fix(0.8, 1.5));
     return true;
@@ -359,8 +359,8 @@ function buildRavena() {
     [-26, 34], [15, 24], [6, 27], [20, 32], [30, 24], [-33, -14], [34, -10], [-4, 34], [-18, 38], [2, -28],
   ].forEach(([x, z], i) => plant(x, z, i % 3 == 0));
   const free = (o, pad) => {
-    const x = fix(-N, N),
-      z = fix(-N, N);
+    const x = fix(-48, 48),
+      z = fix(-48, 48);
     if ((z > 3.6 && z < 10.4) || (Math.abs(x) < 11.4 && z > -4.4 && z < 4.4) || indoors(x, z, pad)) return false;
     if ((x > -19 && x < -15.6 && z > 10 && z < 27) || (x > -8 && x < 9 && z > -19 && z < -4)) return false;
     o.position.set(x, 0, z);
@@ -369,8 +369,8 @@ function buildRavena() {
   scatter(tuftGeometry(), 0x6a7436, 3800, (o) => free(o, 0.2) && ((o.rotation.y = fix(0, 6)), o.scale.setScalar(fix(0.6, 1.5)), true), THREE.DoubleSide);
   scatter(new THREE.DodecahedronGeometry(0.12, 0), 0x7a6a58, 320, (o) => free(o, 0.3) && (o.position.setY(0.04), o.scale.set(fix(0.5, 1.6), fix(0.4, 0.9), fix(0.5, 1.6)), true));
   scatter(new THREE.DodecahedronGeometry(2.1, 0), 0x24361f, 560, (o) => {
-    const t = fix(-N - 6, N + 6),
-      out = N + fix(1.4, 7),
+    const t = fix(-48 - 6, 48 + 6),
+      out = 48 + fix(1.4, 7),
       side = fix(0, 4) | 0;
     if (side == 3 && Math.abs(t) < 40) return false; // a oeste fica aberto, pra vista
     o.position.set(side < 2 ? t : side == 2 ? out : -out, 1.2, side < 2 ? (side ? out : -out) : t);

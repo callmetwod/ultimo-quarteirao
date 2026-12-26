@@ -1,7 +1,7 @@
 'use strict';
 // Mapa, casas, móveis e loot
 
-const N = 48;
+const N = 80; // meio lado do mapa
 let furnitureCount = 0,
   allKeys = [],
   solids = [],
@@ -373,13 +373,13 @@ function buildTown() {
 }
 
 /* cerca em volta do mapa, em pedaços pra desenhar só o que está na tela */
-function fence(unseen) {
+function fence(unseen, N_ = N) {
   for (let side = 0; side < 4; side++)
-    for (let from = -N; from <= N; from += 16) {
+    for (let from = -N_; from <= N_; from += 16) {
       const g = new THREE.Group();
-      for (let i = from; i < from + 16 && i <= N; i++) {
-        const x = side < 2 ? i : side == 2 ? -N : N,
-          z = side < 2 ? (side ? N : -N) : i,
+      for (let i = from; i < from + 16 && i <= N_; i++) {
+        const x = side < 2 ? i : side == 2 ? -N_ : N_,
+          z = side < 2 ? (side ? N_ : -N_) : i,
           along = side < 2,
           tall = 1.75 + speck(x, z, 4) * 0.18;
         put(g, 0.2, tall, 0.2, 0x4a4238, x, tall / 2, z);
@@ -472,6 +472,7 @@ function build() {
   spawnSurvivors();
   buildTown();
   buildOutskirts(); // sempre por último: o save guarda móveis e portas pela ordem
+  buildCity();
   worksite(-11, -21);
   /* carros e árvores */
   [
