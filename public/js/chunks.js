@@ -65,7 +65,7 @@ function cullTick() {
       dz = Math.max(c.box.min.z - P.z, 0, P.z - c.box.max.z),
       d = Math.hypot(dx, dz);
     showBlock(c.group, d < far);
-    showBlock(c.small, d < DETAIL);
+    showBlock(c.small, opts.grass && d < DETAIL);
   }
   for (const o of loose) {
     const g = o.g || o.m;

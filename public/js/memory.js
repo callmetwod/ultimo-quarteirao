@@ -43,7 +43,7 @@ function memoryTick(dt) {
 function drawMap() {
   const c = $('map'),
     g = c.getContext('2d'),
-    half = MAP == 'ravena' ? 48 : N,
+    half = MAP == 'ravena' ? 48 : Math.min(N, 96), // recorte de ~190 m em volta de você
     k = c.width / (2 * half),
     px = (v) => (v + half) * k;
   g.setLineDash([]);
@@ -57,6 +57,12 @@ function drawMap() {
     g.lineTo(c.width, y);
     g.stroke();
   }
+  // o mapa acompanha o personagem, parando nas bordas
+  const room = MAP == 'ravena' ? 0 : N - half,
+    ox = clamp(P.x, -room, room) * k,
+    oz = clamp(P.z, -room, room) * k;
+  g.save();
+  g.translate(-ox, -oz);
   for (const [key, x1, z1, x2, z2] of STREETS) {
     const seen = knows(key),
       j = seen ? 0 : (speck(x1, z1, 3) - 0.5) * 4;
@@ -85,7 +91,9 @@ function drawMap() {
     g.fillStyle = seen ? '#fffaf0' : '#6a624f';
     const label = name + (seen ? '' : '?'),
       edge = g.measureText(label).width / 2 + 3;
-    g.fillText(label, clamp(px(r[0] + r[2] / 2), edge, c.width - edge), px(r[1] + r[3] / 2) + 4);
+    const at = px(r[0] + r[2] / 2);
+    if (at < ox || at > ox + c.width) return; // lugar fora do recorte
+    g.fillText(label, clamp(at, ox + edge, ox + c.width - edge), px(r[1] + r[3] / 2) + 4);
   });
   g.setLineDash([]);
   g.fillStyle = '#c0392b';
@@ -97,5 +105,6 @@ function drawMap() {
   g.lineTo(6, -6);
   g.lineTo(-6, -6);
   g.fill();
+  g.restore();
   g.restore();
 }

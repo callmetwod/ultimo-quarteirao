@@ -67,23 +67,36 @@ let survivors = [],
 const valueOf = (it) => (spoiled(it) ? 1 : VALUE[it.id] || 1);
 const sellValue = (it) => Math.max(1, Math.floor(valueOf(it) * 0.7));
 const alive = () => survivors.filter((s) => !s.dead);
-/* Dona Cida, a mesma dos vídeos: mora na casa do fusca e usa a blusa roxa */
-const CIDA = { name: 'Dona Cida', look: 4, shirt: 0x7a4a86 };
-function addCida() {
-  P.cida = true; // só entra uma vez por partida: se morrer, não volta
-  addSurvivor({
-    ...CIDA,
+/* moradores fixos, os mesmos dos vídeos. A chave marca no save que já entraram na partida */
+const RESIDENTS = {
+  cida: {
+    name: 'Dona Cida',
+    look: 4,
+    shirt: 0x7a4a86,
     x: 9,
     z: 10,
     weapon: 'martelo',
     hello: 'Ô, menino! Fecha essa porta. Toma, leva essa marmita.',
     gift: 'marmita',
-    items: ['atadura', 'kit', 'arroz', 'agua'].map(mk),
-  });
+    stock: ['atadura', 'kit', 'arroz', 'agua'],
+  },
+  bento: {
+    name: 'Seu Bento',
+    look: 9,
+    shirt: 0x5d6b7a,
+    x: -96,
+    z: -6,
+    weapon: 'taco',
+    hello: 'Chega mais, uai. Aqui é na troca. Fiado só amanhã.',
+    stock: ['marmita', 'feijao', 'agua', 'pregos', 'galao', 'trilha', 'pedecabra'],
+  },
+};
+const resident = (name) => Object.values(RESIDENTS).some((r) => r.name == name);
+function addResident(id) {
+  const { stock, ...data } = RESIDENTS[id];
+  P[id] = true; // só entra uma vez por partida: se morrer, não volta
+  addSurvivor({ ...data, items: stock.map(mk) });
 }
-// quem já machucou gente boa não é mais bem recebido
-const outcast = () => P.rep <= -2;
-
 function addSurvivor(data) {
   const s = Object.assign(
     {
@@ -149,7 +162,7 @@ function turnHostile(s) {
 }
 function spawnSurvivors() {
   survivors = [];
-  addCida();
+  Object.keys(RESIDENTS).forEach(addResident);
   addSurvivor({
     name: 'Dona Marta',
     x: 11,
@@ -177,10 +190,11 @@ function spawnSurvivors() {
 }
 // gente nova chega de tempos em tempos
 function newSurvivor() {
-  if (alive().filter((s) => s.name != CIDA.name).length >= 3) return;
+  if (alive().filter((s) => !resident(s.name)).length >= 3) return;
   for (let i = 0; i < 40; i++) {
-    const x = Math.round(rnd(2 - N, N - 2)),
-      z = Math.round(rnd(2 - N, N - 2));
+    // aparece a uma boa distância, mas não do outro lado do mapa
+    const x = Math.round(clamp(P.x + rnd(-55, 55), 2 - N, N - 2)),
+      z = Math.round(clamp(P.z + rnd(-55, 55), 2 - N, N - 2));
     if (Math.hypot(x - P.x, z - P.z) < 16 || indoor(x, z) || grid[cell(z) * G + cell(x)]) continue;
     const bad = Math.random() < 0.45;
     addSurvivor({
@@ -358,8 +372,8 @@ function survivorsTick(dt) {
       body.position.y = 0.12;
       // quem morre pros zumbis levanta como um deles
       if (s.turns && s.dead > 12) {
-        // a Dona Cida levanta com a mesma blusa roxa
-        spawnZ(false, s.name == CIDA.name ? s.shirt : null);
+        // morador fixo levanta com a mesma roupa (a blusa roxa da Dona Cida)
+        spawnZ(false, resident(s.name) ? s.shirt : null);
         Object.assign(zombies[zombies.length - 1], { x: s.x, z: s.z });
         dispose(s.m);
         survivors.splice(i, 1);

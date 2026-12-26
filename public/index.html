@@ -146,15 +146,27 @@
           >Sensibilidade da câmera <input id="sens" type="range" min="0.4" max="2" step="0.1"
         /></label>
         <button id="resume">Continuar</button>
-        <button id="view"></button>
+        <div class="pair">
+          <button id="view"></button>
+          <button id="gfxBtn">Gráficos</button>
+        </div>
         <button id="base" hidden>Marcar esta casa como base</button>
         <button id="restart">Recomeçar do zero</button>
         <button id="toMenu" hidden>Sair da prévia</button>
       </div>
     </div>
+    <div id="loading">Montando o bairro…</div>
+    <div id="gfx" hidden>
+      <div>
+        <h2>Gráficos</h2>
+        <p>Se travar, desligue de cima pra baixo.</p>
+        <div id="gfxList"></div>
+        <button id="gfxBack">Voltar</button>
+      </div>
+    </div>
     <div id="screen">
       <div>
-        <h1><span>Último</span> Quarteirão <small>beta 0.18</small></h1>
+        <h1><span>Último</span> Quarteirão <small>beta 0.19</small></h1>
         <p id="tagline">Sobreviva o máximo de dias num bairro cercado.</p>
         <section id="vHome">
           <p id="best"></p>
@@ -208,6 +220,7 @@
             >Sensibilidade da câmera <input id="sens2" type="range" min="0.4" max="2" step="0.1"
           /></label>
           <button id="view2" class="alt"></button>
+          <button id="gfxBtn2" class="alt">Gráficos</button>
           <button class="back">Voltar</button>
         </section>
       </div>
@@ -252,6 +265,7 @@
     <script src="js/build.js"></script>
     <script src="js/memory.js"></script>
     <script src="js/city.js"></script>
+    <script src="js/outer.js"></script>
     <script src="js/ambient.js"></script>
     <script src="js/survivors.js"></script>
     <script src="js/guns.js"></script>

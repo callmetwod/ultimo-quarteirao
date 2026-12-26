@@ -4,8 +4,7 @@ Como o jogo desenha um mundo aberto no celular, o que foi medido e até onde o m
 
 ## Resumo
 
-- Mapa atual: **160 × 160 m**.
-- Teto recomendado hoje: **320 × 320 m** (4 vezes a área).
+- Mapa atual: **320 × 320 m** (desde a beta 0.19). É o teto recomendado hoje.
 - O limite deixou de ser o desenho e passou a ser o **tempo de carregamento**.
 - Os números abaixo são de computador. Falta confirmar no celular.
 
@@ -55,6 +54,23 @@ Por isso o teto recomendado é 320 m.
 Chromium sem tela, com renderização por software, janela de 844 × 390, em 5 pontos do mapa.
 Triângulos e chamadas vêm de `renderer.info`. Os tempos servem pra comparar versões, não pra prever
 FPS.
+
+## Beta 0.19 já em 320 m
+
+Com o conteúdo de verdade: 66 a 119 mil triângulos, 94 a 178 chamadas, 3,4 s de montagem e save de
+114 KB (computador).
+
+No celular, a beta 0.18 rodou lisa, com um engasgo no começo. Por isso a 0.19 mostra um aviso
+enquanto monta o mapa e prepara os materiais antes do primeiro quadro (`R.compile`).
+
+## Opções de gráfico
+
+| Opção | O que alivia |
+| --- | --- |
+| Sombras | O segundo desenho da cena, usado pra calcular a sombra |
+| Mato e sujeira | Os detalhes miúdos perto do personagem |
+| Distância de visão | Neblina mais perto, menos blocos ligados |
+| Nitidez | Menos pixels na tela |
 
 ## Se precisar de mais mapa
 

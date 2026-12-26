@@ -630,8 +630,7 @@ function reset() {
   sleepWarn = 0;
   reloading = null;
   raining = false;
-  S.fog.near = 14;
-  S.fog.far = 42;
+  applyFog(false);
   weatherT = rnd(120, 300);
   resume();
   dinTotal = 0;
@@ -686,9 +685,17 @@ try {
   const b = +localStorage.getItem('uq_best');
   if (b) $('best').textContent = 'Seu recorde: dia ' + b;
 } catch (e) {}
-reset();
-setupMenu();
-requestAnimationFrame(loop);
+// deixa o aviso de carregamento aparecer antes de montar o mapa, que demora um pouco
+requestAnimationFrame(() =>
+  setTimeout(() => {
+    applyGfx();
+    reset();
+    R.compile(S, C); // prepara os materiais agora, pra não engasgar nos primeiros passos
+    setupMenu();
+    $('loading').remove();
+    requestAnimationFrame(loop);
+  }),
+);
 
 if (installable && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('sw.js').catch(() => {});

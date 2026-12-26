@@ -165,6 +165,9 @@ function tile(it, par, from, fixed) {
   const d = D[it.id],
     n = d.gun ? it.load : d.uses ? it.uses : it.inv && it.inv.length ? it.inv.length : null;
   if (n != null) node('em', null, t, n);
+  // na troca, cada item mostra quanto custa (dele) ou quanto rende (seu)
+  if (trading && from && from.type != 'worn')
+    node('b', 'price', t, from.theirs ? valueOf(it) : '+' + sellValue(it));
   t.title = itemName(it);
   if (fixed)
     t.onclick = () => {
@@ -453,7 +456,7 @@ function show() {
       'h3',
       null,
       mine,
-      (openCont || trading ? 'COM VOCÊ' : 'NO CORPO E NAS MÃOS') +
+      (trading ? 'SEU' : openCont ? 'COM VOCÊ' : 'NO CORPO E NAS MÃOS') +
         ' · ' +
         load().toFixed(1) +
         ' KG',
@@ -471,18 +474,19 @@ function show() {
   }
   if (trading) {
     const other = node('section', 'side other', cols);
-    last = node(
-      'h3',
-      null,
+    last = node('h3', null, other, trading.name.toUpperCase() + ' · CRÉDITO ' + trading.credit);
+    gridBox(
       other,
-      'COM ' + trading.name.toUpperCase() + ' · CRÉDITO ' + trading.credit,
+      'Tudo vale ' +
+        trading.items.reduce((n, it) => n + valueOf(it), 0) +
+        ' · arraste pra oferecer (+) ou pegar',
+      {
+        type: 'grid',
+        list: trading.items,
+        dim: TRADE_DIM,
+        theirs: true,
+      },
     );
-    gridBox(other, 'Arraste pra oferecer ou pegar', {
-      type: 'grid',
-      list: trading.items,
-      dim: TRADE_DIM,
-      theirs: true,
-    });
   }
   node('button', 'shut', last, 'Fechar').onclick = () => !tooSoon() && closePanel();
   fitCells(p);

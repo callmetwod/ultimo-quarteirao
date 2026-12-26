@@ -4,7 +4,7 @@
 const SAVE_KEY = 'uq_save';
 let loaded = false;
 const PLAYER =
-  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen cida'.split(
+  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen cida bento'.split(
     ' ',
   );
 
@@ -164,8 +164,8 @@ function restore(s) {
     survivors.forEach((p) => S.remove(p.m.g));
     survivors = [];
     for (const p of s.people) addSurvivor(p).met = p.met;
-    // jogo salvo antes da beta 0.18: a Dona Cida chega agora
-    if (!s.player.cida) addCida();
+    // partida salva antes de o morador existir: ele chega agora
+    for (const id in RESIDENTS) if (!s.player[id]) addResident(id);
   }
   for (const o of conts) if (o.show) restock(o);
   makeGrid();

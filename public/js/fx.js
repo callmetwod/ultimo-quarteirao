@@ -93,8 +93,7 @@ function gunshot(volume, pitch = 1) {
 function setRain(on) {
   raining = on;
   rain.visible = on;
-  S.fog.near = on ? 9 : 14;
-  S.fog.far = on ? 30 : 42;
+  applyFog(on);
 }
 function weatherTick(dt) {
   if ((weatherT -= dt) > 0) return;
@@ -133,4 +132,13 @@ function fxTick(dt) {
     a.needsUpdate = true;
     rain.position.set(P.x, 0, P.z);
   }
+}
+
+/* a neblina depende da chuva e da distância de visão escolhida */
+let foggy = false;
+function applyFog(rain = foggy) {
+  if (MAP == 'ravena') return;
+  foggy = rain;
+  S.fog.near = rain ? 9 : 14;
+  S.fog.far = (rain ? 30 : 42) * viewScale();
 }

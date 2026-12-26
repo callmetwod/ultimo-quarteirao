@@ -159,19 +159,34 @@ const CLEARINGS = [
   [22, 46, -59, -44],
   [-79, -66, 6, 30],
 ];
-for (let a = -N, i = 0; a < N; a += 16, i++) {
+for (let a = -CORE, i = 0; a < CORE; a += 16, i++) {
   STREETS.push(['n' + i, a, -AVENIDAS, a + 16, -AVENIDAS]);
   STREETS.push(['u' + i, a, AVENIDAS, a + 16, AVENIDAS]);
   STREETS.push(['o' + i, -AVENIDAS, a, -AVENIDAS, a + 16]);
   STREETS.push(['l' + i, AVENIDAS, a, AVENIDAS, a + 16]);
 }
 /* o que o bairro antigo já desenhava até a borda agora precisa ir além dela */
-for (let a = -N, i = 0; a < N; a += 12, i++) {
+for (let a = -CORE, i = 0; a < CORE; a += 12, i++) {
   if (a >= -48 && a + 12 <= 48) continue;
-  STREETS.push(['xv' + i, 0, a, 0, Math.min(N, a + 12)]);
-  STREETS.push(['xh' + i, a, 2, Math.min(N, a + 12), 2]);
-  STREETS.push(['xs' + i, a, SOUTH, Math.min(N, a + 12), SOUTH]);
+  STREETS.push(['xv' + i, 0, a, 0, Math.min(CORE, a + 12)]);
+  STREETS.push(['xh' + i, a, 2, Math.min(CORE, a + 12), 2]);
+  STREETS.push(['xs' + i, a, SOUTH, Math.min(CORE, a + 12), SOUTH]);
 }
+/* além do bairro original: as mesmas ruas e avenidas seguem até a borda */
+for (let a = CORE, i = 0; a < N; a += 16, i++)
+  for (const [k, from] of [
+    ['+', a],
+    ['-', -a - 16],
+  ]) {
+    const to = from + 16;
+    STREETS.push(['yv' + k + i, 0, from, 0, to]);
+    STREETS.push(['yh' + k + i, from, 2, to, 2]);
+    STREETS.push(['ys' + k + i, from, SOUTH, to, SOUTH]);
+    for (const s of [-AVENIDAS, AVENIDAS]) {
+      STREETS.push(['yav' + k + s + i, s, from, s, to]);
+      STREETS.push(['yah' + k + s + i, from, s, to, s]);
+    }
+  }
 
 function avenues() {
   for (const s of [-AVENIDAS, AVENIDAS]) {
@@ -209,10 +224,10 @@ function square() {
 }
 
 /* milharal: dá pra atravessar, mas não dá pra ver o que tem dentro */
-function cornField() {
+function cornField(x0 = -78, x1 = -67, z0 = 8, z1 = 28) {
   const g = new THREE.Group();
-  for (let x = -78; x <= -67; x += 1.6)
-    for (let z = 8; z <= 28; z += 1.1) {
+  for (let x = x0; x <= x1; x += 1.6)
+    for (let z = z0; z <= z1; z += 1.1) {
       const h = 1.2 + speck(x, z, 2) * 0.5;
       put(g, 0.07, h, 0.07, 0x6d7a3a, x, h / 2, z);
       for (const s of [-1, 1])
@@ -259,9 +274,9 @@ function buildCity() {
     [-2, 68, 0x39506a, 'kombi'],
   ])
     car(x, z, c, t);
-  for (let i = 0; i < 260 * (N / 80) ** 2; i++) {
-    const x = Math.round(fix(2 - N, N - 2)),
-      z = Math.round(fix(2 - N, N - 2));
+  for (let i = 0; i < 260; i++) {
+    const x = Math.round(fix(2 - CORE, CORE - 2)),
+      z = Math.round(fix(2 - CORE, CORE - 2));
     if (Math.max(Math.abs(x), Math.abs(z)) < 47 || onRoad(x, z) || indoors(x, z, 2)) continue;
     tree(x, z);
   }

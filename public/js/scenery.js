@@ -14,7 +14,9 @@ function onRoad(x, z) {
     Math.abs(z - 2) < 2.1 ||
     Math.abs(z - SOUTH) < 2.1 ||
     Math.abs(Math.abs(x) - AVENIDAS) < 2.3 ||
-    Math.abs(Math.abs(z) - AVENIDAS) < 2.3
+    Math.abs(Math.abs(z) - AVENIDAS) < 2.3 ||
+    Math.abs(Math.abs(x) - ESTRADA) < 2.3 ||
+    Math.abs(Math.abs(z) - RUA_NOVA) < 2.3
   );
 }
 const indoors = (x, z, pad) =>
@@ -402,6 +404,8 @@ const badTree = (x, z) =>
   indoors(x, z, 1.6) ||
   Math.abs(Math.abs(x) - AVENIDAS) < 3 ||
   Math.abs(Math.abs(z) - AVENIDAS) < 3 ||
+  Math.abs(Math.abs(x) - ESTRADA) < 3 ||
+  Math.abs(Math.abs(z) - RUA_NOVA) < 3 ||
   CLEARINGS.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1) ||
   doors.some((o) => Math.hypot(o.x - x, o.z - z) < 3) ||
   LOTS.some(

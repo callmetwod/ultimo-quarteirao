@@ -1,7 +1,10 @@
 'use strict';
 // Mapa, casas, móveis e loot
 
-const N = 80; // meio lado do mapa
+const N = 160; // metade do lado do mapa: 320 × 320 m
+const CORE = 80; // o bairro original: o que fica dentro dele não muda com o mapa
+const RUA_NOVA = 112, // ruas em z = ±112
+  ESTRADA = 116; // estradas em x = ±116 // meio lado do mapa
 let furnitureCount = 0,
   allKeys = [],
   solids = [],
@@ -519,6 +522,7 @@ function build() {
   buildTown();
   buildOutskirts(); // sempre por último: o save guarda móveis e portas pela ordem
   buildCity();
+  buildOuter();
   worksite(-11, -21);
   /* carros e árvores */
   [
@@ -672,8 +676,8 @@ function buildOutskirts() {
   ])
     car(x, z, c, t);
   for (let i = 0; i < 110; i++) {
-    const x = Math.round(fix(2 - N, N - 2)),
-      z = Math.round(fix(2 - N, N - 2));
+    const x = Math.round(fix(2 - CORE, CORE - 2)),
+      z = Math.round(fix(2 - CORE, CORE - 2));
     // só na faixa de fora, longe de rua e de construção
     if (Math.max(Math.abs(x), Math.abs(z)) < 31 || onRoad(x, z) || indoors(x, z, 2)) continue;
     if (Math.hypot(x - 38, z + 38) < 6) continue;

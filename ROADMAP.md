@@ -81,13 +81,19 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Modo história fora do menu (o código continua no repositório)
 - [x] Dona Cida no bairro, na casa ao lado do fusca
 - [x] Mundo em blocos, nível de detalhe e colisão por células ([medições](docs/OTIMIZACAO.md))
-- [ ] Conferir o desempenho no celular
+- [x] Conferir o desempenho no celular (liso, com um engasgo no começo)
+
+## Beta 0.19 · Mapa maior
+- [x] Mapa de 320 × 320 m, com bairro novo, vila, roça e a Venda do Seu Bento
+- [x] Seu Bento morando na venda
+- [x] Valor dos itens na tela de troca
+- [x] Opções de gráfico e aviso de carregamento
+- [ ] Conferir no celular o carregamento e o desempenho
 
 ## Próximas etapas
 - [ ] Sobrevivência difícil no bairro: fome, infecção, base e hordas
 - [ ] Morte com replay: o personagem vira zumbi carregando a mochila
 - [ ] Marcas dos vídeos no mapa
-- [ ] Ampliar o mapa para 320 × 320 m, com conteúdo novo
 - [ ] Vozes no rádio e nos vizinhos (falas curtas)
 - [ ] Mapa da roça e, por último, a cidade grande
 
