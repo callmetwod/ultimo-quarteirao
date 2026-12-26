@@ -122,14 +122,17 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Modo história fora do código (continua no histórico: `public/js/story.js` e `ravena.js`, até o commit 82d7e85)
 - [x] Ranking da `dev` separado do ranking de verdade
 
-## Caminho pra 1.0 (proposta)
+## Caminho pra 1.0
 
-1. **Objetivo:** escapar de Fusca. Achar combustível, bateria e roda, e sair do bairro. É o fim da partida e do ranking
-2. **Dias longos:** o que muda do dia 5 em diante (hordas diferentes, acontecimentos, itens que voltam aos poucos)
-3. **Dificuldade testada** com gente de fora: até que dia chegam e do que morrem
-4. **Estabilidade:** aviso automático de erro e teste em celular fraco e em iPhone
-5. **Final da história da Cida**, nos vídeos e no mapa
-6. **Acabamento:** ícone, mais falas com voz, arrastar os botões de lugar
+O jogo é sandbox: não tem final nem missão obrigatória. A graça é ver até que dia dá pra aguentar, morrer e tentar
+de novo, com cada partida saindo diferente. A história fica nos vídeos.
+
+1. **Aviso automático de erro**, pra saber quando algo quebra no celular de alguém
+2. **Acontecimentos:** coisas sorteadas que mudam o dia e obrigam a mudar de plano
+3. **Partidas diferentes:** começo, itens e vizinhos variando a cada tentativa
+4. **Dias longos:** o bairro piora com o tempo e o jogador precisa de um plano pra depois do dia 5
+5. **Dificuldade testada** com gente de fora: até que dia chegam e do que morrem
+6. **Acabamento:** ícone, mais falas com voz, arrastar os botões de lugar, teste em celular fraco e em iPhone
 
 ## Depois da 1.0
 
