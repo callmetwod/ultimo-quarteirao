@@ -865,26 +865,65 @@ body.menu :is(#hud, #acts, #stick, #compass, #bPause, #msg, #state, #info, #plac
 }
 
 /* minijogo do carregamento e nome do jogador */
-#stump {
-  width: min(200px, 40vh);
-  padding: 0;
-  border: 0;
-  background: none;
-  touch-action: manipulation;
+#arena {
+  position: relative;
+  width: min(520px, 100%);
+  height: min(280px, 46vh);
+  flex: none;
+  overflow: hidden;
+  border: 1px solid #ffffff22;
+  border-radius: 8px;
+  /* rua com casas no fundo: desenho por cima do céu e do chão */
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 280' preserveAspectRatio='none'><path d='M0 96V62l34-18 34 18v12h22V50h46v46zM384 96V58h40V42l40-16 40 16v54z' fill='%2316191d'/><path d='M16 72h10v12H16zM104 62h9v11h-9zM442 56h11v13h-11z' fill='%23d9a441'/><path d='M232 96h56L430 280H90z' fill='%23272a2e'/><path d='M258 112h4l1 18h-6zM257 158h6l2 34h-10zM254 224h12l4 56h-20z' fill='%23c9a12e'/></svg>")
+      center / 100% 100%,
+    linear-gradient(#2b3540, #6a6458 34%, #33352f 34%, #1d1f1c);
+  touch-action: none;
+  cursor: crosshair;
 }
-#stump svg {
+#arena.bitten {
+  animation: bitten 0.5s;
+}
+@keyframes bitten {
+  30% {
+    box-shadow: inset 0 0 60px 20px #c4241c;
+  }
+}
+.walker {
+  --h: min(130px, 22vh);
+  position: absolute;
+  top: calc(34% - var(--h));
+  width: calc(var(--h) * 0.6);
+  height: var(--h);
+  transform-origin: bottom center;
+  animation: near linear forwards;
+  pointer-events: none;
+}
+.walker svg {
   display: block;
   width: 100%;
+  height: 100%;
   overflow: visible;
 }
-#tool {
-  transform-origin: 100px 110px;
-  transition: transform 0.08s;
+.walker svg * {
+  pointer-events: auto;
 }
-#tool.out {
-  transform: translateY(-160px) rotate(260deg) !important;
+@keyframes near {
+  from {
+    transform: translateY(0) scale(0.5);
+  }
+  to {
+    transform: translateY(calc(var(--h) * 1.3)) scale(1.4);
+  }
+}
+.walker.dead {
+  animation-play-state: paused;
+}
+.walker.dead svg {
+  transform: rotate(-80deg) translateY(20px);
   opacity: 0;
-  transition: all 0.45s ease-out;
+  transform-origin: bottom;
+  transition: all 0.35s ease-in;
 }
 #loading p {
   margin: 0;

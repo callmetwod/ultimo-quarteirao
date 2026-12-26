@@ -1,58 +1,91 @@
 'use strict';
 // Carregamento com minijogo e a cena de abertura, filmada dentro do próprio mapa.
 
-/* ---------- carregamento: arrancar ferramentas do toco ---------- */
-const TOOL_ART = [
-  // facão, machado, pé de cabra, enxada: o cabo fica pra cima, a ponta enterrada no toco
-  '<path d="M94 46h12v34H94z" fill="#6b4a2e"/><path d="M90 78h20l-4 36-12 8z" fill="#b9c0c6"/>',
-  '<path d="M95 30h10v86H95z" fill="#8a5a34"/><path d="M62 78q10-14 33-6v30q-23 8-33-6z" fill="#b9c0c6"/><path d="M105 80h16v18h-16z" fill="#b0392e"/>',
-  '<path d="M96 40q0-20 20-20t20 20h-8q0-12-12-12t-12 12v78H96z" fill="#3d4650"/>',
-  '<path d="M95 24h10v92H95z" fill="#9b7245"/><path d="M62 96h43v12H74l-4 14h-8z" fill="#7a8088"/>',
-];
-let pulls = 0,
-  taps = 0,
-  need = 6,
-  flying = false;
-function showTool() {
-  const g = $('tool');
-  g.innerHTML = TOOL_ART[pulls % TOOL_ART.length];
-  g.style.transform = '';
-  g.classList.remove('out');
-  flying = false;
-}
-$('stump').onpointerdown = (e) => {
-  e.preventDefault();
-  if (flying) return;
-  const g = $('tool');
-  taps++;
-  if (taps >= need) {
-    flying = true;
-    taps = 0;
-    pulls++;
-    need = 5 + Math.floor(Math.random() * 6);
-    g.classList.add('out');
-    $('pullHint').textContent = 'Arrancadas: ' + pulls;
-    setTimeout(showTool, 450);
-  } else {
-    // sobe um pouco a cada toque, tremendo
-    g.style.transform =
-      'translateY(' + (-30 * taps) / need + 'px) rotate(' + (taps % 2 ? 4 : -4) + 'deg)';
+/* ---------- carregamento: tiro na cabeça ---------- */
+// O tamanho e a descida são animação CSS, que continua lisa mesmo com o mapa sendo montado.
+const ZOMBIE_ART = (shirt) =>
+  '<svg viewBox="0 0 60 100" aria-hidden="true">' +
+  '<path d="M17 70h11v30H17zM32 70h11v30H32z" fill="#2b2f38"/>' +
+  '<path d="M14 36h32v36H14z" fill="' +
+  shirt +
+  '"/>' +
+  '<path d="M4 38h11v26H4zM45 38h11v26H45z" fill="#7c8a6c"/>' +
+  '<path d="M16 6h28v30H16z" fill="#879271"/><path d="M15 3h30v9H15z" fill="#2a1b10"/>' +
+  '<path d="M21 18h6v5h-6zM34 18h6v5h-6z" fill="#e8d84a"/><path d="M23 28h15v4H23z" fill="#4a1414"/>' +
+  '<rect class="head" x="8" y="0" width="44" height="40" fill="transparent"/></svg>';
+let score = 0,
+  played = false,
+  spawnTimer = 0;
+const bestHead = () => {
+  try {
+    return +localStorage.getItem('uq_head') || 0;
+  } catch (e) {
+    return 0;
   }
-  navigator.vibrate?.(flying ? 40 : 10);
+};
+function scoreText(msg) {
+  $('score').textContent = (msg || 'Na cabeça: ' + score) + ' · recorde ' + bestHead();
+}
+function spawnHead() {
+  const arena = $('arena');
+  // vai ficando mais rápido a cada acerto
+  spawnTimer = setTimeout(spawnHead, Math.max(550, 1200 - score * 35));
+  if (arena.querySelectorAll('.walker:not(.dead)').length >= 4) return;
+  const z = document.createElement('div');
+  z.className = 'walker';
+  z.innerHTML = ZOMBIE_ART(pick(['#4c4650', '#5c4c3c', '#39453f', '#6a3a34']));
+  z.style.left = 8 + Math.random() * 74 + '%';
+  z.style.animationDuration = Math.max(2.2, 4.5 - score * 0.1) + 's';
+  // quem chegou depois está mais longe: fica atrás
+  z.style.zIndex = 1000 - (spawned++ % 1000);
+  z.onanimationend = (e) => {
+    if (e.animationName != 'near' || z.classList.contains('dead')) return;
+    z.remove();
+    score = 0;
+    scoreText('Te pegaram!');
+    arena.classList.remove('bitten');
+    void arena.offsetWidth;
+    arena.classList.add('bitten');
+    navigator.vibrate?.(120);
+  };
+  arena.appendChild(z);
+}
+let spawned = 0;
+$('arena').onpointerdown = (e) => {
+  e.preventDefault();
+  played = true;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    AC.resume();
+    gunshot(0.35, 1.2);
+  } catch (err) {}
+  const z = e.target.closest('.walker');
+  // só a cabeça derruba
+  if (!z || z.classList.contains('dead') || !e.target.classList.contains('head')) return;
+  z.classList.add('dead');
+  setTimeout(() => z.remove(), 400);
+  score++;
+  if (score > bestHead())
+    try {
+      localStorage.setItem('uq_head', score);
+    } catch (err) {}
+  scoreText();
 };
 function loadingDone() {
   const leave = () => {
+    clearTimeout(spawnTimer);
     $('loading').remove();
     askName();
   };
   // quem está jogando decide quando sair; quem não tocou entra direto
-  if (!pulls && !taps) return leave();
+  if (!played) return leave();
   document.querySelector('#loading .bar').hidden = true;
   document.querySelector('#loading p').textContent = 'Bairro pronto';
   $('enter').hidden = false;
   $('enter').onclick = leave;
 }
-showTool();
+scoreText();
+spawnHead();
 /* uma dica enquanto o mapa é montado */
 $('loadTip').textContent = pick([
   'Agachado, eles quase não te ouvem.',
