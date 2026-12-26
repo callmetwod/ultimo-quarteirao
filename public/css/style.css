@@ -751,3 +751,27 @@ body.menu :is(#hud, #acts, #stick, #compass, #bPause, #msg, #state, #info, #plac
     margin-block: 4px;
   }
 }
+#lost {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: #14171a;
+  text-align: center;
+}
+#lost[hidden] {
+  display: none;
+}
+#lost button {
+  padding: 12px 20px;
+  border: 1px solid #5b5f66;
+  border-radius: 6px;
+  background: #262b31;
+  color: inherit;
+  font: inherit;
+}

@@ -563,7 +563,7 @@ function die(turned) {
   $('go').onclick = restart;
 }
 let saveT = 5;
-function loop(t) {
+function step(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0);
   last = t;
   if (running && !paused) {
@@ -582,8 +582,27 @@ function loop(t) {
   ambientTick(dt);
   radioTick(running && !paused ? dt : 0);
   draw(dt);
-  requestAnimationFrame(loop);
 }
+/* um erro num quadro não pode congelar o jogo: avisa uma vez e segue */
+let lastError = '';
+function loop(t) {
+  requestAnimationFrame(loop);
+  try {
+    step(t);
+  } catch (e) {
+    console.error(e);
+    if (e.message != lastError) say('Deu um erro (' + e.message + '). Tira um print e me manda.');
+    lastError = e.message;
+  }
+}
+/* o celular pode tirar a memória de vídeo do navegador: salva e avisa em vez de ficar preto */
+R.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  saveGame();
+  paused = true;
+  $('lost').hidden = false;
+});
+$('lostBtn').onclick = () => location.reload();
 function reset() {
   while (S.children.length) S.remove(S.children[0]);
   chunksReset();

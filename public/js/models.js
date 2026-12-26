@@ -19,6 +19,7 @@ function bake(root) {
   const pos = [],
     nor = [],
     col = [],
+    index = [],
     gone = [];
   const walk = (o, m) => {
     for (const c of o.children) {
@@ -26,15 +27,25 @@ function bake(root) {
       c.updateMatrix();
       const cm = m.clone().multiply(c.matrix);
       if (c.isMesh) {
-        const g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone();
+        const g = c.geometry.clone();
         g.applyMatrix4(cm);
         const p = g.attributes.position,
           n = g.attributes.normal,
-          k = c.material.color;
-        for (let i = 0; i < p.count; i++) {
-          pos.push(p.getX(i), p.getY(i), p.getZ(i));
-          nor.push(n.getX(i), n.getY(i), n.getZ(i));
-          col.push(k.r, k.g, k.b);
+          k = c.material.color,
+          rgb = [k.r, k.g, k.b].map((v) => Math.round(v * 255)),
+          seen = new Map(), // vértices repetidos da mesma peça viram um só
+          count = g.index ? g.index.count : p.count;
+        for (let i = 0; i < count; i++) {
+          const v = g.index ? g.index.getX(i) : i,
+            id = p.getX(v).toFixed(4) + ',' + p.getY(v).toFixed(4) + ',' + p.getZ(v).toFixed(4);
+          let at = seen.get(id);
+          if (at === undefined) {
+            seen.set(id, (at = pos.length / 3));
+            pos.push(p.getX(v), p.getY(v), p.getZ(v));
+            nor.push(n.getX(v) * 127, n.getY(v) * 127, n.getZ(v) * 127);
+            col.push(...rgb);
+          }
+          index.push(at);
         }
         g.dispose();
         c.geometry.dispose();
@@ -46,10 +57,17 @@ function bake(root) {
   walk(root, new THREE.Matrix4());
   gone.forEach((c) => c.parent && c.parent.remove(c));
   if (!pos.length) return root;
+  // formato enxuto: o mapa inteiro precisa caber na memória do celular.
+  // A luz é chapada (flatShading), então a normal de um vértice só serve de enfeite
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nor), 3, true));
+  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col), 3, true));
+  g.setIndex(
+    pos.length / 3 < 65536
+      ? new THREE.Uint16BufferAttribute(index, 1)
+      : new THREE.Uint32BufferAttribute(index, 1),
+  );
   const mesh = new THREE.Mesh(g, VMAT);
   mesh.castShadow = mesh.receiveShadow = true;
   root.add(mesh);
