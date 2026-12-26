@@ -122,7 +122,9 @@ function infect(zone) {
   if (!P.inf) {
     P.inf = 75;
     P.bleed = true;
-    say('MORDIDA' + where + (zone && protAt(zone) ? ': passou pela roupa.' : '.') + ' Não tem cura.');
+    say(
+      'MORDIDA' + where + (zone && protAt(zone) ? ': passou pela roupa.' : '.') + ' Não tem cura.',
+    );
   } else say('Outra mordida. Você já está infectado');
 }
 function kill(q) {
@@ -273,7 +275,11 @@ const slingWhy = (it) =>
       ? 'Só arma comprida vai nas costas'
       : 'Sem bandoleira: precisa de uma mochila pra prender nas costas';
 const holds = (it) =>
-  canSling(it) && !P.wear.sling ? 'sling' : D[it.id].belt && !P.wear.holster && P.wear.legs ? 'holster' : null;
+  canSling(it) && !P.wear.sling
+    ? 'sling'
+    : D[it.id].belt && !P.wear.holster && P.wear.legs
+      ? 'holster'
+      : null;
 const sheathed = () => P.wear.sling || P.wear.holster;
 function stowLabel() {
   const it = P.hands[0] || P.hands[1];
@@ -485,8 +491,7 @@ function use() {
     snd('crack', 0.7);
     noise(8);
     say('Desmontado');
-  }
-  else if (k == 'gate') toggleGate(o);
+  } else if (k == 'gate') toggleGate(o);
   else if (k == 'mend') mend(o);
   else if (k == 'sofa') goToSleep();
   else if (k == 'fix') ({ stove: openCook, barrel: fillBottle, gen: useGen })[o.fix]();
@@ -495,8 +500,7 @@ function use() {
       unDrop(o);
       snd('pick', 0.6);
       say('Pegou: ' + D[o.it.id].n);
-    } else
-      say(noRoom(o.it));
+    } else say(noRoom(o.it));
     refreshLook();
   } else if (k == 'cont') {
     openCont = o;

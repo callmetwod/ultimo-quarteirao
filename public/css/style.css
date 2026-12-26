@@ -259,11 +259,15 @@ button:active {
 }
 #aim.on {
   background: #ff4a36;
-  box-shadow: 0 0 0 1.5px #000a, 0 0 0 6px #ff4a3655;
+  box-shadow:
+    0 0 0 1.5px #000a,
+    0 0 0 6px #ff4a3655;
 }
 #aim.head {
   background: #ffd23a;
-  box-shadow: 0 0 0 1.5px #000a, 0 0 0 7px #ffd23a88;
+  box-shadow:
+    0 0 0 1.5px #000a,
+    0 0 0 7px #ffd23a88;
 }
 #map {
   position: static;
@@ -483,7 +487,8 @@ body.menu :is(#hud, #acts, #stick, #compass, #bPause, #msg, #state, #info, #plac
   grid-template-columns: repeat(var(--w), var(--cell));
   grid-template-rows: repeat(var(--h), var(--cell));
   width: calc(var(--w) * var(--cell));
-  background-image: linear-gradient(#ffffff26 1px, transparent 1px),
+  background-image:
+    linear-gradient(#ffffff26 1px, transparent 1px),
     linear-gradient(90deg, #ffffff26 1px, transparent 1px);
   background-size: var(--cell) var(--cell);
   outline: 1px solid #ffffff26;

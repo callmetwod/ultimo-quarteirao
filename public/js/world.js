@@ -60,7 +60,8 @@ function house(x0, z0, w, d, col, doorAt, windows, style = 'wood', tiles = false
   floorBoards(shell, x0, z0, w, d, tiles === true ? 'frio' : tiles);
   // forro e lâmpada no teto
   put(shell, w - 1, 0.05, d - 1, 0xc9c3b2, cx, WH - 0.01, cz);
-  for (let i = x0 + 1.5; i < x0 + w - 2; i += 1.5) put(shell, 0.07, 0.04, d - 1, 0x9a8f7a, i, WH - 0.05, cz);
+  for (let i = x0 + 1.5; i < x0 + w - 2; i += 1.5)
+    put(shell, 0.07, 0.04, d - 1, 0x9a8f7a, i, WH - 0.05, cz);
   put(shell, 0.03, 0.22, 0.03, 0x2a2d31, cx, WH - 0.13, cz);
   put(shell, 0.14, 0.14, 0.14, 0xf2e6b0, cx, WH - 0.29, cz);
   for (let i = 0; i < w; i++)
@@ -71,11 +72,25 @@ function house(x0, z0, w, d, col, doorAt, windows, style = 'wood', tiles = false
         z = z0 + j,
         horiz = j == 0 || j == d - 1;
       if (doorAt.includes(k)) {
-        const side = doorAt.includes(i + 1 + ',' + j) ? 1 : doorAt.includes(i - 1 + ',' + j) ? -1 : 0;
+        const side = doorAt.includes(i + 1 + ',' + j)
+          ? 1
+          : doorAt.includes(i - 1 + ',' + j)
+            ? -1
+            : 0;
         opening(x, z, horiz, 'door', col, 0, false, side);
         if (side) doubles.push(doors[doors.length - 1]);
       } else if (windows.includes(k))
-        opening(x, z, horiz, 'window', col, horiz ? (j ? 1 : -1) : i ? 1 : -1, false, 0, BARRED.includes(n));
+        opening(
+          x,
+          z,
+          horiz,
+          'window',
+          col,
+          horiz ? (j ? 1 : -1) : i ? 1 : -1,
+          false,
+          0,
+          BARRED.includes(n),
+        );
       else {
         const out = [];
         if (i == 0) out.push([-1, 0]);
@@ -416,15 +431,46 @@ function worksite(cx, cz) {
   // parede pela metade, subindo em degraus
   for (let row = 0; row < 7; row++)
     for (let i = 0; i < 9 - row; i++)
-      put(g, 0.46, 0.17, 0.22, shade(brick, 0.85 + speck(i, row, 3) * 0.3), -2.9 + i * 0.48 + (row % 2) * 0.2, 0.15 + row * 0.18, -2.1);
+      put(
+        g,
+        0.46,
+        0.17,
+        0.22,
+        shade(brick, 0.85 + speck(i, row, 3) * 0.3),
+        -2.9 + i * 0.48 + (row % 2) * 0.2,
+        0.15 + row * 0.18,
+        -2.1,
+      );
   // andaime
-  for (const x of [1.5, 2.9]) for (const z of [-2.1, -1.3]) put(g, 0.07, 2.1, 0.07, steel, x, 1.05, z);
+  for (const x of [1.5, 2.9])
+    for (const z of [-2.1, -1.3]) put(g, 0.07, 2.1, 0.07, steel, x, 1.05, z);
   for (const y of [1.0, 2.05]) put(g, 1.6, 0.06, 0.95, wood, 2.2, y, -1.7);
   // monte de areia, pilha de tijolo e sacos de cimento
-  for (let i = 0; i < 3; i++) put(g, 1.5 - i * 0.45, 0.18, 1.3 - i * 0.4, shade(0xc9a96e, 1 - i * 0.05), 2.2, 0.15 + i * 0.18, 1.3);
+  for (let i = 0; i < 3; i++)
+    put(
+      g,
+      1.5 - i * 0.45,
+      0.18,
+      1.3 - i * 0.4,
+      shade(0xc9a96e, 1 - i * 0.05),
+      2.2,
+      0.15 + i * 0.18,
+      1.3,
+    );
   for (let row = 0; row < 3; row++)
-    for (let i = 0; i < 3; i++) put(g, 0.3, 0.16, 0.44, shade(brick, 0.9 + speck(i, row, 5) * 0.25), -2.7 + i * 0.32, 0.14 + row * 0.17, 1.6);
-  for (let i = 0; i < 3; i++) put(g, 0.62, 0.17, 0.36, 0xb9b4a6, -2.5 + (i == 2 ? 0.3 : i * 0.66), i == 2 ? 0.32 : 0.15, 0.4);
+    for (let i = 0; i < 3; i++)
+      put(
+        g,
+        0.3,
+        0.16,
+        0.44,
+        shade(brick, 0.9 + speck(i, row, 5) * 0.25),
+        -2.7 + i * 0.32,
+        0.14 + row * 0.17,
+        1.6,
+      );
+  for (let i = 0; i < 3; i++)
+    put(g, 0.62, 0.17, 0.36, 0xb9b4a6, -2.5 + (i == 2 ? 0.3 : i * 0.66), i == 2 ? 0.32 : 0.15, 0.4);
   // estrado onde as tábuas ficam
   for (const x of [-0.45, 0.45]) put(g, 0.1, 0.08, 1.9, shade(wood, 0.6), x, 0.1, 0.6);
   bake(g);

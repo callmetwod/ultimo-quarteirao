@@ -2,7 +2,9 @@
 // Memória do bairro: o personagem lembra mais ou menos, e só fica exato depois de passar lá
 
 const placeName = (i) =>
-  i === P.base ? 'Base' : HOUSES[i].tag || HOUSES[i].name || (i == 0 ? 'Abrigo' : i == 3 ? 'Galpão' : '');
+  i === P.base
+    ? 'Base'
+    : HOUSES[i].tag || HOUSES[i].name || (i == 0 ? 'Abrigo' : i == 3 ? 'Galpão' : '');
 /* como ele lembra cada casa: um pouco fora do lugar e com outro tamanho */
 function vague(i) {
   const h = HOUSES[i];
@@ -71,9 +73,7 @@ function drawMap() {
   HOUSES.forEach((h, i) => {
     const seen = knows('c' + i) || i === P.base,
       v = vague(i),
-      r = seen
-        ? [h.x0, h.z0, h.x1 - h.x0, h.z1 - h.z0]
-        : [v.x - v.w / 2, v.z - v.d / 2, v.w, v.d];
+      r = seen ? [h.x0, h.z0, h.x1 - h.x0, h.z1 - h.z0] : [v.x - v.w / 2, v.z - v.d / 2, v.w, v.d];
     g.setLineDash(seen ? [] : [3, 3]);
     g.lineWidth = 1.2;
     g.fillStyle = i === P.base ? '#b98a2e' : seen ? '#5b5348' : '#8d846f22';

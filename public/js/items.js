@@ -119,8 +119,26 @@ const D = {
   pregos: { n: 'Caixa de pregos', s: 1, kg: 0.3, c: 0x70757a, uses: 12 },
   lencol: { n: 'Lençol', s: 3, kg: 0.5, c: 0xd3cdbd },
   tabua: { n: 'Tábua', s: 6, kg: 4, h: 2, c: 0x9c7546 },
-  cargo: { n: 'Calça cargo', s: 3, kg: 0.7, wear: 'legs', cap: 8, max: 2, cover: { perna: [0.35, 0.65] }, c: 0x4d5238 },
-  jeans: { n: 'Calça jeans', s: 3, kg: 0.7, wear: 'legs', cap: 4, max: 1, cover: { perna: [0.3, 0.6] }, c: 0x303b52 },
+  cargo: {
+    n: 'Calça cargo',
+    s: 3,
+    kg: 0.7,
+    wear: 'legs',
+    cap: 8,
+    max: 2,
+    cover: { perna: [0.35, 0.65] },
+    c: 0x4d5238,
+  },
+  jeans: {
+    n: 'Calça jeans',
+    s: 3,
+    kg: 0.7,
+    wear: 'legs',
+    cap: 4,
+    max: 1,
+    cover: { perna: [0.3, 0.6] },
+    c: 0x303b52,
+  },
   jaqueta: {
     n: 'Jaqueta de couro',
     s: 4,
@@ -131,21 +149,62 @@ const D = {
     cover: { braco: [0.6, 0.9], tronco: [0.55, 0.8] },
     c: 0x3b2a20,
   },
-  moletom: { n: 'Moletom', s: 3, kg: 0.6, wear: 'torso', cap: 2, max: 1, cover: { braco: [0.25, 0.5], tronco: [0.2, 0.45] }, c: 0x555a63 },
-  luvas: { n: 'Luvas de couro', s: 1, kg: 0.2, wear: 'hands', cover: { mao: [0.55, 0.85] }, c: 0x6e4a2a },
+  moletom: {
+    n: 'Moletom',
+    s: 3,
+    kg: 0.6,
+    wear: 'torso',
+    cap: 2,
+    max: 1,
+    cover: { braco: [0.25, 0.5], tronco: [0.2, 0.45] },
+    c: 0x555a63,
+  },
+  luvas: {
+    n: 'Luvas de couro',
+    s: 1,
+    kg: 0.2,
+    wear: 'hands',
+    cover: { mao: [0.55, 0.85] },
+    c: 0x6e4a2a,
+  },
   escolar: { n: 'Mochila escolar', s: 4, kg: 0.6, wear: 'back', cap: 10, max: 3, c: 0x2f5d7c },
   trilha: { n: 'Mochila de trilha', s: 5, kg: 1.5, wear: 'back', cap: 22, max: 5, c: 0x4a5a32 },
 };
 /* formato de cada item na grade: [largura, altura] */
 const SHAPE = {
-  agua: [1, 2], garrafa: [1, 2], suja: [1, 2], arroz: [1, 2], arrozc: [2, 1], prato: [2, 2], pistola: [2, 1],
-  galao: [2, 3], marmita: [2, 2], kit: [2, 2], faca: [1, 2], martelo: [1, 2], taco: [1, 5],
-  pedecabra: [1, 4], machado: [2, 4], espingarda: [1, 5], lencol: [2, 2], tabua: [1, 6],
-  cargo: [2, 2], jeans: [2, 2], jaqueta: [2, 3], moletom: [2, 2], escolar: [3, 3], trilha: [4, 4],
+  agua: [1, 2],
+  garrafa: [1, 2],
+  suja: [1, 2],
+  arroz: [1, 2],
+  arrozc: [2, 1],
+  prato: [2, 2],
+  pistola: [2, 1],
+  galao: [2, 3],
+  marmita: [2, 2],
+  kit: [2, 2],
+  faca: [1, 2],
+  martelo: [1, 2],
+  taco: [1, 5],
+  pedecabra: [1, 4],
+  machado: [2, 4],
+  espingarda: [1, 5],
+  lencol: [2, 2],
+  tabua: [1, 6],
+  cargo: [2, 2],
+  jeans: [2, 2],
+  jaqueta: [2, 3],
+  moletom: [2, 2],
+  escolar: [3, 3],
+  trilha: [4, 4],
 };
 /* grade de cada bolso ou mochila */
 const POCKET = {
-  jeans: [4, 1], cargo: [4, 2], jaqueta: [3, 1], moletom: [2, 1], escolar: [4, 3], trilha: [5, 5],
+  jeans: [4, 1],
+  cargo: [4, 2],
+  jaqueta: [3, 1],
+  moletom: [2, 1],
+  escolar: [4, 3],
+  trilha: [5, 5],
 };
 for (const [id, g] of Object.entries(POCKET)) D[id].cap = g[0] * g[1];
 /* onde a mordida ou o arranhão pega, com a chance de cada lugar */
@@ -158,8 +217,7 @@ const ZONES = {
 };
 /* k = 0 mordida, 1 arranhão */
 const protAt = (zone, k = 0) =>
-  1 -
-  Object.values(P.wear).reduce((a, w) => a * (1 - ((w && D[w.id].cover?.[zone]?.[k]) || 0)), 1);
+  1 - Object.values(P.wear).reduce((a, w) => a * (1 - ((w && D[w.id].cover?.[zone]?.[k]) || 0)), 1);
 const protTotal = (k = 0) =>
   Object.entries(ZONES).reduce((a, [z, { w }]) => a + w * protAt(z, k), 0);
 function rollZone() {
@@ -170,14 +228,25 @@ function rollZone() {
 /* "A Jaqueta" que cobre o lugar */
 const pieceAt = (zone) => {
   const w = Object.values(P.wear).find((w) => w && D[w.id].cover?.[zone]);
-  return w ? (w.id == 'moletom' ? 'O ' : w.id == 'luvas' ? 'A luva' : 'A ') + (w.id == 'luvas' ? '' : D[w.id].n.toLowerCase()) : 'A sorte';
+  return w
+    ? (w.id == 'moletom' ? 'O ' : w.id == 'luvas' ? 'A luva' : 'A ') +
+        (w.id == 'luvas' ? '' : D[w.id].n.toLowerCase())
+    : 'A sorte';
 };
 const spaceText = (d) =>
   d.cap ? d.cap + ' espaços (itens até tamanho ' + d.max + ')' : 'sem espaço pra guardar';
 /* texto curto do que a peça protege */
 const coverText = (d) =>
   Object.entries(d.cover || {})
-    .map(([z, [bite, scratch]]) => ZONES[z].n + ' (' + Math.round(bite * 100) + '% da mordida, ' + Math.round(scratch * 100) + '% do arranhão)')
+    .map(
+      ([z, [bite, scratch]]) =>
+        ZONES[z].n +
+        ' (' +
+        Math.round(bite * 100) +
+        '% da mordida, ' +
+        Math.round(scratch * 100) +
+        '% do arranhão)',
+    )
     .join(' e ');
 D.espingarda.strap = true; // tem bandoleira
 D.pistola.belt = D.faca.belt = true; // vai na cintura

@@ -20,12 +20,17 @@ function cobbles(x0, x1, z0, z1) {
     const c = i % cols,
       r = (i / cols) | 0;
     i++;
-    o.position.set(x0 + 0.25 + c * 0.5 + (r % 2) * 0.22 + fix(-0.03, 0.03), 0.012 + fix(0, 0.012), z0 + 0.2 + r * 0.4);
+    o.position.set(
+      x0 + 0.25 + c * 0.5 + (r % 2) * 0.22 + fix(-0.03, 0.03),
+      0.012 + fix(0, 0.012),
+      z0 + 0.2 + r * 0.4,
+    );
     o.rotation.y = fix(-0.14, 0.14);
     return true;
   });
 }
-const road = (x0, x1, z0, z1) => (box(x1 - x0, 0.014, z1 - z0, BARRO, (x0 + x1) / 2, 0.007, (z0 + z1) / 2).castShadow = false);
+const road = (x0, x1, z0, z1) =>
+  (box(x1 - x0, 0.014, z1 - z0, BARRO, (x0 + x1) / 2, 0.007, (z0 + z1) / 2).castShadow = false);
 
 /* casa colonial fechada: cal na parede, barrado, portas e janelas pintadas, telha de barro */
 function colonial(x, z, w, d, front, i, wall = CAL) {
@@ -52,7 +57,11 @@ function colonial(x, z, w, d, front, i, wall = CAL) {
   bake(g);
   S.add(g);
   aabb(x, z, w, d, { sight: true, wall: true });
-  roof({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }, TELHA[i % TELHA.length], false);
+  roof(
+    { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 },
+    TELHA[i % TELHA.length],
+    false,
+  );
 }
 
 function church(cx, cz) {
@@ -68,7 +77,8 @@ function church(cx, cz) {
   put(g, 2.44, 0.45, 2.44, stone, -4.6, 0.22, 2.1);
   for (const s of [-1, 1]) put(g, 0.6, 0.85, 0.08, 0x1d2126, -4.6, 5.3, 2.1 + s * 1.17);
   put(g, 0.3, 0.42, 0.3, 0x8a6a2a, -4.6, 5.15, 3.25); // sino
-  for (let i = 0; i < 4; i++) put(g, 2.3 - i * 0.55, 0.3, 2.3 - i * 0.55, TELHA[i % 2], -4.6, 6.5 + i * 0.28, 2.1);
+  for (let i = 0; i < 4; i++)
+    put(g, 2.3 - i * 0.55, 0.3, 2.3 - i * 0.55, TELHA[i % 2], -4.6, 6.5 + i * 0.28, 2.1);
   // frontão em degraus, cruz no alto
   for (let i = 0; i < 4; i++) put(g, 7.2 - i * 1.8, 0.42, 0.35, CAL, 0, 4.4 + i * 0.4, 3.05);
   for (const s of [-1, 1]) put(g, 0.3, 4.2, 0.12, stone, s * 3.45, 2.1, 3.22);
@@ -95,12 +105,14 @@ function church(cx, cz) {
 function porch(x0, x1, z) {
   const g = new THREE.Group(),
     w = x1 - x0;
-  for (let x = x0 + 0.3; x <= x1; x += (w - 0.6) / 4) put(g, 0.14, 2.3, 0.14, 0x4a3626, x, 1.15, z - 1.5);
+  for (let x = x0 + 0.3; x <= x1; x += (w - 0.6) / 4)
+    put(g, 0.14, 2.3, 0.14, 0x4a3626, x, 1.15, z - 1.5);
   put(g, w, 0.12, 0.14, 0x4a3626, x0 + w / 2, 2.34, z - 1.5);
   bake(g);
   S.add(g);
   const tiles = new THREE.Group();
-  for (let r = 0; r < 4; r++) put(tiles, w + 0.4, 0.07, 0.46, TELHA[r % 2], x0 + w / 2, 2.4 + r * 0.11, z - 1.62 + r * 0.42);
+  for (let r = 0; r < 4; r++)
+    put(tiles, w + 0.4, 0.07, 0.46, TELHA[r % 2], x0 + w / 2, 2.4 + r * 0.11, z - 1.62 + r * 0.42);
   bake(tiles);
   S.add(tiles);
 }
@@ -155,7 +167,15 @@ function plant(x, z, banana) {
   } else {
     cyl(0.18, 0.28, 1.6 * k, 0x4a3626, 0, 0.8 * k, 0, g);
     leafBall(g, 1.25 * k, 0x37552a, 0, 2.35 * k, 0);
-    for (let i = 0; i < 4; i++) leafBall(g, 0.75 * k, 0x2c4a26, Math.cos(i * 1.57) * 0.85 * k, fix(2, 2.9) * k, Math.sin(i * 1.57) * 0.85 * k);
+    for (let i = 0; i < 4; i++)
+      leafBall(
+        g,
+        0.75 * k,
+        0x2c4a26,
+        Math.cos(i * 1.57) * 0.85 * k,
+        fix(2, 2.9) * k,
+        Math.sin(i * 1.57) * 0.85 * k,
+      );
   }
   bake(g);
   S.add(g);
@@ -185,7 +205,13 @@ function buildFar() {
       city = Math.cos(a) > 0.45,
       h = city ? 6 + speck(i, 1, 1) * 2 : 7 + speck(i, 2, 2) * 7,
       [x, z] = at(a, 67);
-    mesh(new THREE.ConeGeometry(9 + speck(i, 3, 3) * 4, h, 5), city ? ridge : hill, x, h / 2 - 1.5, z);
+    mesh(
+      new THREE.ConeGeometry(9 + speck(i, 3, 3) * 4, h, 5),
+      city ? ridge : hill,
+      x,
+      h / 2 - 1.5,
+      z,
+    );
   }
   // o pico ao norte, com a capela branca lá em cima
   mesh(new THREE.ConeGeometry(14, 21, 6), hill, 6, 8.5, -65);
@@ -210,7 +236,11 @@ function buildFar() {
     towers.setMatrixAt(i, o.matrix);
     for (let k = 0; k < 4; k++)
       if (speck(i, k, 8) > 0.5) {
-        win.position.set((speck(i, k, 9) - 0.5) * w * 0.8, (speck(i, k, 10) - 0.5) * h * 0.9, w / 2 + 0.03);
+        win.position.set(
+          (speck(i, k, 9) - 0.5) * w * 0.8,
+          (speck(i, k, 10) - 0.5) * h * 0.9,
+          w / 2 + 0.03,
+        );
         win.position.applyEuler(o.rotation).add(o.position);
         win.rotation.copy(o.rotation);
         win.updateMatrix();
@@ -226,14 +256,43 @@ function buildFar() {
     const a = [-0.78, -0.45, -0.19, 0.03, 0.24, 0.5, 0.81][c],
       [x, z] = at(a, 54),
       base = 2.5 + speck(c, 1, 9) * 4;
-    for (const [r, o] of [[2.2, 0.22], [4.5, 0.1]]) {
-      const halo = mesh(new THREE.CircleGeometry(r, 12), flat(0xff6a1a, { transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending }), x, base + 0.4, z);
+    for (const [r, o] of [
+      [2.2, 0.22],
+      [4.5, 0.1],
+    ]) {
+      const halo = mesh(
+        new THREE.CircleGeometry(r, 12),
+        flat(0xff6a1a, {
+          transparent: true,
+          opacity: o,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+        x,
+        base + 0.4,
+        z,
+      );
       halo.lookAt(0, base + 0.4, 0);
     }
     for (let k = 0; k < 4; k++)
-      flames.push(mesh(new THREE.DodecahedronGeometry(0.55 + speck(c, k, 3) * 0.5, 0), fire, x + (k - 1.5) * 0.6, base + speck(c, k, 4), z + (speck(c, k, 5) - 0.5)));
+      flames.push(
+        mesh(
+          new THREE.DodecahedronGeometry(0.55 + speck(c, k, 3) * 0.5, 0),
+          fire,
+          x + (k - 1.5) * 0.6,
+          base + speck(c, k, 4),
+          z + (speck(c, k, 5) - 0.5),
+        ),
+      );
     for (let k = 0; k < 9; k++)
-      puffs.push({ m: mesh(new THREE.DodecahedronGeometry(1, 0), smoke, x, base, z), x, z, base, k, c });
+      puffs.push({
+        m: mesh(new THREE.DodecahedronGeometry(1, 0), smoke, x, base, z),
+        x,
+        z,
+        base,
+        k,
+        c,
+      });
   }
   const helis = [0, 1].map((i) => {
     const h = new THREE.Group(),
@@ -255,7 +314,9 @@ function ravenaTick(dt) {
   const f = farCity;
   f.t += dt;
   f.root.position.set(C.position.x, 0, C.position.z);
-  f.flames.forEach((m, i) => m.scale.setScalar(0.8 + Math.sin(f.t * 9 + i * 2.3) * 0.22 + Math.sin(f.t * 23 + i) * 0.1));
+  f.flames.forEach((m, i) =>
+    m.scale.setScalar(0.8 + Math.sin(f.t * 9 + i * 2.3) * 0.22 + Math.sin(f.t * 23 + i) * 0.1),
+  );
   for (const p of f.puffs) {
     const y = (f.t * 0.7 + p.k * 1.9 + p.c) % 17;
     p.m.position.set(p.x + y * y * 0.02, p.base + y, p.z + y * 0.22);
@@ -356,19 +417,52 @@ function buildRavena() {
 
   // quintais, mato e pedra
   [
-    [-10, 11.5], [8, 12], [-20, -6], [-28, -6], [12, -14], [25, -12], [-12, -20], [3, -23], [-25, 20], [-9, 30],
-    [-26, 34], [15, 24], [6, 27], [20, 32], [30, 24], [-33, -14], [34, -10], [-4, 34], [-18, 38], [2, -28],
+    [-10, 11.5],
+    [8, 12],
+    [-20, -6],
+    [-28, -6],
+    [12, -14],
+    [25, -12],
+    [-12, -20],
+    [3, -23],
+    [-25, 20],
+    [-9, 30],
+    [-26, 34],
+    [15, 24],
+    [6, 27],
+    [20, 32],
+    [30, 24],
+    [-33, -14],
+    [34, -10],
+    [-4, 34],
+    [-18, 38],
+    [2, -28],
   ].forEach(([x, z], i) => plant(x, z, i % 3 == 0));
   const free = (o, pad) => {
     const x = fix(-48, 48),
       z = fix(-48, 48);
-    if ((z > 3.6 && z < 10.4) || (Math.abs(x) < 11.4 && z > -4.4 && z < 4.4) || indoors(x, z, pad)) return false;
-    if ((x > -19 && x < -15.6 && z > 10 && z < 27) || (x > -8 && x < 9 && z > -19 && z < -4)) return false;
+    if ((z > 3.6 && z < 10.4) || (Math.abs(x) < 11.4 && z > -4.4 && z < 4.4) || indoors(x, z, pad))
+      return false;
+    if ((x > -19 && x < -15.6 && z > 10 && z < 27) || (x > -8 && x < 9 && z > -19 && z < -4))
+      return false;
     o.position.set(x, 0, z);
     return true;
   };
-  scatter(tuftGeometry(), 0x6a7436, 3800, (o) => free(o, 0.2) && ((o.rotation.y = fix(0, 6)), o.scale.setScalar(fix(0.6, 1.5)), true), THREE.DoubleSide);
-  scatter(new THREE.DodecahedronGeometry(0.12, 0), 0x7a6a58, 320, (o) => free(o, 0.3) && (o.position.setY(0.04), o.scale.set(fix(0.5, 1.6), fix(0.4, 0.9), fix(0.5, 1.6)), true));
+  scatter(
+    tuftGeometry(),
+    0x6a7436,
+    3800,
+    (o) => free(o, 0.2) && ((o.rotation.y = fix(0, 6)), o.scale.setScalar(fix(0.6, 1.5)), true),
+    THREE.DoubleSide,
+  );
+  scatter(
+    new THREE.DodecahedronGeometry(0.12, 0),
+    0x7a6a58,
+    320,
+    (o) =>
+      free(o, 0.3) &&
+      (o.position.setY(0.04), o.scale.set(fix(0.5, 1.6), fix(0.4, 0.9), fix(0.5, 1.6)), true),
+  );
   scatter(new THREE.DodecahedronGeometry(2.1, 0), 0x24361f, 560, (o) => {
     const t = fix(-48 - 6, 48 + 6),
       out = 48 + fix(1.4, 7),
@@ -389,7 +483,15 @@ function buildRavena() {
     colors.push(c.r, c.g, c.b);
   }
   dome.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  sky = new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+  sky = new THREE.Mesh(
+    dome,
+    new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      side: THREE.BackSide,
+      fog: false,
+      depthWrite: false,
+    }),
+  );
   sky.renderOrder = -1;
   S.add(sky);
   buildFar();

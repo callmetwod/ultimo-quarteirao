@@ -359,7 +359,16 @@ const ITEM_MODELS = (() => {
   const shirt = (g, c, long) => {
     b(g, 0.3, 0.05, 0.36, c, 0, 0.03, 0);
     for (const s of [-1, 1])
-      b(g, long ? 0.09 : 0.1, 0.045, long ? 0.34 : 0.14, shade(c, 0.85), s * 0.2, 0.03, long ? -0.01 : -0.11).rotation.y = s * 0.28;
+      b(
+        g,
+        long ? 0.09 : 0.1,
+        0.045,
+        long ? 0.34 : 0.14,
+        shade(c, 0.85),
+        s * 0.2,
+        0.03,
+        long ? -0.01 : -0.11,
+      ).rotation.y = s * 0.28;
     b(g, 0.12, 0.056, 0.05, shade(c, 0.6), 0, 0.032, -0.17);
   };
   const pants = (g, c, pockets) => {
@@ -375,13 +384,23 @@ const ITEM_MODELS = (() => {
     cyl(0.17, 0.11, 0.1, 0xd8d0b8, 0, 0.05, 0, g, 10);
     cyl(0.15, 0.15, 0.03, c, 0, 0.11, 0, g, 10);
     for (let i = 0; i < 9; i++)
-      b(g, 0.035, 0.03, 0.025, shade(c, beans ? 1.35 : 0.9), Math.sin(i * 2.4) * 0.09, 0.13, Math.cos(i * 2.4) * 0.09).rotation.y = i;
+      b(
+        g,
+        0.035,
+        0.03,
+        0.025,
+        shade(c, beans ? 1.35 : 0.9),
+        Math.sin(i * 2.4) * 0.09,
+        0.13,
+        Math.cos(i * 2.4) * 0.09,
+      ).rotation.y = i;
   };
   return {
     jaqueta(g) {
       shirt(g, 0x5a3a28, true);
       b(g, 0.02, 0.062, 0.34, 0xc9ced2, 0, 0.033, 0.01);
-      for (const s of [-1, 1]) b(g, 0.1, 0.062, 0.05, 0x7a5238, s * 0.07, 0.033, -0.12).rotation.y = s * 0.6;
+      for (const s of [-1, 1])
+        b(g, 0.1, 0.062, 0.05, 0x7a5238, s * 0.07, 0.033, -0.12).rotation.y = s * 0.6;
     },
     moletom(g) {
       shirt(g, D.moletom.c, true);
@@ -394,8 +413,10 @@ const ITEM_MODELS = (() => {
       for (const s of [-1, 1]) {
         const x = s * 0.1;
         b(g, 0.13, 0.06, 0.14, D.luvas.c, x, 0.04, 0.02);
-        for (let i = -1.5; i <= 1.5; i++) b(g, 0.026, 0.05, 0.1, D.luvas.c, x + i * 0.032, 0.04, -0.09);
-        b(g, 0.04, 0.05, 0.09, shade(D.luvas.c, 0.85), x - s * 0.08, 0.04, -0.01).rotation.y = -s * 0.6;
+        for (let i = -1.5; i <= 1.5; i++)
+          b(g, 0.026, 0.05, 0.1, D.luvas.c, x + i * 0.032, 0.04, -0.09);
+        b(g, 0.04, 0.05, 0.09, shade(D.luvas.c, 0.85), x - s * 0.08, 0.04, -0.01).rotation.y =
+          -s * 0.6;
         b(g, 0.14, 0.07, 0.05, 0x2b2019, x, 0.04, 0.11);
       }
     },
@@ -409,7 +430,10 @@ const ITEM_MODELS = (() => {
         b(g, 0.012, 0.1, 0.012, 0xd8dde0, x, 0.15, z).rotation.z = Math.sin(i * 3) * 0.3;
         b(g, 0.028, 0.012, 0.028, 0xd8dde0, x - Math.sin(i * 3) * 0.015, 0.2, z);
       }
-      for (const [x, z, r] of [[0.19, 0.08, 0.5], [0.2, -0.03, 1.9]]) {
+      for (const [x, z, r] of [
+        [0.19, 0.08, 0.5],
+        [0.2, -0.03, 1.9],
+      ]) {
         const n = new THREE.Group();
         n.position.set(x, 0.01, z);
         n.rotation.y = r;
@@ -419,7 +443,17 @@ const ITEM_MODELS = (() => {
       }
     },
     lencol(g) {
-      for (let i = 0; i < 3; i++) b(g, 0.36 - i * 0.015, 0.045, 0.28 - i * 0.01, i % 2 ? 0xd8d4c6 : 0xf1ede2, i * 0.006, 0.025 + i * 0.048, 0);
+      for (let i = 0; i < 3; i++)
+        b(
+          g,
+          0.36 - i * 0.015,
+          0.045,
+          0.28 - i * 0.01,
+          i % 2 ? 0xd8d4c6 : 0xf1ede2,
+          i * 0.006,
+          0.025 + i * 0.048,
+          0,
+        );
       for (const x of [-0.08, 0.02]) b(g, 0.035, 0.006, 0.28, 0x4a7aa8, x, 0.148, 0);
       b(g, 0.35, 0.02, 0.012, 0x4a7aa8, 0, 0.074, 0.14);
     },
@@ -488,9 +522,11 @@ const ITEM_MODELS = (() => {
     galao(g) {
       b(g, 0.3, 0.34, 0.15, D.galao.c, 0, 0.17, 0);
       b(g, 0.17, 0.04, 0.05, shade(D.galao.c, 0.7), -0.03, 0.39, 0);
-      for (const s of [-1, 1]) b(g, 0.04, 0.05, 0.05, shade(D.galao.c, 0.7), -0.03 + s * 0.065, 0.35, 0);
+      for (const s of [-1, 1])
+        b(g, 0.04, 0.05, 0.05, shade(D.galao.c, 0.7), -0.03 + s * 0.065, 0.35, 0);
       b(g, 0.05, 0.07, 0.05, 0x26323a, 0.11, 0.37, 0).rotation.z = -0.4;
-      for (const r of [0.75, -0.75]) b(g, 0.03, 0.26, 0.156, shade(D.galao.c, 0.75), 0, 0.17, 0).rotation.z = r;
+      for (const r of [0.75, -0.75])
+        b(g, 0.03, 0.26, 0.156, shade(D.galao.c, 0.75), 0, 0.17, 0).rotation.z = r;
     },
   };
 })();

@@ -73,7 +73,14 @@ function aimShot(w) {
         near_ = t;
         head = isHead;
       }
-    } else if (q.mood != 'friendly' && miss < off && y > -0.4 && y < 2.3 && along < wall + 0.3 && sees(P, q)) {
+    } else if (
+      q.mood != 'friendly' &&
+      miss < off &&
+      y > -0.4 &&
+      y < 2.3 &&
+      along < wall + 0.3 &&
+      sees(P, q)
+    ) {
       // ajuda pro dedo: passou raspando, conta no corpo (na cabeça só acertando de verdade)
       soft = q;
       softT = along;
@@ -129,7 +136,8 @@ function shoot(w) {
     }
   } else if (target) {
     // de longe e sem fôlego erra mais; agachado firma a mira
-    const chance = 0.98 - Math.max(0, dist - 5) * 0.025 - (P.st < 20 ? 0.2 : 0) + (P.sneak ? 0.08 : 0);
+    const chance =
+      0.98 - Math.max(0, dist - 5) * 0.025 - (P.st < 20 ? 0.2 : 0) + (P.sneak ? 0.08 : 0);
     if (Math.random() < chance) {
       damageTarget(target, gun.dmg * rnd(0.85, 1.15) * (hit.head ? 2.5 : 1), hit.head);
       if (hit.head) say('Na cabeça!');

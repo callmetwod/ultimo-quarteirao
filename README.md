@@ -81,6 +81,7 @@ JavaScript puro, [Three.js](https://threejs.org/) r128, Web Audio API e Cloudfla
 
 - `main`: versão estável, publicada automaticamente
 - `dev`: novidades em teste, que só vão para a `main` depois de aprovadas
+- Código formatado com [Prettier](https://prettier.io/): `npx prettier@3 --write "public/**/*.{js,css,html}"`
 - Commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/)
 
 ## Próximos passos

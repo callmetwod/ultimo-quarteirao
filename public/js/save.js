@@ -20,7 +20,12 @@ function snapshot() {
     camYaw,
     player: Object.fromEntries(PLAYER.map((k) => [k, P[k]])),
     // posição só de quem você arrastou: o resto fica onde o mundo manda
-    conts: conts.map(({ key, x, z, hp, items, moved }) => ({ key, hp, items, ...(moved && { x, z }) })),
+    conts: conts.map(({ key, x, z, hp, items, moved }) => ({
+      key,
+      hp,
+      items,
+      ...(moved && { x, z }),
+    })),
     doors: doors.map((o) => ({
       at: o.x + ',' + o.z,
       planks: (o.plankM || []).map((p) => [p.position.z, p.rotation.z]),

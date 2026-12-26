@@ -53,7 +53,8 @@ for (const [id, key] of [
 $('vol').onchange = $('vol2').onchange = () => snd('pick', 0.6); // amostra do volume escolhido
 // 1ª ou 3ª pessoa
 function viewLabel() {
-  $('view').textContent = $('view2').textContent = 'Câmera: ' + (opts.fp ? '1ª pessoa' : '3ª pessoa');
+  $('view').textContent = $('view2').textContent =
+    'Câmera: ' + (opts.fp ? '1ª pessoa' : '3ª pessoa');
 }
 function toggleView() {
   opts.fp = !opts.fp;

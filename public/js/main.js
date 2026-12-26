@@ -176,10 +176,13 @@ const blocked = (x, z) =>
 function roomOf(x, z) {
   return HOUSES.find((h) => x > h.x0 + 0.4 && x < h.x1 - 0.4 && z > h.z0 + 0.4 && z < h.z1 - 0.4);
 }
-const inRoom = (h, x, z) => !h || (x > h.x0 + 0.62 && x < h.x1 - 0.62 && z > h.z0 + 0.62 && z < h.z1 - 0.62);
+const inRoom = (h, x, z) =>
+  !h || (x > h.x0 + 0.62 && x < h.x1 - 0.62 && z > h.z0 + 0.62 && z < h.z1 - 0.62);
 // com arma, a câmera abaixa pra mira (o centro da tela) alcançar o peito e a cabeça
-const aimPitch = () => (opts.fp ? camPitch : clamp(camPitch - (isWide() ? 0.12 : 0.24), -0.25, 0.6));
-const aimDrop = () => (opts.fp ? camPitch : clamp(Math.atan(Math.tan(aimPitch()) * 0.6), -0.3, 0.5));
+const aimPitch = () =>
+  opts.fp ? camPitch : clamp(camPitch - (isWide() ? 0.12 : 0.24), -0.25, 0.6);
+const aimDrop = () =>
+  opts.fp ? camPitch : clamp(Math.atan(Math.tan(aimPitch()) * 0.6), -0.3, 0.5);
 /* 1ª pessoa: a câmera fica nos olhos do personagem */
 const firstPerson = () => opts.fp && !openCont && running;
 function eyes() {
@@ -188,7 +191,11 @@ function eyes() {
     fz = Math.cos(camYaw),
     y = P.sneak ? 1.24 : 1.57;
   // balanço leve da cabeça no passo
-  camPos.set(P.x + fx * 0.06, y - Math.abs(Math.cos(walk)) * (P.gk || 0) * (moveNow.v > 3.2 ? 0.05 : 0.025), P.z + fz * 0.06);
+  camPos.set(
+    P.x + fx * 0.06,
+    y - Math.abs(Math.cos(walk)) * (P.gk || 0) * (moveNow.v > 3.2 ? 0.05 : 0.025),
+    P.z + fz * 0.06,
+  );
   if (grab) {
     // agarrado: a cabeça recua um pouco e encara quem está mordendo
     const q = grab.list[0],
@@ -240,7 +247,11 @@ function shoulder() {
   while (d < full && free(px - fx * (d + 0.1), pz - fz * (d + 0.1))) d += 0.1;
   // encostado na parede: a câmera sobe e olha mais pra baixo, pra não perder o personagem
   const tight = Math.max(0, 1.4 - d);
-  camPos.set(px - fx * d, Math.min(top, py + len * Math.sin(pitch) + (full - d) * 0.35 + tight * 0.35), pz - fz * d);
+  camPos.set(
+    px - fx * d,
+    Math.min(top, py + len * Math.sin(pitch) + (full - d) * 0.35 + tight * 0.35),
+    pz - fz * d,
+  );
   camAt.set(px + fx * 3, py - Math.tan(pitch) * 3 - tight * 0.7, pz + fz * 3);
 }
 let flashT = 0,
@@ -394,7 +405,8 @@ function draw(dt) {
       f = o.g.rotation.y;
     const h = roomOf(o.x + Math.sin(f) * 0.6, o.z + Math.cos(f) * 0.6);
     let d = 0.8;
-    while (d < 3.1 && inRoom(h, o.x + Math.sin(f) * (d + 0.1), o.z + Math.cos(f) * (d + 0.1))) d += 0.1;
+    while (d < 3.1 && inRoom(h, o.x + Math.sin(f) * (d + 0.1), o.z + Math.cos(f) * (d + 0.1)))
+      d += 0.1;
     camPos.set(o.x + Math.sin(f) * d, h ? WH - 0.25 : 2.7, o.z + Math.cos(f) * d);
     camAt.set(o.x, 0.95, o.z);
     offsetView();
@@ -410,7 +422,11 @@ function draw(dt) {
   C.position.lerp(camPos, firstPerson() ? 1 : Math.min(1, dt * 14));
   // dentro de casa abre um pouco o ângulo, pra caber o cômodo
   const indoors_ = !!roomOf(P.x, P.z),
-    fov = firstPerson() ? (C.aspect < 1 ? 74 : 60) : (C.aspect < 1 ? 64 : 46) + (indoors_ && !openCont ? 10 : 0);
+    fov = firstPerson()
+      ? C.aspect < 1
+        ? 74
+        : 60
+      : (C.aspect < 1 ? 64 : 46) + (indoors_ && !openCont ? 10 : 0);
   if (Math.abs(C.fov - fov) > 0.05) {
     C.fov += (fov - C.fov) * Math.min(1, dt * 6);
     C.updateProjectionMatrix();
@@ -432,7 +448,9 @@ function draw(dt) {
   hudTick();
   reticle();
   // encostado na parede a câmera chega perto demais: esconde o personagem
-  pm.g.visible = !openCont && (firstPerson() || Math.hypot(C.position.x - P.x, C.position.y - 1.5, C.position.z - P.z) > 0.6);
+  pm.g.visible =
+    !openCont &&
+    (firstPerson() || Math.hypot(C.position.x - P.x, C.position.y - 1.5, C.position.z - P.z) > 0.6);
   // nos olhos o corpo de cima some (as mãos são desenhadas à parte); olhando pra baixo vê as pernas
   pm.spine.visible = !firstPerson();
   sun.position.set(P.x + 8, 9, P.z + 5);
@@ -539,8 +557,7 @@ function die(turned) {
     : eaten
       ? 'Você foi devorado'
       : 'Você morreu';
-  $('tagline').textContent =
-    'Sobreviveu até o dia ' + day + ' e derrubou ' + P.kills + ' zumbis.';
+  $('tagline').textContent = 'Sobreviveu até o dia ' + day + ' e derrubou ' + P.kills + ' zumbis.';
   $('best').textContent = 'Recorde anterior: ' + (b ? 'dia ' + b : 'nenhum');
   $('go').textContent = 'Jogar de novo';
   $('go').onclick = restart;

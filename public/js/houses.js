@@ -151,7 +151,16 @@ function home(x0, z0, col, front, plan, mirror, style = 'plaster') {
       zb = Math.max(Z(c), Z(d));
     for (let x = xa + 0.25; x < xb; x += 0.5)
       for (let z = za + 0.25; z < zb; z += 0.5)
-        put(shell, 0.48, 0.02, 0.48, ((x * 2 + z * 2) | 0) % 2 ? floorA : floorB, x, 0.056, z).castShadow = false;
+        put(
+          shell,
+          0.48,
+          0.02,
+          0.48,
+          ((x * 2 + z * 2) | 0) % 2 ? floorA : floorB,
+          x,
+          0.056,
+          z,
+        ).castShadow = false;
     if (!wall) return;
     // meia parede azulejada em volta, pulando as portas
     for (const [vert, at, from, to] of [
@@ -167,7 +176,16 @@ function home(x0, z0, col, front, plan, mirror, style = 'plaster') {
         const [cx, cz] = vert ? [at, p] : [p, at];
         if (doors.some((o) => o.x == cx && o.z == cz)) continue;
         for (let r = 0; r < 4; r++)
-          put(shell, vert ? 0.014 : 0.96, high / 4 - 0.02, vert ? 0.96 : 0.014, r % 2 ? wall : shade(wall, 1.1), vert ? off : p, 0.14 + (r + 0.5) * (high / 4), vert ? p : off).castShadow = false;
+          put(
+            shell,
+            vert ? 0.014 : 0.96,
+            high / 4 - 0.02,
+            vert ? 0.96 : 0.014,
+            r % 2 ? wall : shade(wall, 1.1),
+            vert ? off : p,
+            0.14 + (r + 0.5) * (high / 4),
+            vert ? p : off,
+          ).castShadow = false;
       }
     }
   };
@@ -191,8 +209,20 @@ function home(x0, z0, col, front, plan, mirror, style = 'plaster') {
     const [t, a, b, c, d] = item;
     if (t == 'stove') stove(X(a), Z(b), face(c));
     else if (t == 'f') furniture(a, X(b), Z(c), face(d), n == 0 ? MUST[a] : undefined);
-    else homeDecor.push([a, X(b), Z(c), face(d), a == 'quadro' ? 0x5a8a3a : BEDS[(n + 1) % BEDS.length]]);
+    else
+      homeDecor.push([
+        a,
+        X(b),
+        Z(c),
+        face(d),
+        a == 'quadro' ? 0x5a8a3a : BEDS[(n + 1) % BEDS.length],
+      ]);
   }
 }
 // o abrigo sempre começa com o básico
-const MUST = { geladeira: ['agua'], cozinha: ['isqueiro', 'arroz'], roupa: ['escolar'], comoda: ['lencol'] };
+const MUST = {
+  geladeira: ['agua'],
+  cozinha: ['isqueiro', 'arroz'],
+  roupa: ['escolar'],
+  comoda: ['lencol'],
+};

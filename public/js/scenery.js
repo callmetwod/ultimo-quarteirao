@@ -113,13 +113,20 @@ function ground() {
     THREE.DoubleSide,
     true,
   );
-  scatter(new THREE.DodecahedronGeometry(0.12, 0), 0x6b6a62, 1000 * area, (o) => {
-    if (!anywhere(o, 0.3)) return false;
-    o.position.y = 0.04;
-    o.scale.set(fix(0.5, 1.6), fix(0.4, 0.9), fix(0.5, 1.6));
-    o.rotation.y = fix(0, 6);
-    return true;
-  }, undefined, true);
+  scatter(
+    new THREE.DodecahedronGeometry(0.12, 0),
+    0x6b6a62,
+    1000 * area,
+    (o) => {
+      if (!anywhere(o, 0.3)) return false;
+      o.position.y = 0.04;
+      o.scale.set(fix(0.5, 1.6), fix(0.4, 0.9), fix(0.5, 1.6));
+      o.rotation.y = fix(0, 6);
+      return true;
+    },
+    undefined,
+    true,
+  );
   // lixo espalhado no asfalto e nas calçadas
   const plate = new THREE.BoxGeometry(0.2, 0.012, 0.14);
   scatter(
@@ -138,12 +145,19 @@ function ground() {
     true,
   );
   // rachaduras
-  scatter(new THREE.BoxGeometry(0.9, 0.006, 0.035), 0x17181a, 380 * area, (o) => {
-    o.position.set(fix(-1.8, 1.8), 0.019, fix(-N, N));
-    if (fix(0, 1) < 0.5) o.position.set(fix(-N, N), 0.022, 2 + fix(-1.3, 1.3));
-    o.rotation.y = fix(0, 6);
-    return true;
-  }, undefined, true);
+  scatter(
+    new THREE.BoxGeometry(0.9, 0.006, 0.035),
+    0x17181a,
+    380 * area,
+    (o) => {
+      o.position.set(fix(-1.8, 1.8), 0.019, fix(-N, N));
+      if (fix(0, 1) < 0.5) o.position.set(fix(-N, N), 0.022, 2 + fix(-1.3, 1.3));
+      o.rotation.y = fix(0, 6);
+      return true;
+    },
+    undefined,
+    true,
+  );
   // faixas e calçadas
   for (let i = -N + 1; i < N; i += 3) {
     if (Math.abs(i - 2) > 2.5) box(0.14, 0.006, 1.3, 0x9c8c52, 0, 0.022, i).castShadow = false;
@@ -242,13 +256,18 @@ function streetLife() {
   streetSign('AV. BRASIL', 3.1, 30.6, Math.PI);
   signBoard('BAR DO ZÉ', '#8a2f26', -24.5, 2.48, 25.62, 0);
   for (const x of [-26.5, -22.5]) barTable(x, 26.6);
-  for (const [x, z] of [[0, 12], [0, -26]]) {
-    for (let i = -2; i <= 2; i++) box(0.8, 0.05, 0.5, i % 2 ? 0x3a3c3f : 0xc9a82e, i * 0.8, 0.02, z);
+  for (const [x, z] of [
+    [0, 12],
+    [0, -26],
+  ]) {
+    for (let i = -2; i <= 2; i++)
+      box(0.8, 0.05, 0.5, i % 2 ? 0x3a3c3f : 0xc9a82e, i * 0.8, 0.02, z);
   }
   // meio-fio pintado de branco
   for (const s of [-2.05, 2.05])
     for (let z = -N + 1; z < N; z += 2)
-      if (Math.abs(z - 2) > 2.5 && Math.abs(z - SOUTH) > 2.5) box(0.12, 0.09, 1, 0xb9b6a8, s, 0.045, z).castShadow = false;
+      if (Math.abs(z - 2) > 2.5 && Math.abs(z - SOUTH) > 2.5)
+        box(0.12, 0.09, 1, 0xb9b6a8, s, 0.045, z).castShadow = false;
 }
 
 /* telhado de duas águas com beiral; some quando você entra */
@@ -267,7 +286,12 @@ function slab(h) {
   const w = h.x1 - h.x0 + 1.1,
     d = h.z1 - h.z0 + 1.1,
     g = new THREE.Group(),
-    m = new THREE.MeshStandardMaterial({ color: 0x8c867a, flatShading: true, roughness: 1, transparent: true });
+    m = new THREE.MeshStandardMaterial({
+      color: 0x8c867a,
+      flatShading: true,
+      roughness: 1,
+      transparent: true,
+    });
   const add = (bw, bh, bd, x, y, z) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), m);
     mesh.position.set(x, y, z);
@@ -283,7 +307,8 @@ function slab(h) {
   for (const sx of [-1, 1])
     for (const sz of [-1, 1]) {
       add(0.26, 0.6, 0.26, sx * (w / 2 - 0.2), 0.45, sz * (d / 2 - 0.2));
-      for (const k of [-0.07, 0.07]) add(0.03, 0.5, 0.03, sx * (w / 2 - 0.2) + k, 0.98, sz * (d / 2 - 0.2) - k);
+      for (const k of [-0.07, 0.07])
+        add(0.03, 0.5, 0.03, sx * (w / 2 - 0.2) + k, 0.98, sz * (d / 2 - 0.2) - k);
     }
   add(1, 0.3, 1, -w / 4, 0.3, -d / 4);
   const blue = waterTank(g, m, -w / 4, 0.45, -d / 4);
@@ -381,7 +406,11 @@ const badTree = (x, z) =>
   doors.some((o) => Math.hypot(o.x - x, o.z - z) < 3) ||
   LOTS.some(
     ([x0, x1, z0, z1]) =>
-      x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1 && !(x > x0 + 0.9 && x < x1 - 0.9 && z > z0 + 0.9 && z < z1 - 0.9),
+      x > x0 - 1 &&
+      x < x1 + 1 &&
+      z > z0 - 1 &&
+      z < z1 + 1 &&
+      !(x > x0 + 0.9 && x < x1 - 0.9 && z > z0 + 0.9 && z < z1 - 0.9),
   );
 function tree(x, z) {
   const k = fix(0.85, 1.25),
@@ -391,7 +420,11 @@ function tree(x, z) {
   g.position.set(x, 0, z);
   if (kind < 0.35 && inLot(x, z)) {
     // bananeira, só em quintal
-    for (const [dx, dz, s] of [[0, 0, 1], [0.35, 0.2, 0.7], [-0.25, 0.3, 0.55]]) {
+    for (const [dx, dz, s] of [
+      [0, 0, 1],
+      [0.35, 0.2, 0.7],
+      [-0.25, 0.3, 0.55],
+    ]) {
       const p = new THREE.Group();
       p.position.set(dx, 0, dz);
       p.scale.setScalar(s * k);
@@ -406,7 +439,14 @@ function tree(x, z) {
     leafBall(g, 1.25 * k, green, 0, 2.35 * k, 0);
     for (let i = 0; i < 4; i++) {
       const a = i * 1.57 + fix(0, 1);
-      leafBall(g, 0.75 * k, shade(green, 0.9 + i * 0.07), Math.cos(a) * 0.85 * k, fix(2, 2.9) * k, Math.sin(a) * 0.85 * k);
+      leafBall(
+        g,
+        0.75 * k,
+        shade(green, 0.9 + i * 0.07),
+        Math.cos(a) * 0.85 * k,
+        fix(2, 2.9) * k,
+        Math.sin(a) * 0.85 * k,
+      );
     }
   }
   bake(g);

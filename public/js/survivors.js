@@ -34,8 +34,31 @@ const VALUE = {
   escolar: 12,
   trilha: 28,
 };
-const NAMES = ['Caio', 'Bia', 'Renan', 'Dona Lurdes', 'Tiago', 'Jussara', 'Nando', 'Wesley', 'Jéssica', 'Seu Arnaldo', 'Maicon', 'Larissa', 'Toninho'];
-const WOMEN = ['Bia', 'Dona Cida', 'Dona Lurdes', 'Jussara', 'Dona Marta', 'Jéssica', 'Cida', 'Larissa'];
+const NAMES = [
+  'Caio',
+  'Bia',
+  'Renan',
+  'Dona Lurdes',
+  'Tiago',
+  'Jussara',
+  'Nando',
+  'Wesley',
+  'Jéssica',
+  'Seu Arnaldo',
+  'Maicon',
+  'Larissa',
+  'Toninho',
+];
+const WOMEN = [
+  'Bia',
+  'Dona Cida',
+  'Dona Lurdes',
+  'Jussara',
+  'Dona Marta',
+  'Jéssica',
+  'Cida',
+  'Larissa',
+];
 /* um nome que ninguém vivo esteja usando */
 const freeName = () => pick(NAMES.filter((n) => !alive().some((s) => s.name == n)));
 let survivors = [],
@@ -98,7 +121,9 @@ function dressSurvivor(s) {
     shirt: s.shirt,
     stripes: n % 5 == 1 ? 0xe8e4d8 : null,
     tank: !old && n % 7 == 3,
-    pants: shorts ? [0x3d5a80, 0x2c2f36, 0x66704a, 0x8a2f26][n % 4] : [0x2c2f36, 0x303b52, 0x4a4a3c][n % 3],
+    pants: shorts
+      ? [0x3d5a80, 0x2c2f36, 0x66704a, 0x8a2f26][n % 4]
+      : [0x2c2f36, 0x303b52, 0x4a4a3c][n % 3],
     shorts,
     sandals: shorts || n % 4 == 1,
     boot: [0x3b2c1f, 0x2b2b2e, 0x8a8a8a][n % 3],

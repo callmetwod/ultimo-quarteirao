@@ -10,7 +10,11 @@ const TIPS = [
   ['cont', () => target()?.[1] == 'cont', 'Abra armários e geladeiras: toque no item pra pegar'],
   ['bag', () => P.hands[0] && !P.wear.back, 'Sem mochila cabe pouco. Procure uma num guarda-roupa'],
   ['hurt', () => P.bleed, 'Sangrando: use uma atadura antes que a vida acabe'],
-  ['gun', () => gunInHands(), 'O pontinho no centro é a mira: arraste a tela. Na cabeça o estrago é maior'],
+  [
+    'gun',
+    () => gunInHands(),
+    'O pontinho no centro é a mira: arraste a tela. Na cabeça o estrago é maior',
+  ],
   ['night', () => time > 0.78, 'Anoiteceu. Feche portas, tape janelas e faça silêncio'],
   [
     'z',
@@ -38,9 +42,21 @@ const TUT_KEY = 'uq_tut';
 const STEPS = [
   { text: 'Arraste o <b>joystick</b> pra andar', el: 'stick', done: (t) => t.walked > 3 },
   { text: 'Arraste o <b>resto da tela</b> pra olhar em volta', done: (t) => t.turned > 1.4 },
-  { text: 'Chegue perto de uma porta, armário ou item e toque em <b>Usar</b>', el: 'bUse', done: (t) => t.used },
-  { text: 'Abra o <b>Inventário</b>: mãos, bolsos, mochila e roupa', el: 'bBag', done: () => bagOpen },
-  { text: 'Toque em <b>Agachar</b>: faz menos barulho e te veem menos', el: 'bSneak', done: () => P.sneak },
+  {
+    text: 'Chegue perto de uma porta, armário ou item e toque em <b>Usar</b>',
+    el: 'bUse',
+    done: (t) => t.used,
+  },
+  {
+    text: 'Abra o <b>Inventário</b>: mãos, bolsos, mochila e roupa',
+    el: 'bBag',
+    done: () => bagOpen,
+  },
+  {
+    text: 'Toque em <b>Agachar</b>: faz menos barulho e te veem menos',
+    el: 'bSneak',
+    done: () => P.sneak,
+  },
   { text: '<b>Mordida não tem cura.</b> Se te agarrarem, toque rápido pra se soltar', ok: true },
 ];
 let tut = null;

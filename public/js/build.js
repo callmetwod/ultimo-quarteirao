@@ -3,15 +3,40 @@
 // As peças altas ocupam um quadrado do chão; armadilha e alarme ficam rentes a ele
 
 const BUILDS = {
-  trap: { n: 'Armadilha de pregos', boards: 1, nails: 3, flat: true, info: 'Machuca e atordoa quem pisar' },
-  cans: { n: 'Alarme de latas', boards: 1, nails: 2, flat: true, info: 'Avisa quando um zumbi passar' },
-  barricade: { n: 'Barricada', boards: 2, nails: 2, hp: 150, info: 'Segura a passagem, dá pra ver por cima' },
+  trap: {
+    n: 'Armadilha de pregos',
+    boards: 1,
+    nails: 3,
+    flat: true,
+    info: 'Machuca e atordoa quem pisar',
+  },
+  cans: {
+    n: 'Alarme de latas',
+    boards: 1,
+    nails: 2,
+    flat: true,
+    info: 'Avisa quando um zumbi passar',
+  },
+  barricade: {
+    n: 'Barricada',
+    boards: 2,
+    nails: 2,
+    hp: 150,
+    info: 'Segura a passagem, dá pra ver por cima',
+  },
   spikes: { n: 'Estacas', boards: 2, nails: 4, hp: 120, info: 'Fere quem tentar derrubar' },
-  gate: { n: 'Porteira', boards: 3, nails: 4, hp: 200, info: 'Abre e fecha: você passa e tranca atrás' },
+  gate: {
+    n: 'Porteira',
+    boards: 3,
+    nails: 4,
+    hp: 200,
+    info: 'Abre e fecha: você passa e tranca atrás',
+  },
   wall: { n: 'Tapume', boards: 3, nails: 4, hp: 230, info: 'Alto: segura e tampa a visão' },
 };
 let builds = [];
-const boardsNear = () => drops.filter((d) => d.it.id == 'tabua' && Math.hypot(d.x - P.x, d.z - P.z) < 3);
+const boardsNear = () =>
+  drops.filter((d) => d.it.id == 'tabua' && Math.hypot(d.x - P.x, d.z - P.z) < 3);
 const boardCount = () => P.hands.filter((i) => i && i.id == 'tabua').length + boardsNear().length;
 const nailsFor = (n) => carried().find((i) => i.id == 'pregos' && i.uses >= n);
 const hammer = () => carried().find((i) => i.id == 'martelo');
@@ -43,7 +68,8 @@ function buildMesh(kind, x, z, horiz) {
   if (!horiz) g.rotation.y = Math.PI / 2;
   if (kind == 'trap') {
     put(frame, 0.9, 0.06, 0.5, wood, 0, 0.04, 0);
-    for (let i = -3; i <= 3; i++) put(frame, 0.03, 0.14, 0.03, 0xb8bec4, i * 0.12, 0.13, (i % 2) * 0.12);
+    for (let i = -3; i <= 3; i++)
+      put(frame, 0.03, 0.14, 0.03, 0xb8bec4, i * 0.12, 0.13, (i % 2) * 0.12);
   } else if (kind == 'cans') {
     for (const d of [-0.5, 0.5]) put(frame, 0.07, 0.42, 0.07, shade(wood, 0.7), d, 0.21, 0);
     put(frame, 1, 0.012, 0.012, 0xd8d2c0, 0, 0.36, 0);
@@ -59,7 +85,16 @@ function buildMesh(kind, x, z, horiz) {
     }
     if (kind == 'wall')
       for (let i = 0; i < 5; i++)
-        put(frame, 1.02, 0.34, 0.08, shade(wood, 0.82 + speck(x, z, i) * 0.3), 0, 0.22 + i * 0.37, 0.09);
+        put(
+          frame,
+          1.02,
+          0.34,
+          0.08,
+          shade(wood, 0.82 + speck(x, z, i) * 0.3),
+          0,
+          0.22 + i * 0.37,
+          0.09,
+        );
     else if (kind == 'barricade') {
       for (const y of [0.45, 0.8]) put(frame, 1.04, 0.2, 0.08, wood, 0, y, 0.09);
       put(frame, 1.2, 0.14, 0.07, shade(wood, 0.85), 0, 0.62, 0.14).rotation.z = 0.5;
@@ -112,7 +147,12 @@ function addBuild(kind, x, z, horiz, hp, open) {
 }
 function toggleGate(o) {
   // não fecha em cima de ninguém
-  if (o.open && [P, ...zombies.filter((q) => !q.dead)].some((q) => Math.abs(q.x - o.x) < o.hw + 0.25 && Math.abs(q.z - o.z) < o.hd + 0.25))
+  if (
+    o.open &&
+    [P, ...zombies.filter((q) => !q.dead)].some(
+      (q) => Math.abs(q.x - o.x) < o.hw + 0.25 && Math.abs(q.z - o.z) < o.hd + 0.25,
+    )
+  )
     return say('Tem alguém no vão da porteira');
   o.open = !o.open;
   snd(o.open ? 'doorOpen' : 'doorClose', 0.7);
@@ -139,7 +179,8 @@ function buildTick(dt) {
 
 // antes de montar, a peça aparece fantasma: anda junto, gira, fica vermelha se não couber
 let placing = null;
-const ghostMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.5, depthWrite: false }),
+const ghostMat = (c) =>
+    new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.5, depthWrite: false }),
   GHOST_OK = ghostMat(0x8fd06a),
   GHOST_NO = ghostMat(0xd0604a);
 function placeAt() {
@@ -184,7 +225,9 @@ function placeTick() {
   }
   placing.g.position.set(at.x, 0, at.z);
   const m = at.busy ? GHOST_NO : GHOST_OK;
-  placing.g.traverse((o) => o.isMesh && ((o.material = m), (o.castShadow = o.receiveShadow = false)));
+  placing.g.traverse(
+    (o) => o.isMesh && ((o.material = m), (o.castShadow = o.receiveShadow = false)),
+  );
 }
 
 function removeBuild(o, boards) {
@@ -233,12 +276,22 @@ function openBuild() {
   p.innerHTML = '';
   const head = node('h2', null, p, 'Construir');
   node('button', null, head, 'Fechar').onclick = () => closePanel();
-  node('small', 'note', p, 'Tábuas por perto: ' + boardCount() + '. Escolha, mire o lugar e monte.');
+  node(
+    'small',
+    'note',
+    p,
+    'Tábuas por perto: ' + boardCount() + '. Escolha, mire o lugar e monte.',
+  );
   for (const [kind, b] of Object.entries(BUILDS)) {
     const why = lacking(kind),
       r = node('div', 'it', p),
       s = node('span', null, r, b.n);
-    node('small', null, s, b.info + ' · ' + b.boards + ' tábua(s), ' + b.nails + ' pregos' + (why ? ' · ' + why : ''));
+    node(
+      'small',
+      null,
+      s,
+      b.info + ' · ' + b.boards + ' tábua(s), ' + b.nails + ' pregos' + (why ? ' · ' + why : ''),
+    );
     const btn = node('button', null, r, 'Escolher');
     btn.disabled = !!why;
     btn.onclick = () => performance.now() - openedAt > 400 && startPlacing(kind);

@@ -156,7 +156,11 @@ function vmBuild() {
         vmArm(inner, vec(0.11, pos.y - under, -0.53), elbowR);
         vmArm(inner, vec(-0.11, pos.y - under, -0.53), elbowL);
       } else
-        vmArm(inner, vec(pos.x + side * 0.012, pos.y - under - 0.028, pos.z + 0.035), i ? elbowL : elbowR);
+        vmArm(
+          inner,
+          vec(pos.x + side * 0.012, pos.y - under - 0.028, pos.z + 0.035),
+          i ? elbowL : elbowR,
+        );
     });
   }
   vm.main = main;
@@ -172,10 +176,20 @@ function vmBuild() {
 
 // valor ao longo do golpe: parado, levanta, desce e volta
 const swingAt = (h, up, down) =>
-  h < 0.25 ? (up * h) / 0.25 : h < 0.6 ? up + ((down - up) * (h - 0.25)) / 0.35 : down * (1 - (h - 0.6) / 0.4);
+  h < 0.25
+    ? (up * h) / 0.25
+    : h < 0.6
+      ? up + ((down - up) * (h - 0.25)) / 0.35
+      : down * (1 - (h - 0.6) / 0.4);
 
 function vmTick(dt) {
-  const sig = [P.hands[0]?.id, P.hands[1]?.id, P.wear.torso?.id, P.wear.hands?.id, vm.cam.aspect > 1].join();
+  const sig = [
+    P.hands[0]?.id,
+    P.hands[1]?.id,
+    P.wear.torso?.id,
+    P.wear.hands?.id,
+    vm.cam.aspect > 1,
+  ].join();
   if (sig != vm.sig) {
     vm.sig = sig;
     vmBuild();
@@ -194,7 +208,10 @@ function vmTick(dt) {
   vm.up = Math.min(1, vm.up + dt * 3.5);
   vm.root.position.set(
     vm.sway.x + Math.sin(walk) * k * (run ? 0.022 : 0.01),
-    vm.sway.y - Math.abs(Math.cos(walk)) * k * (run ? 0.028 : 0.012) + Math.sin(now * 1.8) * 0.002 - (1 - vm.up) ** 2 * 0.3,
+    vm.sway.y -
+      Math.abs(Math.cos(walk)) * k * (run ? 0.028 : 0.012) +
+      Math.sin(now * 1.8) * 0.002 -
+      (1 - vm.up) ** 2 * 0.3,
     0,
   );
   const busy = !!(grab || P.shove > 0 || P.drag),

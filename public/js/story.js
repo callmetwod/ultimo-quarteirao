@@ -48,7 +48,8 @@ function give(id) {
   refreshLook();
 }
 const carrying = (id) => carried().find((i) => i.id == id);
-const sitioPlanks = () => doors.reduce((n, o) => n + (houseAt(o.x, o.z) == 0 ? o.planks || 0 : 0), 0);
+const sitioPlanks = () =>
+  doors.reduce((n, o) => n + (houseAt(o.x, o.z) == 0 ? o.planks || 0 : 0), 0);
 const npc = (name) => survivors.find((s) => s.name == name);
 function addNpc(name, x, z, look, shirt) {
   addSurvivor({ name, x, z, look, shirt, weapon: null, story: true });
@@ -68,10 +69,14 @@ const SPOTS = [
     when: () => tale.act == 1 && !tale.got.bento,
     label: 'Falar com Seu Bento',
     act: () =>
-      ask('Seu Bento', 'Tô fechando. Meu filho não atende desde cedo, vou atrás dele em Sabará. Leva o que der numa viagem só, depois a gente acerta.', [
-        ['Água e comida', () => bento('comida')],
-        ['Martelo e pregos', () => bento('ferramenta')],
-      ]),
+      ask(
+        'Seu Bento',
+        'Tô fechando. Meu filho não atende desde cedo, vou atrás dele em Sabará. Leva o que der numa viagem só, depois a gente acerta.',
+        [
+          ['Água e comida', () => bento('comida')],
+          ['Martelo e pregos', () => bento('ferramenta')],
+        ],
+      ),
   },
   {
     x: -3.2,
@@ -80,7 +85,11 @@ const SPOTS = [
     label: 'Falar com Dona Cida',
     act: () => {
       tale.got.cida = true;
-      ask('Dona Cida', 'Cê viu aquilo? Minha filha mora no Barreiro... O carro tá aí, mas sem um pingo de gasolina. E meu remédio de pressão ficou na casa paroquial. Hoje eu não dou conta de buscar.', [['Amanhã eu vejo isso']]);
+      ask(
+        'Dona Cida',
+        'Cê viu aquilo? Minha filha mora no Barreiro... O carro tá aí, mas sem um pingo de gasolina. E meu remédio de pressão ficou na casa paroquial. Hoje eu não dou conta de buscar.',
+        [['Amanhã eu vejo isso']],
+      );
     },
   },
   {
@@ -89,7 +98,11 @@ const SPOTS = [
     mark: true,
     when: () => tale.act == 1 && tale.got.radio && tale.got.bento && tale.got.cida,
     label: 'Dormir',
-    act: () => ask('Você', 'Tranca a porta, deixa o rádio ligado e tenta dormir.', [['Dormir', () => act2()], ['Ainda não']]),
+    act: () =>
+      ask('Você', 'Tranca a porta, deixa o rádio ligado e tenta dormir.', [
+        ['Dormir', () => act2()],
+        ['Ainda não'],
+      ]),
   },
   {
     x: 22.2,
@@ -117,10 +130,11 @@ const SPOTS = [
     when: () => tale.act == 2,
     label: 'Esperar a noite',
     act: () =>
-      ask('Você', 'O sol tá baixando. Depois que escurecer não vai dar pra sair buscar mais nada.', [
-        ['Esperar a noite', () => act3()],
-        ['Ainda falta coisa'],
-      ]),
+      ask(
+        'Você',
+        'O sol tá baixando. Depois que escurecer não vai dar pra sair buscar mais nada.',
+        [['Esperar a noite', () => act3()], ['Ainda falta coisa']],
+      ),
   },
   {
     x: 7.5,
@@ -151,11 +165,17 @@ function cidaDay2() {
     removeFromMe(can);
     refreshLook();
     tale.got.gasolina = true;
-    return ask('Dona Cida', 'Gasolina! Põe no tanque. Se a coisa apertar de noite, a gente sai pela estrada de terra.', [['Combinado']]);
+    return ask(
+      'Dona Cida',
+      'Gasolina! Põe no tanque. Se a coisa apertar de noite, a gente sai pela estrada de terra.',
+      [['Combinado']],
+    );
   }
   if (tale.got.remedio && !tale.got.entregou) {
     tale.got.entregou = true;
-    return ask('Dona Cida', 'Deus te abençoe. Já tava vendo tudo rodando.', [['Fica em casa, tranca tudo']]);
+    return ask('Dona Cida', 'Deus te abençoe. Já tava vendo tudo rodando.', [
+      ['Fica em casa, tranca tudo'],
+    ]);
   }
   ask(
     'Dona Cida',
@@ -179,7 +199,11 @@ function taleStart() {
   makeGrid();
   start();
   checkpoint();
-  ask('Ravena, distrito de Sabará · Dia 1', 'Do seu quintal dá pra ver Belo Horizonte queimando. O telefone não completa ligação. O rádio da venda ainda está falando.', [['Levantar']]);
+  ask(
+    'Ravena, distrito de Sabará · Dia 1',
+    'Do seu quintal dá pra ver Belo Horizonte queimando. O telefone não completa ligação. O rádio da venda ainda está falando.',
+    [['Levantar']],
+  );
 }
 function act2() {
   tale.act = 2;
@@ -192,10 +216,22 @@ function act2() {
   }
   dropItem(mk('galao'), -6.6, -6);
   // os primeiros que vieram andando da capital
-  for (const [x, z] of [[-40, 7], [-37, 6], [-44, 9], [24, 7], [36, 6], [1, -22]]) walker(x, z);
+  for (const [x, z] of [
+    [-40, 7],
+    [-37, 6],
+    [-44, 9],
+    [24, 7],
+    [36, 6],
+    [1, -22],
+  ])
+    walker(x, z);
   makeGrid();
   checkpoint();
-  ask('Dia 2', 'O rádio só chia de vez em quando. O Seu Bento foi embora de madrugada. Tem gente andando errado lá no fim da rua. Arrume o que der antes de escurecer.', [['Começar']]);
+  ask(
+    'Dia 2',
+    'O rádio só chia de vez em quando. O Seu Bento foi embora de madrugada. Tem gente andando errado lá no fim da rua. Arrume o que der antes de escurecer.',
+    [['Começar']],
+  );
 }
 function act3() {
   tale.act = 3;
@@ -208,7 +244,10 @@ function act3() {
       ? 'Ouviu? É muita gente descendo a rua. O carro tá pronto. A gente vai agora ou se tranca aí na sua casa?'
       : 'Ouviu? É muita gente descendo a rua. O carro tá seco, menino. Deixa eu ficar aí com você.',
     ready
-      ? [['Vamos embora', () => flee()], ['A gente fica', () => hold()]]
+      ? [
+          ['Vamos embora', () => flee()],
+          ['A gente fica', () => hold()],
+        ]
       : [['Entra, tranca tudo', () => hold()]],
   );
 }
@@ -267,7 +306,10 @@ function ending(kind) {
   tale.night = 'fim';
   ask(
     'Fim · ' + title,
-    text + '\n\nFinais encontrados: ' + done.length + ' de 3. Origem liberada no sandbox: você começa com um martelo e uma garrafa de água.',
+    text +
+      '\n\nFinais encontrados: ' +
+      done.length +
+      ' de 3. Origem liberada no sandbox: você começa com um martelo e uma garrafa de água.',
     [['Voltar ao menu', () => location.reload()]],
   );
 }
@@ -296,13 +338,15 @@ function taleDeath() {
   const save = read(TALE_SAVE);
   ask('Você morreu', 'Em Ravena, ninguém ficou sabendo.', [
     ...(save
-      ? [[
-          'Voltar ao começo do dia ' + save.act,
-          () => {
-            R.domElement.style.filter = '';
-            taleLoad(save);
-          },
-        ]]
+      ? [
+          [
+            'Voltar ao começo do dia ' + save.act,
+            () => {
+              R.domElement.style.filter = '';
+              taleLoad(save);
+            },
+          ],
+        ]
       : []),
     ['Menu', () => location.reload()],
   ]);
@@ -339,11 +383,18 @@ function goals() {
     ];
   if (tale.night == 'fuga') return ['A noite', '• Chegar no fusca'];
   const s = Math.max(0, Math.ceil(tale.left || 0));
-  return ['A noite', '• Aguentar: ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), 'ou fugir sozinho pelo leste'];
+  return [
+    'A noite',
+    '• Aguentar: ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'),
+    'ou fugir sozinho pelo leste',
+  ];
 }
 function markers(list) {
   while (marker.length < list.length) {
-    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.15), new THREE.MeshBasicMaterial({ color: 0xf4b62c, fog: false }));
+    const m = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.15),
+      new THREE.MeshBasicMaterial({ color: 0xf4b62c, fog: false }),
+    );
     marker.push(m);
   }
   marker.forEach((m, i) => {
