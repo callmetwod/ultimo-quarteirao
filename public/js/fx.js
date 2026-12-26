@@ -115,6 +115,7 @@ function fxTick(dt) {
     p.m.position.z += p.v[2] * dt;
     if (p.t <= 0) {
       S.remove(p.m);
+      freeGeo(p.m);
       parts.splice(i, 1);
     }
   }

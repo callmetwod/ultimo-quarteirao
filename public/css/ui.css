@@ -700,3 +700,67 @@ body:has(#intro:not([hidden])) #ticker {
 body:has(#tut:not([hidden])) #msg {
   top: calc(140px + env(safe-area-inset-top));
 }
+
+/* o aviso não pode cobrir botão: muda de lugar com o painel aberto */
+body:has(#craft:not([hidden])) #msg {
+  top: calc(14px + env(safe-area-inset-top));
+  max-width: 46%;
+}
+@media (orientation: landscape) {
+  body:has(#panel:is(.inv, [style*='block'])) #msg {
+    top: auto;
+    bottom: 16px;
+    left: calc(8px + env(safe-area-inset-left));
+    right: auto;
+    max-width: 31%;
+  }
+}
+/* celular deitado: menu e pausa inteiros na tela */
+@media (orientation: landscape) and (max-height: 430px) {
+  #screen {
+    padding-top: 10px;
+  }
+  #screen h1 {
+    font-size: 32px;
+  }
+  #screen h1 span {
+    font-size: 13px;
+  }
+  #screen p {
+    margin: 2px 0;
+    font-size: 13px;
+  }
+  #screen:not(.sub) > div {
+    max-width: 520px;
+  }
+  #screen button {
+    padding: 4px 0;
+  }
+  #vHome {
+    margin-top: 6px;
+  }
+  #pause {
+    padding-block: 8px;
+  }
+  #pause .maptip {
+    display: none;
+  }
+  #pause label {
+    margin-top: 4px;
+  }
+  #pause input {
+    height: 24px;
+  }
+}
+/* conteúdo maior que a tela rola desde o começo, sem cortar em cima */
+#pause > div {
+  margin: auto;
+}
+#vRec h3,
+#vRec b {
+  display: block;
+  margin-top: 12px;
+}
+body:has(#panel:is(.inv, [style*='block'])) #radio {
+  display: none;
+}

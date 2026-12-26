@@ -6,8 +6,11 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(e.request)
       .then((r) => {
-        const c = r.clone();
-        caches.open('uq').then((x) => x.put(e.request, c));
+        // erro do servidor não entra no cache (o Three.js vem de outro site: chega como 'opaque')
+        if (r.ok || r.type == 'opaque') {
+          const c = r.clone();
+          caches.open('uq').then((x) => x.put(e.request, c));
+        }
         return r;
       })
       .catch(() => caches.match(e.request)),

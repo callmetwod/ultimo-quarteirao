@@ -48,6 +48,7 @@ function update(dt) {
   S.fog.color.copy(S.background);
   if (raining) sun.intensity *= 0.5;
   if (gen.on) lamp.intensity = 1.1 - light * 0.75; // de dia a lâmpada quase some
+  hordeTick(dt);
   spawnT -= dt;
   if (MAP == 'bairro' && spawnT <= 0) {
     spawnT = night ? 7 : 22;
@@ -55,8 +56,10 @@ function update(dt) {
     const alive = zombies.filter((q) => !q.dead).length;
     if (alive < Math.min(64, 34 + day * 4 + (night ? 8 : 0))) spawnZ(night && Math.random() < 0.6);
   }
-  P.food = Math.max(0, P.food - dt * 0.13);
-  P.water = Math.max(0, P.water - dt * 0.19);
+  // a cada dia o corpo cobra um pouco mais (até metade a mais)
+  const toll = 1 + Math.min(0.5, (day - 1) * 0.08);
+  P.food = Math.max(0, P.food - dt * 0.13 * toll);
+  P.water = Math.max(0, P.water - dt * 0.19 * toll);
   if (P.food <= 0 || P.water <= 0) P.hp -= dt * 0.8;
   else if (P.food > 50 && P.water > 50) P.hp = Math.min(100, P.hp + dt * 0.25);
   if (raining) spawnT += dt * 0.3;
@@ -511,6 +514,7 @@ function draw(dt) {
       ? ''
       : 'none';
   $('state').textContent = [
+    hordeOn() ? 'HORDA' : '',
     P.inf ? 'INFECTADO ' + Math.ceil(P.inf) + 's' : '',
     P.bleed ? 'Sangrando' : '',
     P.scratch ? 'Arranhado' : '',
@@ -544,6 +548,7 @@ function die(turned) {
   running = false;
   wake();
   clearSave();
+  leaveGhost();
   const place = addRecord(day, P.kills);
   $('new').hidden = true;
   endGrab();
@@ -620,6 +625,9 @@ function reset() {
   for (const step_ of resetSteps());
 }
 function* resetSteps() {
+  // devolve a memória de vídeo do mapa anterior, inclusive a dos blocos fora da vista
+  freeGeo(S);
+  for (const c of chunks.values()) [c.group, c.small].forEach(freeGeo);
   while (S.children.length) S.remove(S.children[0]);
   chunksReset();
   S.add(hemi, sun, sun.target, roomLight);
@@ -630,6 +638,7 @@ function* resetSteps() {
   zombies = [];
   cancelPlacing();
   radioReset();
+  hordeReset();
   builds = [];
   furnitureCount = 0;
   pm = null;
@@ -660,6 +669,9 @@ function* resetSteps() {
     bleed: false,
     grace: 0,
     seen: ['c0'],
+    hordeDay: 0,
+    hordeLeft: 0,
+    hordeSide: 0,
   });
   grab = null;
   wake();
@@ -688,6 +700,7 @@ function* resetSteps() {
     placeBooks();
     emptyPantry();
   }
+  if (MAP == 'bairro') buildMarks();
   yield;
   buildFx();
   chunkify();
@@ -698,9 +711,24 @@ function* resetSteps() {
   pm.g.position.set(P.x, 0, P.z);
   C.position.set(P.x, 4.6, P.z + 4.4);
 }
-function restart() {
+/* refazer o mapa trava a tela por uns segundos: avisa antes */
+async function rebuild(then) {
+  $('building').hidden = false;
+  await nextFrame();
+  await nextFrame();
   reset();
-  start();
+  homeTitle();
+  $('building').hidden = true;
+  then();
+}
+const restart = () => rebuild(start);
+/* o título e a frase do menu, que a tela de morte troca */
+const HOME = [document.querySelector('#screen h1').innerHTML, $('tagline').textContent];
+function homeTitle() {
+  document.querySelector('#screen h1').innerHTML = HOME[0];
+  $('tagline').textContent = HOME[1];
+  const b = +localStorage.getItem('uq_best');
+  $('best').textContent = b ? 'Seu recorde: dia ' + b : '';
 }
 const installable = /\.(workers|pages)\.dev$/.test(location.hostname);
 function start() {
@@ -716,15 +744,21 @@ function start() {
   document.body.classList.remove('menu');
   running = true;
   startTutorial(!loaded && MAP == 'bairro');
+  const ghost = readGhost();
+  if (MAP == 'bairro') spawnGhost();
   if (MAP == 'bairro') {
     say(loaded ? 'Jogo carregado. Dia ' + day : 'Ache o galpão: lá tem martelo e pregos.');
     if (!loaded) originPerk();
+    if (!loaded && ghost)
+      speech(
+        'RÁDIO',
+        'Viram ' + ghost.name + ' andando feito um deles, ' + ghostWhere(ghost) + '.',
+      );
   }
   loaded = false;
 }
 try {
-  const b = +localStorage.getItem('uq_best');
-  if (b) $('best').textContent = 'Seu recorde: dia ' + b;
+  homeTitle();
 } catch (e) {}
 // monta o mapa em etapas, devolvendo o controle entre elas pro minijogo responder ao toque
 const nextFrame = () => new Promise((done) => setTimeout(done, 30));

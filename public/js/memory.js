@@ -76,6 +76,7 @@ function drawMap() {
   }
   g.font = '600 11px system-ui';
   g.textAlign = 'center';
+  const taken = []; // nomes já escritos, pra um não passar por cima do outro
   HOUSES.forEach((h, i) => {
     const seen = knows('c' + i) || i === P.base,
       v = vague(i),
@@ -93,7 +94,16 @@ function drawMap() {
       edge = g.measureText(label).width / 2 + 3;
     const at = px(r[0] + r[2] / 2);
     if (at < ox || at > ox + c.width) return; // lugar fora do recorte
-    g.fillText(label, clamp(at, ox + edge, ox + c.width - edge), px(r[1] + r[3] / 2) + 4);
+    const tx = clamp(at, ox + edge, ox + c.width - edge);
+    let ty = px(r[1] + r[3] / 2) + 4;
+    for (
+      let i = 0;
+      i < 4 && taken.some(([x, y, w]) => Math.abs(tx - x) < edge + w && Math.abs(ty - y) < 11);
+      i++
+    )
+      ty += 11;
+    taken.push([tx, ty, edge]);
+    g.fillText(label, tx, ty);
   });
   g.setLineDash([]);
   g.fillStyle = '#c0392b';

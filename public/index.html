@@ -16,6 +16,24 @@
       name="claude:search"
       content="Jogo de sobrevivência zumbi 3D em terceira ou primeira pessoa para celular. Explore casas, abra geladeiras e armários, administre mãos, bolsos e mochila, e fortifique um abrigo. Visual low poly sombrio."
     />
+    <meta
+      name="description"
+      content="Jogo grátis de sobrevivência zumbi no navegador do celular. Fortifique a casa, aguente a horda e veja quantos dias você dura num bairro brasileiro."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Último Quarteirão" />
+    <meta
+      property="og:description"
+      content="Quantos dias você aguenta? Sobrevivência zumbi grátis, direto no celular."
+    />
+    <meta property="og:url" content="https://ultimo-quarteirao.d4vidmenezes.workers.dev/" />
+    <meta
+      property="og:image"
+      content="https://ultimo-quarteirao.d4vidmenezes.workers.dev/icons/capa.jpg"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="icons/icon-192.png" />
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/ui.css" />
   </head>
@@ -211,9 +229,10 @@
       <p>O celular ficou sem memória de vídeo. Sua partida foi salva.</p>
       <button id="lostBtn">Voltar pro jogo</button>
     </div>
+    <div id="building" hidden>Montando o bairro…</div>
     <div id="screen">
       <div>
-        <h1><span>Último</span> Quarteirão <small>beta 0.20</small></h1>
+        <h1><span>Último</span> Quarteirão <small>beta 0.21</small></h1>
         <p id="tagline">Sobreviva o máximo de dias num bairro cercado.</p>
         <p id="beta">Versão beta, em desenvolvimento: pode ter bugs. Achou um? Manda um print.</p>
         <section id="vHome">
@@ -334,6 +353,9 @@
     <script src="js/menu.js"></script>
     <script src="js/story.js"></script>
     <script src="js/craft.js"></script>
+    <script src="js/horde.js"></script>
+    <script src="js/ghost.js"></script>
+    <script src="js/marks.js"></script>
     <script src="js/records.js"></script>
     <script src="js/intro.js"></script>
     <script src="js/main.js"></script>

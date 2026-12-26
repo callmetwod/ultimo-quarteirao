@@ -106,11 +106,19 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Voltar pro menu pelo pause
 - [x] Tela própria pra criar, saque rápido (costas e cintura) e doze com chumbos
 
+## Beta 0.21 · Hordas, volta dos mortos e vozes
+
+- [x] Horda em noites pares (dias 2, 4, 6...), de um lado só, com aviso no rádio antes de anoitecer
+- [x] Fome, sede e infecção apertam mais a cada dia
+- [x] Quem morre volta como zumbi, com as coisas da partida anterior
+- [x] Vozes no rádio, na Dona Cida e no Seu Bento (ver docs/VOZES.md)
+- [x] Marcas dos vídeos no mapa, liberadas só na data de cada episódio
+- [x] Revisão geral: erro na virada do dia e ao bater em gente amiga, aviso da horda em toda partida, memória
+      de vídeo liberada ao recomeçar, menu e pausa inteiros com o celular deitado, prévia do link nas redes
+
 ## Próximas etapas
-- [ ] Sobrevivência difícil no bairro: fome, infecção, base e hordas
-- [ ] Morte com replay: o personagem vira zumbi carregando a mochila
-- [ ] Marcas dos vídeos no mapa
-- [ ] Vozes no rádio e nos vizinhos (falas curtas)
+
+- [ ] Ajustar a dificuldade das hordas com o retorno de quem joga
 - [ ] Mapa da roça e, por último, a cidade grande
 
 ## 1.0 · Acabamento

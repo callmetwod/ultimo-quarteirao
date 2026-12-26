@@ -124,8 +124,7 @@ $('restart').onclick = () => {
     return;
   }
   clearSave();
-  reset();
-  start();
+  restart();
 };
 // saiu do jogo (ligação, troca de app): pausa sozinho
 document.addEventListener('visibilitychange', () => document.hidden && pause());

@@ -33,6 +33,10 @@ const VALUE = {
   luvas: 6,
   escolar: 12,
   trilha: 28,
+  pistola: 40,
+  espingarda: 45,
+  municao: 8,
+  cartucho: 8,
 };
 const NAMES = [
   'Caio',
@@ -66,6 +70,8 @@ let survivors = [],
 
 const valueOf = (it) => (spoiled(it) ? 1 : VALUE[it.id] || 1);
 const sellValue = (it) => Math.max(1, Math.floor(valueOf(it) * 0.7));
+// quem já machucou gente boa não é mais bem recebido
+const outcast = () => P.rep <= -2;
 const alive = () => survivors.filter((s) => !s.dead);
 /* moradores fixos, os mesmos dos vídeos. A chave marca no save que já entraram na partida */
 const RESIDENTS = {
@@ -188,6 +194,11 @@ function spawnSurvivors() {
     items: ['feijao', 'atadura', 'galao'].map(mk),
   });
 }
+// arma de fogo, munição, silenciador e livro só se acham procurando: viajante não carrega
+const travelerItems = () =>
+  Object.keys(VALUE).filter(
+    (id) => !D[id].gun && !D[id].book && !['municao', 'cartucho', 'silenciador'].includes(id),
+  );
 // gente nova chega de tempos em tempos
 function newSurvivor() {
   if (alive().filter((s) => !resident(s.name)).length >= 3) return;
@@ -204,7 +215,7 @@ function newSurvivor() {
       mood: bad || outcast() ? 'hostile' : 'friendly',
       weapon:
         bad && Math.random() < 0.4 ? 'pistola' : pick(['faca', 'taco', 'martelo', 'pedecabra']),
-      items: [0, 1, 2, 3].map(() => mk(pick(Object.keys(VALUE)))).filter((it) => !it.inv),
+      items: [0, 1, 2, 3].map(() => mk(pick(travelerItems()))).filter((it) => !it.inv),
     });
     return;
   }
@@ -319,7 +330,10 @@ function survivorTick(s, dt) {
       threat.hp -= D[s.weapon] ? D[s.weapon].dmg : 10;
       threat.stun = 0.5;
       snd('hit', near(s, 16) * 0.7);
-      if (threat.hp <= 0) threat.dead = 0.001;
+      if (threat.hp <= 0) {
+        threat.dead = 0.001; // não conta pro seu placar
+        if (threat.ghost) ghostFell(threat);
+      }
       arm = -2.2;
     }
   } else if (s.weapon == 'pistola' && s.mood == 'hostile' && s.seen > 0 && d < 12 && sees(s, P)) {

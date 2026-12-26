@@ -1,0 +1,24 @@
+# Vozes do jogo
+
+Geradas no ElevenLabs (modelo `eleven_v4`, português). Ficam em `public/sounds/voz/`, mono 64 kbps.
+O filtro de radinho é aplicado pelo jogo, não pelo arquivo.
+
+| Arquivo | Quem | Voz (voice_id) | Fala |
+| --- | --- | --- | --- |
+| `radio1` | Rádio | Morais, da biblioteca (`Pm9Aa0heahVsOV1pyv8B`) | Atenção... esta é uma mensagem gravada. Permaneça em casa e aguarde. |
+| `radio2` | Rádio | idem | Se alguém ainda escuta isso: ferva a água antes de beber. |
+| `radio3` | Rádio | idem | Eles seguem barulho. Gerador ligado é sino de igreja. |
+| `radio4` | Rádio | idem | Vi fumaça pros lados do bairro de baixo. Se for gente, cuidado. |
+| `radio5` | Rádio | idem | Quem for mordido... não esconda. |
+| `radio6` | Rádio | idem | O Seu Bento ainda troca mercadoria, lá pro lado da roça, a oeste. |
+| `radio7` | Rádio | idem | Atenção: um bando grande se movendo. Hoje à noite, tranquem tudo. |
+| `cida` | Dona Cida | Edna, da biblioteca (`FrCDCQwye0euHmliGxP9`) | Ô, menino! Fecha essa porta. Toma, leva essa marmita. |
+| `bento` | Seu Bento | Seu Bento - velho mineiro (`2da4jTJnVFAilKWT8k9A`, só na conta do projeto) | Chega mais, uai. Aqui é na troca. Fiado só amanhã. |
+
+## Como adicionar uma fala
+
+1. Gerar o áudio (várias falas da mesma voz numa geração só, com `[long pause]` entre elas, e cortar depois).
+2. Salvar em `public/sounds/voz/nome.mp3`.
+3. Incluir o nome em `VOICE_FILES` (`public/js/audio.js`) e a legenda em `VOICES` (`public/js/radio.js`).
+
+A legenda precisa ser igual ao texto do jogo, com as aspas. Fala sem áudio continua aparecendo só em texto.

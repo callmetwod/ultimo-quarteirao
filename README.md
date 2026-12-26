@@ -5,10 +5,10 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 
 **[Jogar no celular](https://ultimo-quarteirao.d4vidmenezes.workers.dev/)**
 
-| | |
-| --- | --- |
-| ![Zumbis na rua](docs/prints/rua.jpg) | ![Geladeira aberta](docs/prints/geladeira.jpg) |
-| ![Dentro de casa](docs/prints/casa.jpg) | ![Mapa do bairro](docs/prints/mapa.jpg) |
+|                                         |                                                |
+| --------------------------------------- | ---------------------------------------------- |
+| ![Zumbis na rua](docs/prints/rua.jpg)   | ![Geladeira aberta](docs/prints/geladeira.jpg) |
+| ![Dentro de casa](docs/prints/casa.jpg) | ![Mapa do bairro](docs/prints/mapa.jpg)        |
 
 ## O que já tem
 
@@ -46,23 +46,33 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
 ### Dificuldade e criação (beta 0.20)
 
 - Pouca coisa nos móveis e nada pra comer em casa: tem que sair.
-- Lençol e moletom rasgam na mão; jeans, cargo e jaqueta só com faca.
+- Lençol e moletom rasgam na mão; jeans e cargo só com faca.
 - Duas tiras de pano viram atadura. Outras receitas vêm de livros: delegacia (silenciador de
   garrafa), posto de saúde (kit médico) e a Venda do Seu Bento (água filtrada e fervida).
 - Recordes com nome no aparelho e um ranking mundial (`src/worker.js`, banco D1). Cada aparelho tem
   uma linha, com a melhor partida. É um placar de brincadeira: dá pra trapacear.
 - Botões **1** e **2** sacam a arma das costas e a da cintura (teclas 1 e 2 no computador).
 
+### Hordas, volta e vozes (beta 0.21)
+
+- **Horda** nas noites de dia par: vem de um lado, sabe onde você está e derruba porta, janela e tapume.
+  Perto do rádio, o locutor avisa no fim da tarde; longe dele, o personagem percebe.
+- **Cada dia cobra mais:** fome e sede caem mais rápido e a mordida dá menos tempo.
+- **Você volta:** quem morre fica andando pelo bairro com as suas coisas. Derrube pra recuperar.
+- **Vozes** no rádio e nos vizinhos ([como são feitas](docs/VOZES.md)).
+- **Rastros dos vídeos:** bilhetes e objetos aparecem no mapa conforme os episódios vão ao ar.
+- No carregamento, um minijogo de tiro na cabeça; com o celular em pé, a câmera fica mais afastada.
+
 ## Controles
 
-| Ação | Toque | Teclado |
-| --- | --- | --- |
-| Andar | Joystick | `W` `A` `S` `D` |
-| Câmera | Arrastar a tela | Setas |
-| Atacar / Empurrar | Botões | `Espaço` / `F` |
-| Usar / Largar | Botões | `E` / `G` |
-| Mochila | Botão | `I` |
-| Pausa | Botão | `P` / `Esc` |
+| Ação              | Toque           | Teclado         |
+| ----------------- | --------------- | --------------- |
+| Andar             | Joystick        | `W` `A` `S` `D` |
+| Câmera            | Arrastar a tela | Setas           |
+| Atacar / Empurrar | Botões          | `Espaço` / `F`  |
+| Usar / Largar     | Botões          | `E` / `G`       |
+| Mochila           | Botão           | `I`             |
+| Pausa             | Botão           | `P` / `Esc`     |
 
 ## Rodando localmente
 
@@ -77,22 +87,27 @@ npx wrangler dev          # ou: python3 -m http.server -d public
 ```
 public/
   index.html
-  css/style.css
+  css/           style.css (base) e ui.css (menus, controles e painéis)
   js/            scripts na ordem em que o index.html carrega
     chunks.js    blocos do mapa, nível de detalhe e colisão por células
     outer.js     área nova do mapa: bairro novo, vila, roça e a venda
     craft.js     rasgar, criar e livros
     records.js   recordes e ranking mundial
     intro.js     minijogo do carregamento e cena de abertura
+    horde.js     hordas das noites pares
+    ghost.js     o personagem que morreu volta como zumbi
+    marks.js     rastros dos vídeos no mapa, por data
+    radio.js     rádio, legendas e vozes
   icons/
-  sounds/        efeitos CC0
+  sounds/        efeitos CC0 e vozes (sounds/voz)
+src/             Worker do ranking e o esquema do banco
 docs/            prints e notas técnicas
-wrangler.jsonc   deploy no Cloudflare Workers (site estático)
+wrangler.jsonc   deploy no Cloudflare Workers (site, Worker e banco D1)
 ```
 
 ## Tecnologias
 
-JavaScript puro, [Three.js](https://threejs.org/) r128, Web Audio API e Cloudflare Workers.
+JavaScript puro, [Three.js](https://threejs.org/) r128, Web Audio API, Cloudflare Workers e D1.
 
 ## Fluxo de trabalho
 
@@ -111,7 +126,8 @@ Veja [CREDITS.md](CREDITS.md).
 
 ## Licença
 
-Código sob a [licença MIT](LICENSE). Os sons são CC0, listados nos créditos.
+Código sob a [licença MIT](LICENSE). Os efeitos sonoros são CC0 e as vozes foram geradas no ElevenLabs
+(ver créditos).
 
 ---
 
