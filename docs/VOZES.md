@@ -12,6 +12,9 @@ O filtro de radinho é aplicado pelo jogo, não pelo arquivo.
 | `radio5` | Rádio | idem | Quem for mordido... não esconda. |
 | `radio6` | Rádio | idem | O Seu Bento ainda troca mercadoria, lá pro lado da roça, a oeste. |
 | `radio7` | Rádio | idem | Atenção: um bando grande se movendo. Hoje à noite, tranquem tudo. |
+| `radio8` | Rádio | idem | Tem um helicóptero rodando o bairro. Entra em casa e fica quieto, que o barulho chama eles. |
+| `radio9` | Rádio | idem | Atenção: o exército largou uma caixa de suprimentos. Quem for buscar, não vai achando que está sozinho. |
+| `radio10` | Rádio | idem | A usina parou. Não tem mais luz no bairro. |
 | `cida` | Dona Cida | Edna, da biblioteca (`FrCDCQwye0euHmliGxP9`) | Ô, menino! Fecha essa porta. Toma, leva essa marmita. |
 | `cida2` | Dona Cida (a partir do ep. 2) | idem | Meu remédio de pressão ficou lá em casa... Cê busca pra mim? |
 | `cida3` | Dona Cida (a partir do ep. 3) | idem | Tem um Fusca ali fora. É só a febre, menino. Já passa. |

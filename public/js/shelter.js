@@ -33,8 +33,8 @@ let fixtures = [],
   gen = null,
   lamp = null,
   genT = 0;
-// o gerador só alimenta a casa do abrigo, que fica do lado dele
-const powered = (o) => gen && gen.on && houseAt(o.x, o.z) === 0;
+// a luz da rua dura até um dia sorteado; o gerador só alimenta a casa do abrigo, que fica do lado dele
+const powered = (o) => powerOn() || !!(gen && gen.on && houseAt(o.x, o.z) === 0);
 
 function fixture(fix, x, z, size) {
   const g = new THREE.Group();
@@ -107,7 +107,7 @@ function useGen() {
 }
 const lighter = () => carried().find((i) => i.id == 'isqueiro');
 const RECIPES = [
-  { out: 'agua', need: ['suja'], info: 'ferve a água da torneira ou da chuva' },
+  { out: 'agua', need: ['suja'], info: 'ferve a água da chuva' },
   { out: 'arrozc', need: ['arroz', 'agua'], give: ['garrafa'] },
   { out: 'feijaoq', need: ['feijao'] },
   {
@@ -192,15 +192,32 @@ function drawCook() {
     };
   }
 }
-function fillBottle() {
+/* troca uma garrafa vazia por uma cheia; devolve se deu */
+function fillBottle(id, text) {
   const bottle = carried().find((i) => i.id == 'garrafa');
-  if (!bottle) return say('Precisa de uma garrafa vazia');
+  if (!bottle) return void say('Precisa de uma garrafa vazia');
   removeFromMe(bottle);
-  const it = mk('suja');
+  const it = mk(id);
   if (!take(it)) dropItem(it, P.x, P.z);
   snd('pick', 0.6, 0.7);
-  say('Água da chuva. Ferva antes de beber');
+  say(text);
   refreshLook();
+  return true;
+}
+/* barril: tem fim, e só a chuva enche de novo */
+function fillRain(o) {
+  const n = fixtures.filter((f) => f.fix == 'barrel').indexOf(o),
+    left = P.ev.barrels;
+  if (!left[n]) return say('O barril secou. Espere chover');
+  if (fillBottle('suja', 'Água da chuva. Ferva antes de beber')) left[n]--;
+}
+/* uma em cada três corre, sorteadas por partida. A do abrigo sempre começa seca */
+const tapRuns = (o) => houseAt(o.x, o.z) != 0 && speck(o.x, o.z, P.ev.seed) < 0.34;
+/* torneira: água limpa enquanto a rua ainda tem */
+function fillTap(o) {
+  if (!waterOn()) return say('A torneira está seca');
+  if (!tapRuns(o)) return say('Esta aqui já secou. Tente em outra casa');
+  fillBottle('agua', 'Água limpa. Aproveite enquanto a rua tem');
 }
 
 function addTrap(x, z, uses, kind = 'trap') {

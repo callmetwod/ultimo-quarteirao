@@ -6,8 +6,20 @@ let compassKey = '';
 function hudTick() {
   // ângulo olhando pra frente: norte é -z, leste é +x
   const bearing = (dx, dz) => Math.atan2(dx, -dz),
+    crates = crateMarks(),
     look = bearing(Math.sin(camYaw), Math.cos(camYaw)),
-    key = look.toFixed(2) + '|' + (P.x | 0) + '|' + (P.z | 0) + '|' + P.base + '|' + P.seen.length;
+    key =
+      look.toFixed(2) +
+      '|' +
+      (P.x | 0) +
+      '|' +
+      (P.z | 0) +
+      '|' +
+      P.base +
+      '|' +
+      P.seen.length +
+      '|' +
+      crates.length;
   if (key == compassKey) return;
   compassKey = key;
   const W = 440,
@@ -39,11 +51,18 @@ function hudTick() {
       z: seen ? (h.z0 + h.z1) / 2 : v.z,
     };
   }).filter((m) => m.name);
+  for (const b of crates) marks.push({ name: 'Caixa', seen: true, crate: true, x: b.x, z: b.z });
   let best = null;
   for (const m of marks) {
     const x = at(bearing(m.x - P.x, m.z - P.z));
     if (x < 30 || x > W - 30) continue;
-    g.fillStyle = m.name == 'Base' ? '#8fd08a' : m.seen ? '#d9b46a' : '#8a867c';
+    g.fillStyle = m.crate
+      ? '#ff5a45'
+      : m.name == 'Base'
+        ? '#8fd08a'
+        : m.seen
+          ? '#d9b46a'
+          : '#8a867c';
     g.beginPath();
     g.moveTo(x, 30);
     g.lineTo(x + 6, 36);

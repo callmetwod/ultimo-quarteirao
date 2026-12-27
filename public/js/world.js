@@ -227,6 +227,17 @@ const KIND = {
     empty: 0.65,
     loot: ['barra', 'agua', 'faca', 'feijao'],
   },
+  // só aparece no meio da partida (ver events.js)
+  militar: {
+    n: 'Caixa do exército',
+    w: 1,
+    h: 0.8,
+    c: 0x4b5a35,
+    cap: 30,
+    grid: [6, 5],
+    empty: 1,
+    loot: [],
+  },
 };
 function furniture(kind, x, z, face, must, glass) {
   const k = KIND[kind],
@@ -500,6 +511,7 @@ function* build() {
   seed = 7;
   fixtures = [];
   homeDecor = [];
+  cars = [];
   box(2 * N + 14, 0.2, 2 * N + 14, 0x3f4a30, 0, -0.11, 0);
   box(4, 0.02, 2 * N, 0x2e3033, 0, 0.005, 0);
   box(2 * N, 0.02, 3, 0x2e3033, 0, 0.008, 2);

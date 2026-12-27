@@ -13,6 +13,8 @@ const RADIO = [
   '"…na delegacia e no posto de saúde ficaram uns cadernos que valem ouro…"',
   '"…lençol na janela. Se não te veem, não te procuram…"',
   '"…o Seu Bento ainda troca mercadoria, lá pro lado da roça, a oeste…"',
+  '"…encha garrafa enquanto a torneira ainda corre. Uma hora ela para…"',
+  '"…a usina tá por um fio. Sem luz, geladeira vira armário…"',
 ];
 /* fala -> arquivo em sounds/voz/. Quem não está aqui fica só na legenda */
 const VOICES = {
@@ -23,6 +25,11 @@ const VOICES = {
   [RADIO[4]]: 'radio5',
   [RADIO[9]]: 'radio6',
   '"Atenção: um bando grande se movendo. Hoje à noite, tranquem tudo."': 'radio7',
+  '"Tem um helicóptero rodando o bairro. Entra em casa e fica quieto, que o barulho chama eles."':
+    'radio8',
+  '"Atenção: o exército largou uma caixa de suprimentos. Quem for buscar, não vai achando que está sozinho."':
+    'radio9',
+  '"A usina parou. Não tem mais luz no bairro."': 'radio10',
   '"Ô, menino! Fecha essa porta. Toma, leva essa marmita."': 'cida',
   ['"' + CIDA_STAGES[1].hello + '"']: 'cida2',
   ['"' + CIDA_STAGES[2].hello + '"']: 'cida3',

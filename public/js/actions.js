@@ -435,7 +435,7 @@ function label(t) {
   if (k == 'fix') {
     if (o.fix == 'mark') return 'Olhar';
     if (o.fix == 'stove') return 'Cozinhar';
-    if (o.fix == 'barrel') return 'Encher garrafa';
+    if (o.fix == 'barrel' || o.fix == 'tap') return 'Encher garrafa';
     if (P.hands.some((i) => i && i.id == 'galao')) return 'Abastecer';
     return gen.on ? 'Desligar gerador' : 'Ligar gerador';
   }
@@ -494,7 +494,7 @@ function use() {
   else if (k == 'mend') mend(o);
   else if (k == 'sofa') goToSleep();
   else if (k == 'fix')
-    ({ stove: openCook, barrel: fillBottle, gen: useGen, mark: readMark })[o.fix](o);
+    ({ stove: openCook, barrel: fillRain, tap: fillTap, gen: useGen, mark: readMark })[o.fix](o);
   else if (k == 'drop') {
     if (take(o.it)) {
       unDrop(o);

@@ -375,6 +375,7 @@ function decor(type, x, z, face = 0, color = 0x8a3a4a) {
   const key = n >= 0 ? n : chunkKey(x, z); // fora de casa, um por bloco
   (decorGroups[key] || (decorGroups[key] = new THREE.Group())).add(g);
   if (!d) return;
+  if (type == 'pia') fixtures.push({ fix: 'tap', x, z });
   const turned = Math.abs(Math.sin(face)) > 0.5;
   solid({
     decor: type,

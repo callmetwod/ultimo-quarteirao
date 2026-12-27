@@ -1,4 +1,4 @@
-// Ranking mundial do Último Quarteirão. Só existe /api/ranking; o resto é o site estático.
+// Ranking mundial (/api/ranking) e aviso de erro (/api/erro) do Último Quarteirão. O resto é o site estático.
 // É um placar de brincadeira: o número vem do aparelho do jogador, então dá pra trapacear.
 
 const json = (data, status = 200) =>
@@ -22,9 +22,37 @@ async function list(env, player) {
   return results.map(({ player: p, ...r }) => ({ ...r, you: p === player }));
 }
 
+/* erro repetido só aumenta a conta. Com 300 erros diferentes guardados, para de aceitar novos */
+async function saveError(request, env) {
+  if (request.method !== 'POST') return json({ error: 'método' }, 405);
+  const text = await request.text();
+  if (text.length > 2000) return json({ error: 'grande demais' }, 413);
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch (e) {
+    return json({ error: 'json' }, 400);
+  }
+  const clip = (v, max) => String(v || '').slice(0, max),
+    version = clip(body?.version, 20),
+    msg = clip(body?.msg, 200);
+  if (!version || !msg) return json({ error: 'dados' }, 400);
+  await env.DB.prepare(
+    `INSERT INTO errors (version, msg, at, browser)
+     SELECT ?1, ?2, ?3, ?4
+     WHERE (SELECT COUNT(*) FROM errors) < 300
+        OR EXISTS (SELECT 1 FROM errors WHERE version = ?1 AND msg = ?2)
+     ON CONFLICT(version, msg) DO UPDATE SET times = times + 1, last = datetime('now')`,
+  )
+    .bind(version, msg, clip(body.at, 600), clip(request.headers.get('User-Agent'), 200))
+    .run();
+  return json({ ok: true });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/erro') return saveError(request, env);
     if (url.pathname !== '/api/ranking') return env.ASSETS.fetch(request);
     if (request.method === 'GET') return json(await list(env, url.searchParams.get('p')));
     if (request.method !== 'POST') return json({ error: 'método' }, 405);

@@ -106,7 +106,20 @@ function drawMap() {
     g.fillText(label, tx, ty);
   });
   g.setLineDash([]);
-  g.fillStyle = '#c0392b';
+  g.fillStyle = g.strokeStyle = '#c0392b';
+  // caixa do exército: um X, até você esvaziar
+  g.lineWidth = 2.5;
+  for (const b of crateMarks()) {
+    const x = px(b.x),
+      z = px(b.z);
+    g.beginPath();
+    g.moveTo(x - 5, z - 5);
+    g.lineTo(x + 5, z + 5);
+    g.moveTo(x + 5, z - 5);
+    g.lineTo(x - 5, z + 5);
+    g.stroke();
+    g.fillText('Caixa', x, z - 8);
+  }
   g.save();
   g.translate(px(P.x), px(P.z));
   g.rotate(-P.yaw);

@@ -11,7 +11,7 @@ const itemName = (it) =>
     ? ' · estado ' + Math.ceil((it.dur / D[it.id].dur) * 100) + '%'
     : '');
 
-// geladeira só conserva com o gerador ligado na casa dela
+// geladeira só conserva com luz: a da rua, enquanto dura, ou o gerador na casa dela
 function ageItem(it, dt) {
   if (D[it.id].spoil) it.age = (it.age || 0) + dt;
   if (it.inv) it.inv.forEach((i) => ageItem(i, dt));

@@ -43,6 +43,7 @@ function update(dt) {
   if (raining) sun.intensity *= 0.5;
   if (gen.on) lamp.intensity = 1.1 - light * 0.75; // de dia a lâmpada quase some
   hordeTick(dt);
+  eventsTick(dt);
   spawnT -= dt;
   if (spawnT <= 0) {
     spawnT = night ? 7 : 22;
@@ -432,7 +433,9 @@ function draw(dt) {
   }
   const here = roomOf(P.x, P.z),
     daylight = clamp(Math.sin(((time - 0.2) * Math.PI) / 0.62) * 1.6, 0, 1);
-  roomLight.intensity = here ? 0.16 + 0.5 * daylight : 0;
+  // com luz na rua, a lâmpada da casa clareia a noite
+  const bulb = here && powerOn() ? 0.75 : 0;
+  roomLight.intensity = here ? 0.16 + 0.5 * Math.max(daylight, bulb) : 0;
   if (here) roomLight.position.set((here.x0 + here.x1) / 2, WH - 0.45, (here.z0 + here.z1) / 2);
   C.lookAt(camAt);
   if (shakeAmount) {
@@ -506,6 +509,7 @@ function draw(dt) {
       : 'none';
   $('state').textContent = [
     hordeOn() ? 'HORDA' : '',
+    heli && !heli.leaving ? 'HELICÓPTERO' : '',
     P.inf ? 'INFECTADO ' + Math.ceil(P.inf) + 's' : '',
     P.bleed ? 'Sangrando' : '',
     P.scratch ? 'Arranhado' : '',
@@ -572,6 +576,7 @@ function step(t) {
     if (msgT > 0 && (msgT -= dt) <= 0) $('msg').textContent = '';
   }
   ambientTick(dt);
+  engineTick();
   radioTick(running && !paused ? dt : 0);
   draw(dt);
 }
@@ -583,7 +588,15 @@ function loop(t) {
     step(t);
   } catch (e) {
     console.error(e);
-    if (e.message != lastError) say('Deu um erro (' + e.message + '). Tira um print e me manda.');
+    if (e.message != lastError) {
+      const sent = reportError(e.message, e.stack);
+      say(
+        'Deu um erro (' +
+          e.message +
+          '). ' +
+          (sent ? 'Já me avisou.' : 'Tira um print e me manda.'),
+      );
+    }
     lastError = e.message;
   }
 }
@@ -675,6 +688,7 @@ function* resetSteps() {
   day = 1;
   spawnT = 30;
   camYaw = Math.PI;
+  eventsReset();
   yield* build();
   buildScenery();
   yield;
@@ -710,9 +724,8 @@ function homeTitle() {
   const b = +localStorage.getItem('uq_best');
   $('best').textContent = b ? 'Seu recorde: dia ' + b : '';
 }
-const installable = /\.(workers|pages)\.dev$/.test(location.hostname);
 function start() {
-  if (installable && matchMedia('(pointer:coarse)').matches)
+  if (online && matchMedia('(pointer:coarse)').matches)
     document.documentElement.requestFullscreen?.().catch(() => {});
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
@@ -746,5 +759,5 @@ const nextFrame = () => new Promise((done) => setTimeout(done, 30));
   loadingDone();
 })();
 
-if (installable && 'serviceWorker' in navigator)
+if (online && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('sw.js').catch(() => {});

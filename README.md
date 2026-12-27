@@ -65,6 +65,20 @@ pouco recurso, peso e espaço de verdade, e uma mordida significa o fim.
   episódio (`CIDA_STAGES`, em `survivors.js`).
 - No carregamento, um minijogo de tiro na cabeça; com o celular em pé, a câmera fica mais afastada.
 
+### Acontecimentos (beta 0.23)
+
+O jogo é sandbox, sem final: a graça é ver até que dia dá pra aguentar. Cada partida sorteia os seus (`events.js`):
+
+- **Luz e água da rua acabam** num dia que ninguém sabe. Até lá a geladeira conserva, a casa fica clara à noite e
+  uma em cada três torneiras corre. Depois, só gerador e barril, que tem fim e só enche com chuva.
+- **Alarme de carro:** puxa os zumbis pra onde o carro está. Pode abrir caminho ou cair do seu lado.
+- **Helicóptero** (do dia 3 em diante): roda em cima de você e atrai tudo. Escondido, ele te perde de vista.
+- **Caixa do exército** (do dia 2 em diante): item bom, marcado na bússola e no mapa. O tombo faz barulho, e
+  às vezes mais gente viu cair.
+
+**Aviso de erro:** quando o jogo quebra, ele manda a versão, a mensagem, o ponto do código e o navegador pro
+Worker (tabela `errors`). Não vai nome, recorde nem nada da partida.
+
 ## Controles
 
 | Ação              | Toque           | Teclado         |
@@ -97,12 +111,14 @@ public/
     records.js   recordes e ranking mundial
     intro.js     minijogo do carregamento e cena de abertura
     horde.js     hordas das noites pares
+    events.js    acontecimentos sorteados, luz e água da rua
+    errors.js    aviso automático de erro
     ghost.js     o personagem que morreu volta como zumbi
     marks.js     rastros dos vídeos no mapa, por data
     radio.js     rádio, legendas e vozes
   icons/
   sounds/        efeitos CC0 e vozes (sounds/voz)
-src/             Worker do ranking e o esquema do banco
+src/             Worker (ranking e aviso de erro) e o esquema do banco
 docs/            prints e notas técnicas
 wrangler.jsonc   deploy no Cloudflare Workers (site, Worker e banco D1)
 ```

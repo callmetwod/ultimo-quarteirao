@@ -26,7 +26,7 @@ const SOUNDS = {
   cabOpen: ['cabinet-open'],
   cabClose: ['cabinet-close'],
 };
-const VOICE_FILES = [1, 2, 3, 4, 5, 6, 7]
+const VOICE_FILES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   .map((i) => 'radio' + i)
   .concat('cida', 'cida2', 'cida3', 'bento');
 let AC;

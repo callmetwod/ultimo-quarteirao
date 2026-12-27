@@ -4,7 +4,7 @@
 const SAVE_KEY = 'uq_save';
 let loaded = false;
 const PLAYER =
-  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen cida bento books hordeDay hordeLeft hordeSide'.split(
+  'x z yaw hp food water hands wear kills st inf bleed run sneak sleep scratch sprain base rep seen cida bento books hordeDay hordeLeft hordeSide ev'.split(
     ' ',
   );
 
@@ -95,6 +95,7 @@ function restoreOld(s) {
   time = s.time;
   const { x, z, yaw, seen, base, ...mine } = s.player;
   Object.assign(P, mine);
+  P.ev = newEvents(day);
   refreshLook();
   marks();
   loaded = true;
@@ -107,6 +108,9 @@ function restore(s) {
   spawnT = s.spawnT;
   camYaw = s.camYaw;
   Object.assign(P, s.player);
+  // partida de antes dos acontecimentos: o sorteio começa a valer hoje
+  if (!s.player.ev) P.ev = newEvents(day);
+  restoreCrates(s.conts);
   for (const o of [...conts]) {
     const c = s.conts.find((c) => c.key === o.key);
     if (!c) {

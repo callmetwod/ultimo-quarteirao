@@ -458,7 +458,9 @@ function tree(x, z) {
   aabb(x, z, 0.6, 0.6, { sight: true });
 }
 
+let cars = []; // onde estão, pro alarme
 function car(x, z, color, type = 'sedan') {
+  cars.push({ x, z });
   carModel(x, z, color, type, 0);
   aabb(x, z, 2, 3, { sight: true });
 }
