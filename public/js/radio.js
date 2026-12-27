@@ -43,26 +43,86 @@ function hush() {
   } catch (e) {}
   voice = null;
 }
+/* rádio PX de caminhão: voz mais grossa e lenta, som espremido, estática por baixo, chiado ao
+   apertar e soltar o botão e o bipe do fim. Devolve { stop, time } */
+const PX_RATE = 0.91; // abaixo de 1 engrossa e envelhece a voz
+function pxRadio(ctx, buffer, out, volume, rate = PX_RATE) {
+  const t0 = ctx.currentTime + 0.02,
+    talk0 = t0 + 0.22,
+    talk1 = talk0 + buffer.duration / rate,
+    end = talk1 + 0.42,
+    node_ = (type, props) => {
+      const n = ctx.createBiquadFilter();
+      n.type = type;
+      for (const k in props) n[k].value = props[k];
+      return n;
+    },
+    chain = (...list) => list.reduce((a, b) => a.connect(b));
+  const src = ctx.createBufferSource(),
+    drive = ctx.createWaveShaper(),
+    level = ctx.createGain(),
+    master = ctx.createGain(),
+    curve = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) curve[i] = Math.tanh((i / 511.5 - 1) * 5);
+  drive.curve = curve;
+  src.buffer = buffer;
+  src.playbackRate.value = rate;
+  level.gain.value = 0.4;
+  master.gain.value = volume;
+  master.connect(out);
+  chain(
+    src,
+    node_('highpass', { frequency: 420 }),
+    node_('peaking', { frequency: 1500, Q: 0.8, gain: 7 }),
+    drive,
+    node_('highpass', { frequency: 380 }),
+    node_('lowpass', { frequency: 2700 }),
+    node_('lowpass', { frequency: 2900 }),
+    level,
+    master,
+  );
+  // estática: alta no aperto do botão, baixinha durante a fala, alta de novo ao soltar
+  const len = ctx.sampleRate * 2,
+    noise_ = ctx.createBuffer(1, len, ctx.sampleRate),
+    data = noise_.getChannelData(0);
+  for (let i = 0; i < len; i++)
+    data[i] = (Math.random() * 2 - 1) * (Math.random() < 0.0006 ? 3 : 0.7);
+  const hissing = ctx.createBufferSource(),
+    amount = ctx.createGain();
+  hissing.buffer = noise_;
+  hissing.loop = true;
+  amount.gain.setValueAtTime(0.5, t0);
+  amount.gain.setTargetAtTime(0.06, talk0 - 0.06, 0.03);
+  amount.gain.setValueAtTime(0.06, talk1);
+  amount.gain.setTargetAtTime(0.45, talk1 + 0.2, 0.01);
+  amount.gain.setTargetAtTime(0, end - 0.08, 0.02);
+  chain(hissing, node_('bandpass', { frequency: 1700, Q: 0.6 }), amount, master);
+  const beep = ctx.createOscillator(),
+    beepGain = ctx.createGain();
+  beep.frequency.value = 1050;
+  beepGain.gain.value = 0.11;
+  chain(beep, beepGain, master);
+  src.start(talk0);
+  hissing.start(t0);
+  hissing.stop(end);
+  beep.start(talk1 + 0.04);
+  beep.stop(talk1 + 0.17);
+  return { stop: () => master.disconnect(), time: end - ctx.currentTime };
+}
 /* toca a fala, se tiver voz; devolve quantos segundos dura */
 function talkOut(text, radio) {
   const buffer = AC && buffers['voz/' + VOICES[text]];
   if (!buffer) return 0;
   hush();
+  if (radio) {
+    voice = pxRadio(AC, buffer, AC.destination, 0.9 * opts.volume);
+    return voice.time;
+  }
   const src = AC.createBufferSource(),
     gain = AC.createGain();
   src.buffer = buffer;
   gain.gain.value = 0.9 * opts.volume;
-  if (radio) {
-    // som de radinho de pilha
-    const low = AC.createBiquadFilter(),
-      high = AC.createBiquadFilter();
-    low.type = 'highpass';
-    low.frequency.value = 450;
-    high.type = 'lowpass';
-    high.frequency.value = 3200;
-    src.connect(low).connect(high).connect(gain);
-  } else src.connect(gain);
-  gain.connect(AC.destination);
+  src.connect(gain).connect(AC.destination);
   src.start();
   voice = src;
   return buffer.duration;

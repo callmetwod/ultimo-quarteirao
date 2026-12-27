@@ -1,7 +1,8 @@
 # Vozes do jogo
 
 Geradas no ElevenLabs (modelo `eleven_v4`, português). Ficam em `public/sounds/voz/`, mono 64 kbps.
-O filtro de radinho é aplicado pelo jogo, não pelo arquivo.
+O efeito de rádio PX (voz mais grossa e lenta, estática, chiado do botão e bipe) é aplicado pelo jogo
+(`pxRadio`, em `radio.js`), não pelo arquivo: gravar a voz limpa.
 
 | Arquivo | Quem | Voz (voice_id) | Fala |
 | --- | --- | --- | --- |
