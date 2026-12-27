@@ -11,6 +11,8 @@
     <meta name="theme-color" content="#14171a" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Quarteirão" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <meta
       name="claude:search"
@@ -209,6 +211,18 @@
         <button>Pronto</button>
       </form>
     </div>
+    <div id="install" hidden role="dialog" aria-labelledby="instTitle">
+      <div>
+        <img src="icons/icon-192.png" alt="" width="64" height="64" />
+        <h2 id="instTitle">Instale o jogo</h2>
+        <p>
+          No navegador, as barras comem parte da tela. Instalado, ele abre em tela cheia e é grátis.
+        </p>
+        <ol id="instSteps"></ol>
+        <button id="instGo" hidden></button>
+        <button id="instNo" class="alt">Agora não</button>
+      </div>
+    </div>
     <div id="intro" hidden>
       <p id="introText" aria-live="polite"></p>
       <div>
@@ -231,7 +245,7 @@
     <div id="building" hidden>Montando o bairro…</div>
     <div id="screen">
       <div>
-        <h1><span>Último</span> Quarteirão <small>beta 0.23</small></h1>
+        <h1><span>Último</span> Quarteirão <small>beta 0.24</small></h1>
         <p id="tagline">Sobreviva o máximo de dias num bairro cercado.</p>
         <p id="beta">Versão beta, em desenvolvimento: pode ter bugs. Achou um? Manda um print.</p>
         <section id="vHome">
@@ -241,6 +255,7 @@
           <button id="recBtn" class="alt">Recordes</button>
           <button id="howBtn" class="alt">Como jogar</button>
           <button id="optBtn" class="alt">Opções</button>
+          <button id="instBtn" class="alt" hidden>Instalar o jogo</button>
         </section>
         <section id="vRec" hidden>
           <label>Seu nome <input id="playerName" maxlength="16" autocomplete="off" /></label>
@@ -358,6 +373,8 @@
     <script src="js/ghost.js"></script>
     <script src="js/marks.js"></script>
     <script src="js/records.js"></script>
+    <script src="js/visits.js"></script>
+    <script src="js/install.js"></script>
     <script src="js/intro.js"></script>
     <script src="js/main.js"></script>
     <script src="js/test.js"></script>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Painel · Último Quarteirão</title>
+    <style>
+      body {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 20px 16px 48px;
+        background: #14171a;
+        color: #e9e6dc;
+        font:
+          16px/1.4 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+      }
+      h2 {
+        margin: 28px 0 8px;
+        font-size: 16px;
+        color: #f4b62c;
+      }
+      small,
+      th {
+        color: #a5a196;
+        font-weight: 400;
+      }
+      #cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 8px;
+        margin-top: 16px;
+      }
+      #cards div {
+        padding: 12px;
+        background: #1f2328;
+      }
+      #cards b {
+        display: block;
+        font-size: 30px;
+        line-height: 1.1;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 88px 1fr 40px;
+        gap: 8px;
+        align-items: center;
+        margin: 5px 0;
+      }
+      .row i {
+        height: 16px;
+        background: #f4b62c;
+      }
+      .row span:last-child {
+        text-align: right;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        padding: 6px 8px;
+        border-bottom: 1px solid #2c3138;
+        text-align: right;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      #errors td {
+        white-space: normal;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Último Quarteirão</h1>
+    <small id="status">Carregando…</small>
+    <main hidden>
+      <div id="cards"></div>
+      <h2>Pessoas por dia</h2>
+      <div id="bars"></div>
+      <h2>Dia a dia</h2>
+      <div class="scroll">
+        <table id="days"></table>
+      </div>
+      <h2>De onde vieram (30 dias)</h2>
+      <div id="origins"></div>
+      <h2>Aparelho (30 dias)</h2>
+      <div id="os"></div>
+      <h2>Erros no jogo</h2>
+      <table id="errors"></table>
+    </main>
+    <script src="js/painel.js"></script>
+  </body>
+</html>

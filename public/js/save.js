@@ -71,12 +71,13 @@ function snapshot() {
 }
 function saveGame() {
   // no meio do agarrão ou arrastando móvel fica o último ponto salvo
-  if (!running || (grab && !grab.eating) || P.drag) return;
+  if (TESTING || !running || (grab && !grab.eating) || P.drag) return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot()));
   } catch (e) {}
 }
 function readSave() {
+  if (TESTING) return null;
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
     return s && s.v === 1 ? s : null;
@@ -85,6 +86,7 @@ function readSave() {
   }
 }
 function clearSave() {
+  if (TESTING) return;
   try {
     localStorage.removeItem(SAVE_KEY);
   } catch (e) {}

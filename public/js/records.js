@@ -24,6 +24,7 @@ function records() {
 }
 /* mais dias primeiro; no empate, quem derrubou mais */
 function addRecord(days, kills) {
+  if (TESTING) return 0;
   const entry = {
       name: playerName() || 'Sem nome',
       days,
@@ -107,7 +108,7 @@ $('playerName').oninput = () => setName($('playerName').value);
 
 /* primeira vez no aparelho: como te chamam? */
 function askName() {
-  if (playerName()) return;
+  if (playerName() || TESTING) return;
   $('hello').hidden = false;
   $('helloForm').onsubmit = (e) => {
     e.preventDefault();

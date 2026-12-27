@@ -3,6 +3,7 @@
 
 const GHOST_KEY = 'uq_ghost';
 function readGhost() {
+  if (TESTING) return null;
   try {
     return JSON.parse(localStorage.getItem(GHOST_KEY));
   } catch (e) {
@@ -10,6 +11,7 @@ function readGhost() {
   }
 }
 function writeGhost(g) {
+  if (TESTING) return;
   try {
     if (g) localStorage.setItem(GHOST_KEY, JSON.stringify(g));
     else localStorage.removeItem(GHOST_KEY);

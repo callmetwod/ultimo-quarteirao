@@ -129,6 +129,13 @@ Novidades entram pela `dev` e são testadas no celular antes de irem pra `main`.
 - [x] Alarme de carro, helicóptero e caixa do exército
 - [ ] Saqueadores rondando a casa, temporal e pedido de socorro
 
+## Beta 0.24 · Dublagem e números
+
+- [x] Abertura, tutorial, rádio e vizinhos com voz
+- [x] Convite pra instalar no Android e no iPhone
+- [x] Contador de acessos com painel
+- [x] Central de testes na dev
+
 ## Caminho pra 1.0
 
 O jogo é sandbox: não tem final nem missão obrigatória. A graça é ver até que dia dá pra aguentar, morrer e tentar

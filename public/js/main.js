@@ -563,6 +563,7 @@ function step(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0);
   last = t;
   if (running && !paused) {
+    playedFor += dt;
     // dormindo, o tempo passa acelerado, com os zumbis andando do mesmo jeito
     for (let i = sleeping ? 10 : 1; i > 0 && running; i--) {
       update(sleeping ? 0.05 : dt);
@@ -736,12 +737,18 @@ function start() {
   $('screen').style.display = 'none';
   document.body.classList.remove('menu');
   running = true;
+  countVisit({ plays: 1 });
   startTutorial(!loaded);
   const ghost = readGhost();
   spawnGhost();
-  say(loaded ? 'Jogo carregado. Dia ' + day : 'Ache o galpão: lá tem martelo e pregos.');
-  if (!loaded && ghost)
-    speech('RÁDIO', 'Viram ' + ghost.name + ' andando feito um deles, ' + ghostWhere(ghost) + '.');
+  if (loaded) say('Jogo carregado. Dia ' + day);
+  else if (ghost) {
+    speech(
+      'RÁDIO',
+      'Viram um conhecido seu andando feito um deles. Ainda tá com a mochila nas costas.',
+    );
+    say(ghost.name + ', da outra partida, está ' + ghostWhere(ghost));
+  } else if (!tut && !TESTING) firstTip();
   loaded = false;
 }
 try {

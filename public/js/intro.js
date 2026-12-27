@@ -75,7 +75,7 @@ function loadingDone() {
   const leave = () => {
     clearTimeout(spawnTimer);
     $('loading').remove();
-    askName();
+    offerInstall(askName);
   };
   // quem está jogando decide quando sair; quem não tocou entra direto
   if (!played) return leave();
@@ -86,6 +86,8 @@ function loadingDone() {
 }
 scoreText();
 spawnHead();
+/* a abertura fala logo de cara: deixa as vozes dela já baixadas */
+for (const n of several('abre', 4)) fetch('sounds/voz/' + n + '.mp3').catch(() => {});
 /* uma dica enquanto o mapa é montado */
 $('loadTip').textContent = pick([
   'Agachado, eles quase não te ouvem.',
@@ -101,21 +103,21 @@ let cine = null,
   afterIntro = null;
 const SHOTS = [
   {
-    text: 'RÁDIO: "…Belo Horizonte está um caos. Não saiam de casa, repito, não saiam…"',
+    text: 'RÁDIO: "Belo Horizonte está um caos. Não saiam de casa. Repito: não saiam de casa!"',
     from: [-11.2, 1.7, -7.4],
     to: [-12.2, 1.35, -8],
     at: [-13.6, 0.9, -8.2],
   },
   {
-    text: 'Você obedeceu. Passou dias ouvindo gente se atacando na rua.',
+    text: 'Cê obedeceu. Passou dias ouvindo gente se atacar na rua.',
     from: [-7, 3.2, 7.5],
     to: [-3, 2.4, 6],
     at: [-9, 1, 2],
     street: true,
   },
-  { text: 'Hoje acabou a comida. A água, quase. Agora você TEM QUE sair.', pantry: true },
+  { text: 'Hoje acabou a comida. A água, quase. Agora cê TEM que sair.', pantry: true },
   {
-    text: 'Ande devagar e não faça barulho: eles seguem o som.',
+    text: 'Anda devagar e não faz barulho, que eles seguem o som.',
     from: [-10, 1.75, -10.9],
     to: [-10, 1.6, -10.4],
     at: [-10, 1.3, -9],
@@ -142,6 +144,9 @@ function shot(i) {
   const s = SHOTS[i];
   cine.i = i;
   cine.t = 0;
+  cine.until = 7; // fica mais, se a fala ainda não tiver acabado
+  cine.voiced = false;
+  hush();
   cine.from = s.from;
   cine.to = s.to;
   cine.at = s.at;
@@ -165,6 +170,12 @@ function shot(i) {
 }
 function cineTick(dt) {
   cine.t += dt;
+  // toca assim que o áudio tiver carregado
+  if (!cine.voiced && cine.t > 0.35) {
+    const long = playVoice('abre' + (cine.i + 1), cine.i == 0);
+    cine.voiced = long > 0;
+    cine.until = Math.max(6, cine.t + long + 0.7);
+  }
   const k = Math.min(1, cine.t / 6),
     mix = (a, b) => a + (b - a) * k;
   camPos.set(...cine.from.map((v, i) => mix(v, cine.to[i])));
@@ -183,7 +194,7 @@ function cineTick(dt) {
     });
   });
   // passa sozinho pra quem só quer assistir
-  if (cine.t > 7 && cine.i < SHOTS.length - 1) shot(cine.i + 1);
+  if (cine.t > cine.until && cine.i < SHOTS.length - 1) shot(cine.i + 1);
 }
 function showIntro(then) {
   afterIntro = then;
@@ -194,10 +205,12 @@ function showIntro(then) {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     AC.resume();
+    loadSounds();
   } catch (e) {}
   shot(0);
 }
 function endIntro() {
+  hush();
   cine.actors.forEach((a) => dispose(a.m));
   cine = null;
   pm.g.visible = true;

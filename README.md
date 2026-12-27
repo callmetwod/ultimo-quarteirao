@@ -79,6 +79,16 @@ O jogo é sandbox, sem final: a graça é ver até que dia dá pra aguentar. Cad
 **Aviso de erro:** quando o jogo quebra, ele manda a versão, a mensagem, o ponto do código e o navegador pro
 Worker (tabela `errors`). Não vai nome, recorde nem nada da partida.
 
+### Tudo com voz, instalação e números (beta 0.24)
+
+- **Dublado do começo ao fim:** Seu Bento narra a abertura e o tutorial; rádio e vizinhos falam sempre com voz.
+- **Convite pra instalar** na primeira visita pelo celular, com o passo a passo do aparelho (`install.js`).
+  Quem abre por dentro do TikTok ou do Instagram é levado pro navegador, que é onde dá pra instalar.
+- **Acessos por dia** (`visits.js`, tabela `visits`): um número sorteado por aparelho, o tipo de aparelho, de onde
+  veio, partidas, tempo jogado e maior dia. Sem nome e sem ligação com o ranking. `?de=tiktok` no link marca a
+  origem. O painel (`/painel`) só abre com chave.
+- **Central de testes:** no link da dev, `?teste` abre a lista e `?teste=horda` vai direto (`test.js`).
+
 ## Controles
 
 | Ação              | Toque           | Teclado         |
@@ -113,13 +123,16 @@ public/
     horde.js     hordas das noites pares
     events.js    acontecimentos sorteados, luz e água da rua
     errors.js    aviso automático de erro
-    test.js      botões de teste, só no link do dev com ?teste
+    test.js      central de testes, só no link do dev com ?teste
+    install.js   convite pra instalar
+    visits.js    contador de acessos
+    painel.js    painel de acessos (painel.html)
     ghost.js     o personagem que morreu volta como zumbi
     marks.js     rastros dos vídeos no mapa, por data
     radio.js     rádio, legendas e vozes
   icons/
   sounds/        efeitos CC0 e vozes (sounds/voz)
-src/             Worker (ranking e aviso de erro) e o esquema do banco
+src/             Worker (ranking, aviso de erro e acessos) e o esquema do banco
 docs/            prints e notas técnicas
 wrangler.jsonc   deploy no Cloudflare Workers (site, Worker e banco D1)
 ```

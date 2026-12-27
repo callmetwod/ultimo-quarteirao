@@ -26,19 +26,28 @@ const SOUNDS = {
   cabOpen: ['cabinet-open'],
   cabClose: ['cabinet-close'],
 };
-const VOICE_FILES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-  .map((i) => 'radio' + i)
-  .concat('cida', 'cida2', 'cida3', 'bento');
+const several = (name, n) => Array.from({ length: n }, (_, i) => name + (i + 1));
+// na ordem em que são precisas: a abertura e o tutorial vêm primeiro
+const VOICE_FILES = [
+  ...several('abre', 4),
+  ...several('tut', 6),
+  'galpao',
+  ...several('radio', 17),
+  ...['cida', 'cida2', 'cida3', 'bento'],
+  ...several('ele', 3),
+  ...several('ela', 3),
+];
 let AC;
 const buffers = {};
 let loading = false;
 function loadSounds() {
   if (loading || !AC) return;
   loading = true;
-  const files = Object.values(SOUNDS)
-    .flat()
-    .map((n) => [n, n + '.ogg'])
-    .concat(VOICE_FILES.map((n) => ['voz/' + n, 'voz/' + n + '.mp3']));
+  const files = VOICE_FILES.map((n) => ['voz/' + n, 'voz/' + n + '.mp3']).concat(
+    Object.values(SOUNDS)
+      .flat()
+      .map((n) => [n, n + '.ogg']),
+  );
   for (const [name, file] of files)
     fetch('sounds/' + file)
       .then((r) => r.arrayBuffer())

@@ -19,3 +19,18 @@ CREATE TABLE IF NOT EXISTS errors (
   last TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (version, msg)
 );
+
+-- acessos: uma linha por aparelho e por dia (who é um número sorteado, sem ligação com o ranking)
+CREATE TABLE IF NOT EXISTS visits (
+  day TEXT NOT NULL,      -- AAAA-MM-DD, horário de Brasília
+  who TEXT NOT NULL,
+  os TEXT NOT NULL,       -- android, iphone ou pc
+  app INTEGER NOT NULL,   -- 1 = abriu pelo ícone instalado
+  origin TEXT NOT NULL,   -- tiktok, instagram, site de onde veio... ou vazio
+  opens INTEGER NOT NULL,
+  plays INTEGER NOT NULL,
+  minutes REAL NOT NULL,
+  best INTEGER NOT NULL,  -- maior dia alcançado
+  PRIMARY KEY (day, who)
+);
+CREATE INDEX IF NOT EXISTS visits_who ON visits (who, day);

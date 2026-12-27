@@ -389,7 +389,13 @@ function survivorTick(s, dt) {
     // um de cada vez: espera o outro terminar de falar
     if (!s.met && !talk) {
       s.met = true;
-      speech(s.name, s.hello || 'Calma, não fui mordido. Quer trocar alguma coisa?');
+      speech(
+        s.name,
+        s.hello ||
+          'Calma, não fui mordid' +
+            (WOMEN.includes(s.name) ? 'a' : 'o') +
+            '. Quer trocar alguma coisa?',
+      );
       if (s.gift) dropItem(mk(s.gift), P.x, P.z);
       s.gift = null;
     }

@@ -65,13 +65,13 @@ function forgetTutorial() {
     localStorage.removeItem(TUT_KEY);
   } catch (e) {}
 }
-function startTutorial(fresh) {
+function startTutorial(fresh, force) {
   endTutorial();
   let done = false;
   try {
     done = !!localStorage.getItem(TUT_KEY);
   } catch (e) {}
-  if (done || !fresh) return;
+  if (!force && (done || !fresh || TESTING)) return;
   tut = { i: 0, walked: 0, turned: 0, used: false, x: P.x, z: P.z, yaw: camYaw };
   showStep();
 }
@@ -82,6 +82,7 @@ function showStep() {
   $('tutSkip').textContent = s.ok ? 'Entendi' : 'Pular tutorial';
   document.querySelectorAll('.hint').forEach((e) => e.classList.remove('hint'));
   if (s.el) $(s.el).classList.add('hint');
+  tut.voiced = narrate('tut' + (tut.i + 1));
 }
 function endTutorial() {
   tut = null;
@@ -94,12 +95,20 @@ function finishTutorial() {
     localStorage.setItem(TUT_KEY, '1');
   } catch (e) {}
 }
+/* depois do tutorial, ou direto pra quem já fez */
+function firstTip() {
+  hush();
+  say('Ache o galpão: lá tem martelo e pregos.');
+  narrate('galpao');
+}
 function tutorialTick() {
   if (!tut) return;
   tut.walked += Math.hypot(P.x - tut.x, P.z - tut.z);
   tut.turned += Math.abs(camYaw - tut.yaw);
   Object.assign(tut, { x: P.x, z: P.z, yaw: camYaw });
   const s = STEPS[tut.i];
+  // o áudio pode terminar de carregar depois que o passo já está na tela
+  tut.voiced = tut.voiced || narrate('tut' + (tut.i + 1));
   if (s.ok || !s.done(tut)) return;
   tut.i++;
   // o que foi feito antes da hora não conta pro próximo passo
@@ -107,7 +116,10 @@ function tutorialTick() {
   snd('pick', 0.4, 1.4);
   showStep();
 }
-$('tutSkip').onclick = finishTutorial;
+$('tutSkip').onclick = () => {
+  finishTutorial();
+  firstTip();
+};
 // na captura: antes do botão pegar o item e ele deixar de ser o alvo
 $('bUse').addEventListener(
   'pointerdown',

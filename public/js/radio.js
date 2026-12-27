@@ -23,7 +23,14 @@ const VOICES = {
   [RADIO[2]]: 'radio3',
   [RADIO[3]]: 'radio4',
   [RADIO[4]]: 'radio5',
+  [RADIO[5]]: 'radio11',
+  [RADIO[6]]: 'radio12',
+  [RADIO[7]]: 'radio13',
+  [RADIO[8]]: 'radio14',
   [RADIO[9]]: 'radio6',
+  [RADIO[10]]: 'radio15',
+  [RADIO[11]]: 'radio16',
+  '"Viram um conhecido seu andando feito um deles. Ainda tá com a mochila nas costas."': 'radio17',
   '"Atenção: um bando grande se movendo. Hoje à noite, tranquem tudo."': 'radio7',
   '"Tem um helicóptero rodando o bairro. Entra em casa e fica quieto, que o barulho chama eles."':
     'radio8',
@@ -34,6 +41,11 @@ const VOICES = {
   ['"' + CIDA_STAGES[1].hello + '"']: 'cida2',
   ['"' + CIDA_STAGES[2].hello + '"']: 'cida3',
   '"Chega mais, uai. Aqui é na troca. Fiado só amanhã."': 'bento',
+  // vizinhos comuns: [homem, mulher]
+  '"Calma, não fui mordido. Quer trocar alguma coisa?"': 'ele1',
+  '"Calma, não fui mordida. Quer trocar alguma coisa?"': 'ela1',
+  '"Larga tudo aí!"': ['ele2', 'ela2'],
+  '"Tá maluco?! Vai pagar por isso!"': ['ele3', 'ela3'],
 };
 let voice = null; // a fala que está tocando agora
 function hush() {
@@ -110,8 +122,12 @@ function pxRadio(ctx, buffer, out, volume, rate = PX_RATE) {
   return { stop: () => master.disconnect(), time: end - ctx.currentTime };
 }
 /* toca a fala, se tiver voz; devolve quantos segundos dura */
-function talkOut(text, radio) {
-  const buffer = AC && buffers['voz/' + VOICES[text]];
+function talkOut(text, who) {
+  const file = VOICES[text];
+  return playVoice(Array.isArray(file) ? file[+WOMEN.includes(who)] : file, who == 'RÁDIO');
+}
+function playVoice(file, radio) {
+  const buffer = AC && buffers['voz/' + file];
   if (!buffer) return 0;
   hush();
   if (radio) {
@@ -126,6 +142,14 @@ function talkOut(text, radio) {
   src.start();
   voice = src;
   return buffer.duration;
+}
+/* Seu Bento narrando a abertura e o tutorial. O texto já está na tela, e o rádio espera ele acabar.
+   Devolve false se o áudio ainda não carregou */
+let narrating = 0;
+function narrate(file) {
+  const time_ = playVoice(file, false);
+  narrating = time_ && time_ + 0.4;
+  return time_ > 0;
 }
 const EARSHOT = 6; // daqui pra fora não dá pra ouvir
 /* onde tem aparelho ligado: [x, z, virado pra] */
@@ -155,15 +179,16 @@ function radioSet(x, z, face) {
 }
 function radioReset() {
   hush();
-  radioT = radioShow = radioN = 0;
+  radioShow = radioN = narrating = 0;
+  radioT = 2.5; // dá tempo de as vozes baixarem
   talk = null;
   $('radio').hidden = true;
 }
 /* alguém falando: a fala passa na frente do rádio */
 function speech(who, text) {
   const line = '"' + text + '"';
-  radioShow = 0; // interrompe a fala que estava no rádio
-  talk = { who, text: line, t: Math.max(4.5, talkOut(line, who == 'RÁDIO') + 0.6) };
+  radioShow = narrating = 0; // interrompe o que estava falando
+  talk = { who, text: line, t: Math.max(4.5, talkOut(line, who) + 0.6) };
 }
 /* chiado curtinho de sintonia */
 function hiss() {
@@ -188,6 +213,15 @@ function caption(who, text) {
 }
 function radioTick(dt) {
   const el = $('radio');
+  if (cine) return; // a abertura cuida da própria voz
+  if (narrating > 0) {
+    narrating -= dt;
+    if (!running || paused) {
+      hush();
+      narrating = 0;
+    }
+    return void (el.hidden = true);
+  }
   if (!running || paused || sleeping || grab || openCont || bagOpen) {
     hush();
     return void (el.hidden = true);
@@ -197,7 +231,7 @@ function radioTick(dt) {
     talk = null;
   }
   // longe do aparelho não se ouve nada; chegando perto, sintoniza
-  if (!nearRadio()) {
+  if (!nearRadio() || tut) {
     if (radioShow > 0) hush(); // saiu de perto do aparelho
     radioShow = 0;
     radioT = 0.6;
@@ -207,7 +241,7 @@ function radioTick(dt) {
   if (radioShow > 0) radioShow -= dt;
   else if ((radioT -= dt) <= 0) {
     hiss();
-    radioShow = Math.max(7, talkOut(RADIO[radioN % RADIO.length], true) + 1);
+    radioShow = Math.max(7, talkOut(RADIO[radioN % RADIO.length], 'RÁDIO') + 1);
     radioT = 2;
     radioN++;
   }
