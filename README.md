@@ -113,6 +113,7 @@ public/
     horde.js     hordas das noites pares
     events.js    acontecimentos sorteados, luz e água da rua
     errors.js    aviso automático de erro
+    test.js      botões de teste, só no link do dev com ?teste
     ghost.js     o personagem que morreu volta como zumbi
     marks.js     rastros dos vídeos no mapa, por data
     radio.js     rádio, legendas e vozes
