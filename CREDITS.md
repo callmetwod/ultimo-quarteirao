@@ -1,7 +1,7 @@
 # Créditos
 
 Os efeitos sonoros são CC0 (domínio público). Os créditos são voluntários.
-As falas em `public/sounds/voz/` foram geradas no ElevenLabs (ver `docs/VOZES.md`).
+As falas em `public/sounds/voz/` foram geradas no ElevenLabs (elevenlabs.io) (ver `docs/VOZES.md`).
 
 | Arquivos | Pacote | Autor |
 | --- | --- | --- |
