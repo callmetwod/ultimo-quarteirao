@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A mecânica em voxel</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: linear-gradient(#34373c 0%, #4a4d51 45%, #77797a 72%, #5d6062 100%);
+        font:
+          600 15px system-ui,
+          sans-serif;
+        color: #e9e2cf;
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+      }
+      #b {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 10px;
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+      }
+      button {
+        font: inherit;
+        padding: 12px 14px;
+        border: 1px solid #555;
+        border-radius: 10px;
+        background: #24262b;
+        color: inherit;
+      }
+      button.on {
+        background: #c9b184;
+        color: #111;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="b"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="js/voxel-ref.js"></script>
+    <script src="js/voxel-mec.js"></script>
+    <script>
+      const VERSOES = {
+        1: { nome: '1 · Fiel' },
+        2: { nome: '2 · Adulta', cabeca: 0.84, perna: 1.14 },
+        3: {
+          nome: '3 · Dura',
+          cabeca: 0.84,
+          perna: 1.14,
+          olho: 'serio',
+          sujeira: true,
+          pele: 0xd8a27f,
+          boca: 0x8a4a40,
+        },
+      };
+      const R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      R.setPixelRatio(Math.min(devicePixelRatio, 2));
+      R.shadowMap.enabled = true;
+      R.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(R.domElement);
+      const S = new THREE.Scene(),
+        C = new THREE.PerspectiveCamera(18, 1, 1, 4000);
+      S.add(new THREE.HemisphereLight(0xe8edf5, 0x5a5048, 0.74));
+      const sol = new THREE.DirectionalLight(0xffeedb, 0.55);
+      sol.position.set(-90, 260, 220);
+      sol.castShadow = true;
+      sol.shadow.mapSize.set(2048, 2048);
+      sol.shadow.bias = -0.0008;
+      sol.shadow.radius = 5;
+      Object.assign(sol.shadow.camera, {
+        left: -110,
+        right: 110,
+        top: 190,
+        bottom: -90,
+        near: 10,
+        far: 800,
+      });
+      S.add(sol);
+      const frente = new THREE.DirectionalLight(0xfff0e0, 0.2);
+      frente.position.set(20, 20, 200);
+      S.add(frente);
+      const borda = new THREE.DirectionalLight(0xbfd0ee, 0.28);
+      borda.position.set(140, 90, -60);
+      S.add(borda);
+      const chao = new THREE.Mesh(
+        new THREE.PlaneGeometry(900, 900),
+        new THREE.ShadowMaterial({ opacity: 0.28 }),
+      );
+      chao.rotation.x = -Math.PI / 2;
+      chao.position.y = -8.05;
+      chao.receiveShadow = true;
+      S.add(chao);
+      const feitos = {};
+      let atual = null,
+        giro = 0,
+        ultimo = null,
+        alvo = 63;
+      function mostra(n) {
+        if (atual) S.remove(atual);
+        atual = feitos[n] || (feitos[n] = mecanica(VERSOES[n]).malha(1));
+        S.add(atual);
+        document
+          .querySelectorAll('button')
+          .forEach((b) => b.classList.toggle('on', b.dataset.n == n));
+        desenha();
+      }
+      function desenha() {
+        const w = innerWidth,
+          h = innerHeight,
+          a = w / h;
+        R.setSize(w, h);
+        C.aspect = a;
+        C.updateProjectionMatrix();
+        const t = Math.tan((C.fov * Math.PI) / 360),
+          d = Math.max(42 / (t * a), 76 / t);
+        C.position.set(0, alvo + d * 0.12, d);
+        C.lookAt(0, alvo, 0);
+        atual.rotation.y = giro;
+        R.render(S, C);
+      }
+      for (const n in VERSOES) {
+        const b = document.createElement('button');
+        b.textContent = VERSOES[n].nome;
+        b.dataset.n = n;
+        b.onclick = () => mostra(n);
+        document.getElementById('b').appendChild(b);
+      }
+      addEventListener('pointerdown', (e) => (ultimo = e.clientX));
+      addEventListener('pointerup', () => (ultimo = null));
+      addEventListener('pointermove', (e) => {
+        if (ultimo !== null)
+          ((giro += (e.clientX - ultimo) * 0.012), (ultimo = e.clientX), desenha());
+      });
+      addEventListener('resize', desenha);
+      mostra(1);
+    </script>
+  </body>
+</html>

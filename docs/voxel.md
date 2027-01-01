@@ -47,3 +47,9 @@ sombra suave, seguindo as referências que o David mandou em 01/01/2027. É só 
 - Custo: ~53 mil triângulos os três (com pedestal), perto de 10x o `voxPerson` (~1,7 mil cada).
 - Falta, se for aprovado: separar nas juntas pra animar, assar a textura (`Baker`) pra cortar triângulos e ter
   uma versão simples pra horda e pra longe.
+
+### A mecânica medida na referência (`voxel-mec.html`)
+
+O David achou os três bonecos infantis e pediu foco só na mecânica. Ela foi refeita com ~130 cubos de altura,
+modelada em coordenadas de pixel da própria referência, em três versões (fiel, adulta, dura). ~75 mil
+triângulos com o pedestal: serve pra estudo e close, ainda não pro jogo. Esperando o David escolher.
