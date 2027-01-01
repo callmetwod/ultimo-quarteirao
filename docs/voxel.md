@@ -33,13 +33,8 @@ interiores e portas em cubos, medir memória e tempo de carregamento no celular.
 | 9 quadras, 120 zumbis  | 44 fps    | 24 fps       |
 | 25 quadras, 120 zumbis | 40 fps    | 26 fps       |
 
-## A pegada sombria (`js/voxel-var.js`)
+## O boneco escolhido
 
-**Regra do estúdio: tudo em voxel** e **sem cara fofinha**. Referência do David: voxel magro e comprido,
-cabeça pequena, olho afundado, rosto com relevo, luz dura no fundo preto (só o jeito, não o personagem).
-
-- Cubo de 2,3 cm; o boneco tem uns 76 cubos de altura. Cada peça é uma pilha de fatias de largura inteira.
-- Feitos: o jogador e o zumbi, uns 2,5 mil triângulos cada, uma malha só.
-- Descartados: voxel miúdo com formas lisas (virava risco), blocos chanfrados ou pintados (não são voxel)
-  e os quatro de cara fofinha.
-- Falta, se aprovar: ferramentas na mão, troca de roupa, vizinhos, tipos de zumbi e o cenário no mesmo clima.
+**O voxel com barba (`voxPerson`)**, o dos botões "De hoje / Sem barba / Com barba". O David voltou pra ele
+depois de ver o detalhado, os quatro desenhos e a pegada sombria: todos descartados (ficam no histórico).
+Na jaqueta: tronco reto, cinto dando a volta e alças pintadas no peito.

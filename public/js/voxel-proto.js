@@ -496,14 +496,36 @@ function voxPerson(o, { fast = true } = {}) {
     for (const zz of [-4, 3]) if (t.has(x, 1, zz)) t.set(x, 1, zz, 0x2a2019);
   (t.set(-1, 1, 4, 0xb59a5a), t.set(0, 1, 4, 0xb59a5a));
   if (o.jacket) {
-    // pintada no próprio tronco (casca por cima atravessava o braço); a abertura fica um cubo pra dentro
-    for (const [x, y, zz] of [...t.m.values()]) if (y > 1) t.set(x, y, zz, o.jacket);
-    for (let y = 2; y < 20; y++) {
-      for (let x = -2; x < 2; x++) (t.del(x, y, 3), t.set(x, y, 2, o.shirt));
-      (t.set(-3, y, 3, dk(o.jacket, 1.22)), t.set(2, y, 3, dk(o.jacket, 1.22)));
+    // corpo reto, sem degrau dos lados; pintada no próprio tronco (casca por cima atravessava o braço)
+    for (const [x, y, zz] of [...t.m.values()]) {
+      if (x < -6 || x > 5) t.del(x, y, zz);
+      else if (y > 1) t.set(x, y, zz, o.jacket);
+      else t.set(x, y, zz, y ? 0x2a2019 : o.pants); // cinto dá a volta toda
     }
-    for (const x of [-6, -5, -4, 3, 4, 5])
-      (t.set(x, 7, 3, dk(o.jacket)), t.set(x, 2, 3, dk(o.jacket, 0.85)));
+    (t.set(-1, 1, 3, 0xb59a5a), t.set(0, 1, 3, 0xb59a5a));
+    const edge = dk(o.jacket, 1.18);
+    for (let y = 2; y < 20; y++) {
+      for (let x = -2; x < 2; x++) (t.del(x, y, 3), t.set(x, y, 2, o.shirt)); // aberta, um cubo pra dentro
+      (t.set(-3, y, 3, edge), t.set(2, y, 3, edge));
+    }
+    for (let x = -6; x < 6; x++)
+      if (x < -2 || x > 1)
+        for (const zz of [-4, 3]) t.has(x, 2, zz) && t.set(x, 2, zz, dk(o.jacket, 0.8)); // barra
+    for (const x of [-6, -5, -4, 3, 4, 5]) t.set(x, 7, 3, dk(o.jacket, 0.78)); // bolsos
+    // gola dobrada, um cubo pra fora
+    for (const [x, y] of [
+      [-3, 18],
+      [-4, 18],
+      [-3, 17],
+      [2, 18],
+      [3, 18],
+      [2, 17],
+    ])
+      t.set(x, y, 4, edge);
+    // alças da mochila pintadas no peito, só na metade de cima
+    if (o.pack)
+      for (const x of [-5, 4])
+        for (let y = 9; y < 19; y++) t.has(x, y, 3) && t.set(x, y, 3, 0x33271a);
   }
   if (z) {
     for (const [x, y] of [
@@ -638,7 +660,7 @@ function voxPerson(o, { fast = true } = {}) {
   }
 
   const arms = [-1, 1].map((d) => {
-    const sh = joint(spine, d * 0.31, TORSO * 0.86),
+    const sh = joint(spine, d * (o.jacket ? 0.282 : 0.31), TORSO * 0.86),
       el = joint(sh, 0, -ARM / 2),
       hd = joint(el, 0, -ARM / 2 + 0.05);
     const u = new Vox().fill(0, 0, 0, 5, 12, 5, top, true);
@@ -669,9 +691,11 @@ function voxPerson(o, { fast = true } = {}) {
     for (const x of [-3, 2])
       for (let y = 14; y < 18; y++) (p.set(x, y, -6, 0x2c241a), p.set(x, 17, -3, 0x2c241a));
     part(p, spine, 0, 0.04, -4 * V);
-    const s = new Vox();
-    for (const x of [-5, 4]) for (let y = 3; y < 19; y++) s.set(x, y, 0, 0x2c241a);
-    part(s, spine, 0, -0.05, 4 * V);
+    if (!o.jacket) {
+      const s = new Vox();
+      for (const x of [-5, 4]) for (let y = 3; y < 19; y++) s.set(x, y, 0, 0x2c241a);
+      part(s, spine, 0, -0.05, 4 * V);
+    }
   }
   S.add(g);
   const m = { g, body, spine, neck, head, legs, arms, hips };

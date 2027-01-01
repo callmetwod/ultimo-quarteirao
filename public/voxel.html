@@ -39,13 +39,19 @@
         text-shadow: 0 1px 2px #000;
         pointer-events: none;
       }
-      #tags span {
+      #tags {
         position: fixed;
-        transform: translateX(-50%);
-        white-space: nowrap;
+        top: 22%;
+        left: 0;
+        right: 0;
+        display: flex;
+        pointer-events: none;
+        text-align: center;
         font-weight: 700;
         text-shadow: 0 1px 3px #000;
-        pointer-events: none;
+      }
+      #tags span {
+        flex: 1;
       }
       #tags[hidden],
       .row[hidden] {
@@ -88,12 +94,12 @@
   </head>
   <body>
     <div id="stats">carregando…</div>
-    <div id="tags" hidden></div>
+    <div id="tags" hidden><span>DE HOJE</span><span>VOXEL</span></div>
     <div id="panel">
       <div id="note"></div>
       <div class="row" id="styleRow">
-        <button data-v="todos">Os dois</button><button data-v="tu">Tu</button
-        ><button data-v="zumbi">Zumbi</button>
+        <button data-v="atual">De hoje</button><button data-v="limpo">Sem barba</button
+        ><button data-v="barba">Com barba</button><button data-v="camisa">Camiseta</button>
       </div>
       <div class="row" id="worldRow">
         <button data-v="liso">Mundo liso</button><button data-v="cubos">Em cubos</button
@@ -122,7 +128,6 @@
     <script src="js/models.js"></script>
     <script src="js/characters.js"></script>
     <script src="js/voxel-proto.js"></script>
-    <script src="js/voxel-var.js"></script>
     <script src="js/voxel-cena.js"></script>
   </body>
 </html>

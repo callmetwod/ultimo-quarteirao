@@ -166,17 +166,26 @@ const ZLOOK = {
   bare: 1,
 };
 const PACK = D.trilha.c;
+let picked = 'barba';
 const current = (look, pack) => person({ ...look, pack: pack ? [PACK, 1.1] : null });
 const made = {};
-const NAMES = { tu: 'Tu', zumbi: 'Zumbi' };
+/* o seu boneco nas três versões; o antigo eu usa a mesma */
+const LOOKS = {
+  limpo: { ...LOOK, beard: null },
+  barba: LOOK,
+  camisa: { ...playerLook({ torso: null, legs: 'jeans' }), beard: null },
+};
 function doll(who, style, fast) {
-  const k = `${who} ${fast}`;
+  const k = `${who} ${style} ${fast} ${style == 'atual' ? picked : ''}`;
   if (made[k]) return made[k];
-  const m = darkPerson({
-    zombie: who == 'zombie' || who == 'zumbi',
-    skin: who == 'old' ? 0x8f9480 : null,
-    fast,
-  });
+  const mine = LOOKS[style] || LOOKS[picked],
+    look =
+      who == 'zombie' ? ZLOOK : who == 'old' ? { ...mine, zombie: true, skin: 0x8f9480 } : mine,
+    pack = who != 'zombie';
+  const m =
+    style == 'atual'
+      ? current(look, pack)
+      : voxPerson({ ...look, pack: pack ? PACK : null }, { fast });
   if (who == 'old') mark(m);
   m.g.visible = false;
   return (made[k] = m);
@@ -196,8 +205,7 @@ function horde(n, style, fast) {
   farDoll = farDoll || skinPlain(current(ZLOOK, false));
   farDoll.g.visible = false;
   for (let i = 0; i < n; i++) {
-    const a = fast ? twin(near) : darkPerson({ zombie: true, fast });
-    a.zombie = true;
+    const a = fast ? twin(near) : voxPerson(ZLOOK, { fast });
     a.g.visible = true;
     HORDE.near.push(a);
     if (fast) {
@@ -211,7 +219,7 @@ function horde(n, style, fast) {
 /* ---------- cena, câmera e botões ---------- */
 const state = {
   tab: 'boneco',
-  style: 'todos',
+  style: 'barba',
   world: 'cubos',
   side: 3,
   z: 20,
@@ -237,9 +245,9 @@ function sync() {
   ui('styleRow').hidden = !pick;
   ui('worldRow').hidden = pick;
   ui('sideRow').hidden = ui('zRow').hidden = ui('fastRow').hidden = !heavy;
-  ui('tags').hidden = !pick;
+  ui('tags').hidden = !pick || state.style == 'atual';
   ui('note').textContent = pick
-    ? 'Arraste pra girar.'
+    ? 'Arraste pra girar. Qual é você?'
     : heavy
       ? 'Aumente até o fps cair. A tela trava em 60.'
       : 'A cena com o boneco escolhido.';
@@ -278,7 +286,18 @@ function place(m, x, z, yaw) {
   m.g.visible = true;
 }
 function pose(zombie, m, t) {
-  walkVar(m, t);
+  const v = zombie ? 0.55 : 1.2;
+  gait(m, stepPhase(v, t * v), { v, k: 1 });
+  const s = Math.sin(t * (zombie ? 2.2 : 4));
+  if (zombie) {
+    m.arms.forEach((a, i) => setArm(a, -1.25 + s * 0.1 * (i ? 1 : -1), -0.25));
+    m.spine.rotation.x = 0.16;
+    m.head.rotation.z = Math.sin(t * 1.3) * 0.18;
+    m.head.rotation.x = 0.1;
+  } else {
+    m.arms.forEach((a, i) => setArm(a, s * (i ? -0.45 : 0.45), -0.15));
+    m.spine.rotation.x = 0.04;
+  }
 }
 function focus(x, z) {
   sun.position.set(x + 5, 9, z + 7);
@@ -292,39 +311,20 @@ function frame(ms) {
     heavy = state.tab == 'pesado',
     fast = !!state.fast || !heavy;
   for (const m of Object.values(made)) m.g.visible = false;
-  const solo = state.tab == 'boneco';
-  WORLD.visible = !solo;
-  STAGE.visible = solo;
-  hemi.intensity = solo ? 0.28 : 0.75;
-  sun.intensity = solo ? 1.25 : 0.95;
-  S.background.set(solo ? 0x050505 : 0x77838d);
-  S.fog.color.copy(S.background);
-  if (!solo) world(state.world, heavy ? state.side : 1, fast);
+  world(state.tab == 'boneco' ? 'misto' : state.world, heavy ? state.side : 1, fast);
   horde(heavy ? state.z : 0, state.style, fast);
-  if (solo) {
-    const all = state.style == 'todos',
-      ids = all ? ['tu', 'zumbi'] : [state.style],
-      d = narrow ? (all ? 4.3 : 3.1) : 2.8;
-    C.position.set(0, 1.75, d);
-    C.lookAt(0, narrow ? 0.66 : 0.9, 0);
-    C.updateMatrixWorld();
-    const tags = ui('tags');
-    if (tags.dataset.for != state.style) {
-      tags.dataset.for = state.style;
-      tags.innerHTML = ids.map((id) => `<span>${NAMES[id]}</span>`).join('');
-    }
-    ids.forEach((id, i) => {
-      const m = doll(id == 'tu' ? 'you' : 'zumbi', id, true),
-        x = all ? (i ? 0.52 : -0.52) : 0;
-      place(m, x, 0, state.spin);
-      walkVar(m, t * 0.45);
-      const at = new THREE.Vector3(x, -0.12, 0.3).project(C),
-        tag = tags.children[i];
-      tag.style.left = `${((at.x + 1) / 2) * innerWidth}px`;
-      tag.style.top = `${((1 - at.y) / 2) * innerHeight}px`;
-    });
-    sun.position.set(4, 5, 2.5);
-    sun.target.position.set(0, 0, 0);
+  if (state.tab == 'boneco') {
+    if (state.style != 'atual') picked = state.style;
+    const pick = doll('you', state.style, true),
+      now = doll('you', 'atual', true),
+      two = state.style != 'atual';
+    if (two) (place(now, -0.55, 2.2, state.spin), pose(false, now, t * 0.5));
+    place(pick, two ? 0.55 : 0, 2.2, state.spin);
+    pose(false, pick, t * 0.5);
+    const d = narrow ? 3.4 : 3;
+    C.position.set(0, 1.7, 2.2 + d);
+    C.lookAt(0, narrow ? 0.75 : 0.95, 2.2);
+    focus(0, 2);
   } else if (!heavy) {
     const px = -2.6 + ((t % 14) / 14) * 4.6,
       cast = [
