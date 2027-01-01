@@ -178,14 +178,16 @@ const LOOKS = {
 function doll(who, style, fast) {
   const k = `${who} ${style} ${fast} ${style == 'atual' ? picked : ''}`;
   if (made[k]) return made[k];
-  const mine = LOOKS[style] || LOOKS[picked],
+  const mine = LOOKS[style] || LOOKS.barba,
     look =
       who == 'zombie' ? ZLOOK : who == 'old' ? { ...mine, zombie: true, skin: 0x8f9480 } : mine,
     pack = who != 'zombie';
   const m =
     style == 'atual'
       ? current(look, pack)
-      : voxPerson({ ...look, pack: pack ? PACK : null }, { fast });
+      : style == 'det' && who != 'zombie'
+        ? detailPerson({ ...look, pack: pack ? PACK : null })
+        : voxPerson({ ...look, pack: pack ? PACK : null }, { fast });
   if (who == 'old') mark(m);
   m.g.visible = false;
   return (made[k] = m);
@@ -219,7 +221,7 @@ function horde(n, style, fast) {
 /* ---------- cena, câmera e botões ---------- */
 const state = {
   tab: 'boneco',
-  style: 'barba',
+  style: 'det',
   world: 'cubos',
   side: 3,
   z: 20,
@@ -246,6 +248,9 @@ function sync() {
   ui('worldRow').hidden = pick;
   ui('sideRow').hidden = ui('zRow').hidden = ui('fastRow').hidden = !heavy;
   ui('tags').hidden = !pick || state.style == 'atual';
+  const [left, right] = ui('tags').children;
+  left.textContent = state.style == 'det' ? 'ANTES' : 'DE HOJE';
+  right.textContent = state.style == 'det' ? 'DETALHADO' : 'VOXEL';
   ui('note').textContent = pick
     ? 'Arraste pra girar. Qual é você?'
     : heavy
@@ -314,9 +319,9 @@ function frame(ms) {
   world(state.tab == 'boneco' ? 'misto' : state.world, heavy ? state.side : 1, fast);
   horde(heavy ? state.z : 0, state.style, fast);
   if (state.tab == 'boneco') {
-    if (state.style != 'atual') picked = state.style;
+    if (state.style != 'atual' && state.style != 'det') picked = state.style;
     const pick = doll('you', state.style, true),
-      now = doll('you', 'atual', true),
+      now = doll('you', state.style == 'det' ? 'barba' : 'atual', true),
       two = state.style != 'atual';
     if (two) (place(now, -0.55, 2.2, state.spin), pose(false, now, t * 0.5));
     place(pick, two ? 0.55 : 0, 2.2, state.spin);

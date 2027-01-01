@@ -32,3 +32,9 @@ interiores e portas em cubos, medir memória e tempo de carregamento no celular.
 | 9 quadras, 20 zumbis | 52 fps | não medido |
 | 9 quadras, 120 zumbis | 44 fps | 24 fps |
 | 25 quadras, 120 zumbis | 40 fps | 26 fps |
+
+## Personagem detalhado (`js/voxel-det.js`)
+
+Proporção de gente, cubo de 1,7 cm, peças em "tubos" e bolas, cabelo em mechas.
+6,8 mil triângulos (o voxel anterior: 1,7 mil). Só o jogador; zumbis seguem no estilo de 3,3 cm.
+Falta: ferramentas na mão, troca de roupa e mochila, vizinhos e zumbis nesse estilo.
