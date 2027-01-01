@@ -1,6 +1,7 @@
 'use strict';
-// Quatro jeitos diferentes de fazer o mesmo personagem: barba, jaqueta marrom, jeans e mochila.
-// Cada um tem a própria proporção, então o passo aqui é o walkVar, não o gait() do jogo.
+// Quatro desenhos em voxel do mesmo personagem: barba, jaqueta marrom, jeans e mochila.
+// Tudo é cubo na mesma grade dos zumbis (3,3 cm). Cada um tem a própria proporção,
+// então o passo aqui é o walkVar, não o gait() do jogo.
 
 const C4 = {
   skin: 0xd09a72,
@@ -15,69 +16,6 @@ const C4 = {
   eye: 0x1b120c,
   mouth: 0x8a4a3c,
 };
-const MATS = {};
-const flat = (c) =>
-  (MATS[c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true }));
-function mesh(parent, geometry, material, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(geometry, material);
-  m.position.set(x, y, z);
-  m.castShadow = m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
-/* caixa com as quinas chanfradas; top < 1 afina pra cima */
-function bevel(w, h, d, r, top = 1) {
-  r = Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001);
-  const half = [w / 2, h / 2, d / 2],
-    pos = [],
-    at = (s, axis) => {
-      const p = s.map((v, i) => v * (half[i] - (i == axis ? 0 : r)));
-      const k = p[1] > 0 ? top : 1;
-      return [p[0] * k, p[1], p[2] * k];
-    },
-    tri = (a, b, c) => {
-      const u = b.map((v, i) => v - a[i]),
-        v = c.map((x, i) => x - a[i]),
-        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
-        out =
-          n[0] * (a[0] + b[0] + c[0]) + n[1] * (a[1] + b[1] + c[1]) + n[2] * (a[2] + b[2] + c[2]);
-      pos.push(...a, ...(out > 0 ? b : c), ...(out > 0 ? c : b));
-    },
-    quad = (a, b, c, d2) => (tri(a, b, c), tri(a, c, d2));
-  const S2 = [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ];
-  for (let axis = 0; axis < 3; axis++)
-    for (const s of [-1, 1]) {
-      const [i, j] = [0, 1, 2].filter((k) => k != axis);
-      quad(
-        ...S2.map(([a, b]) => {
-          const c = [0, 0, 0];
-          ((c[axis] = s), (c[i] = a), (c[j] = b));
-          return at(c, axis);
-        }),
-      );
-    }
-  for (let along = 0; along < 3; along++) {
-    const [i, j] = [0, 1, 2].filter((k) => k != along);
-    for (const [a, b] of S2) {
-      const c = [0, 0, 0],
-        e = [0, 0, 0];
-      ((c[i] = e[i] = a), (c[j] = e[j] = b), (c[along] = -1), (e[along] = 1));
-      quad(at(c, i), at(e, i), at(e, j), at(c, j));
-    }
-  }
-  for (const x of [-1, 1])
-    for (const y of [-1, 1])
-      for (const z of [-1, 1]) tri(...[0, 1, 2].map((k) => at([x, y, z], k)));
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return g;
-}
 /* o esqueleto: medidas em metros, cada estilo passa as dele */
 function rig({ hip, thigh, shin, torso, shoulder, hipX, upper, fore }) {
   const g = new THREE.Group(),
@@ -116,317 +54,293 @@ function walkVar(m, t) {
     r.el.rotation.x = -0.18;
   });
 }
-/* b(pai, [w,h,d], [x,y,z], cor, chanfro, afina) */
-const bit = (p, [w, h, d], [x, y, z], c, r = 0.015, top = 1) =>
-  mesh(p, bevel(w, h, d, r, top), flat(c), x, y, z);
-
-/* ---------- 1. brinquedo: peças gordinhas, cor chapada ---------- */
-function toy() {
-  const m = rig({
-    hip: 0.68,
-    thigh: 0.31,
-    shin: 0.37,
-    torso: 0.56,
-    shoulder: 0.31,
-    hipX: 0.12,
-    upper: 0.25,
-    fore: 0.23,
-  });
-  for (const l of m.legs) {
-    bit(l.p, [0.2, 0.36, 0.23], [0, -0.16, 0], C4.jeans, 0.05);
-    bit(l.kn, [0.19, 0.3, 0.22], [0, -0.14, 0], C4.jeans, 0.04);
-    bit(l.kn, [0.23, 0.15, 0.31], [0, -0.29, 0.035], C4.boot, 0.06);
-    bit(l.kn, [0.24, 0.05, 0.32], [0, -0.36, 0.035], C4.sole, 0.02);
-  }
-  const s = m.spine;
-  bit(s, [0.48, 0.6, 0.3], [0, 0.29, 0], C4.jacket, 0.09, 0.94);
-  bit(s, [0.15, 0.48, 0.04], [0, 0.32, 0.135], C4.shirt);
-  bit(s, [0.46, 0.08, 0.31], [0, 0.03, 0], C4.sole, 0.03);
-  for (const d of [-1, 1])
-    bit(s, [0.09, 0.2, 0.05], [d * 0.11, 0.46, 0.14], 0xa8663a, 0.02).rotation.z = d * 0.4;
-  for (const r of m.arms) {
-    bit(r.p, [0.16, 0.32, 0.18], [0, -0.11, 0], C4.jacket, 0.06);
-    bit(r.el, [0.15, 0.25, 0.17], [0, -0.1, 0], C4.jacket, 0.05);
-    bit(r.hd, [0.14, 0.15, 0.15], [0, -0.05, 0], C4.skin, 0.032);
-  }
-  const h = m.head;
-  bit(h, [0.46, 0.46, 0.42], [0, 0.27, 0], C4.skin, 0.11);
-  bit(h, [0.47, 0.19, 0.3], [0, 0.125, 0.075], C4.hair, 0.08);
-  bit(h, [0.24, 0.07, 0.04], [0, 0.205, 0.22], C4.hair);
-  bit(h, [0.11, 0.03, 0.02], [0, 0.155, 0.228], C4.mouth, 0.006);
-  bit(h, [0.08, 0.1, 0.07], [0, 0.27, 0.225], 0xc08a64, 0.025);
-  for (const d of [-1, 1]) {
-    bit(h, [0.052, 0.062, 0.02], [d * 0.095, 0.315, 0.212], C4.eye, 0.008);
-    bit(h, [0.11, 0.03, 0.03], [d * 0.1, 0.38, 0.21], C4.hair, 0.01);
-    bit(h, [0.06, 0.12, 0.09], [d * 0.24, 0.27, -0.02], C4.skin, 0.025);
-  }
-  bit(h, [0.49, 0.15, 0.45], [0, 0.48, -0.015], C4.hair, 0.07);
-  bit(h, [0.48, 0.3, 0.14], [0, 0.34, -0.17], C4.hair, 0.06);
-  bit(h, [0.32, 0.09, 0.14], [-0.06, 0.475, 0.16], C4.hair, 0.035).rotation.z = 0.12;
-  bit(s, [0.38, 0.42, 0.2], [0, 0.28, -0.24], C4.pack, 0.07);
-  bit(s, [0.44, 0.13, 0.14], [0, 0.55, -0.23], C4.roll, 0.06);
-  bit(s, [0.28, 0.18, 0.06], [0, 0.2, -0.355], 0x58623a, 0.025);
-  for (const d of [-1, 1]) bit(s, [0.055, 0.46, 0.025], [d * 0.155, 0.34, 0.152], 0x3a3022);
-  return m;
-}
-
-/* ---------- 2. cabeção: cabeça grande, corpo pequeno ---------- */
-function chibi() {
-  const m = rig({
-    hip: 0.43,
-    thigh: 0.18,
-    shin: 0.25,
-    torso: 0.4,
-    shoulder: 0.24,
-    hipX: 0.095,
-    upper: 0.17,
-    fore: 0.15,
-  });
-  for (const l of m.legs) {
-    bit(l.p, [0.16, 0.23, 0.18], [0, -0.09, 0], C4.jeans, 0.05);
-    bit(l.kn, [0.15, 0.16, 0.17], [0, -0.07, 0], C4.jeans, 0.04);
-    bit(l.kn, [0.2, 0.14, 0.28], [0, -0.18, 0.04], C4.boot, 0.065);
-    bit(l.kn, [0.21, 0.04, 0.29], [0, -0.235, 0.04], C4.sole, 0.015);
-  }
-  const s = m.spine;
-  bit(s, [0.4, 0.42, 0.27], [0, 0.2, 0], C4.jacket, 0.1, 0.86);
-  bit(s, [0.12, 0.32, 0.04], [0, 0.22, 0.12], C4.shirt);
-  for (const r of m.arms) {
-    bit(r.p, [0.13, 0.23, 0.15], [0, -0.07, 0], C4.jacket, 0.055);
-    bit(r.el, [0.12, 0.17, 0.14], [0, -0.06, 0], C4.jacket, 0.045);
-    bit(r.hd, [0.13, 0.13, 0.13], [0, -0.04, 0], C4.skin, 0.032);
-  }
-  const h = m.head;
-  bit(h, [0.68, 0.6, 0.56], [0, 0.32, 0], C4.skin, 0.2);
-  bit(h, [0.66, 0.2, 0.34], [0, 0.11, 0.11], C4.hair, 0.09);
-  bit(h, [0.3, 0.075, 0.05], [0, 0.205, 0.288], C4.hair, 0.025);
-  bit(h, [0.1, 0.035, 0.03], [0, 0.145, 0.29], C4.mouth, 0.01);
-  bit(h, [0.085, 0.075, 0.06], [0, 0.275, 0.29], 0xc08a64, 0.03);
-  for (const d of [-1, 1]) {
-    bit(h, [0.085, 0.13, 0.025], [d * 0.15, 0.34, 0.275], C4.eye, 0.03);
-    bit(h, [0.028, 0.032, 0.012], [d * 0.15 + 0.017, 0.375, 0.29], 0xffffff, 0.005);
-    bit(h, [0.15, 0.04, 0.04], [d * 0.155, 0.455, 0.27], C4.hair, 0.015).rotation.z = -d * 0.08;
-    bit(h, [0.07, 0.14, 0.11], [d * 0.35, 0.3, -0.02], C4.skin, 0.03);
-  }
-  bit(h, [0.72, 0.2, 0.62], [0, 0.6, -0.02], C4.hair, 0.1);
-  bit(h, [0.7, 0.44, 0.17], [0, 0.4, -0.24], C4.hair, 0.08);
-  for (const [x, y, z, w, rz] of [
-    [-0.2, 0.57, 0.24, 0.24, 0.35],
-    [0.02, 0.6, 0.26, 0.26, 0.2],
-    [0.22, 0.58, 0.23, 0.2, -0.3],
-    [0.05, 0.72, 0.02, 0.34, 0.18],
-  ])
-    bit(h, [w, 0.12, 0.16], [x, y, z], C4.hair, 0.05).rotation.z = rz;
-  bit(s, [0.32, 0.3, 0.18], [0, 0.18, -0.21], C4.pack, 0.07);
-  bit(s, [0.38, 0.11, 0.12], [0, 0.37, -0.2], C4.roll, 0.05);
-  for (const d of [-1, 1]) bit(s, [0.045, 0.32, 0.025], [d * 0.125, 0.23, 0.132], 0x3a3022);
-  return m;
-}
-
-/* ---------- 3. pintado: poucas caixas, os detalhes são pintados em pixel ---------- */
-const PX = 48; // pontos de tinta por metro
-const hex = (c) => '#' + c.toString(16).padStart(6, '0');
-function painted(p, [w, h, d], [x, y, z], base, art) {
-  const mats = ['px', 'nx', 'py', 'ny', 'pz', 'nz'].map((face) => {
-    const W = Math.max(2, Math.round((face[1] == 'x' ? d : w) * PX)),
-      H_ = Math.max(2, Math.round((face[1] == 'y' ? d : h) * PX)),
-      cv = document.createElement('canvas');
-    ((cv.width = W), (cv.height = H_));
-    const c = cv.getContext('2d'),
-      r = (col, rx, ry, rw = 1, rh = 1) => {
-        c.fillStyle = hex(col);
-        c.fillRect(rx, ry, rw, rh);
-      };
-    // base pintada: luz em cima, sombra embaixo, em degraus, com um pouco de granulado
-    const light = face == 'py' ? 1.14 : face == 'ny' ? 0.7 : 1;
-    for (let j = 0; j < H_; j++)
-      for (let i = 0; i < W; i++) {
-        const step = face[1] == 'y' ? 0 : 0.5 - Math.floor((j / H_) * 4) / 3,
-          edge = i == 0 || i == W - 1 ? -0.08 : 0,
-          grain = (noise(i, j, W + H_) - 0.5) * 0.07;
-        r(shade(base, light * (1 + step * 0.22 + edge + grain)), i, j);
+/* bloco de cubos com as quinas arredondadas em degraus; round = raio em cubos */
+function rbox(v, x0, y0, z0, w, h, d, c, round = 0) {
+  for (let x = 0; x < w; x++)
+    for (let y = 0; y < h; y++)
+      for (let z = 0; z < d; z++) {
+        const e = [
+          [x, w],
+          [y, h],
+          [z, d],
+        ].map(([i, n]) => Math.max(0, round - 0.5 - Math.min(i, n - 1 - i)));
+        if (Math.hypot(...e) > round - 0.35 && round) continue;
+        v.set(x0 + x, y0 + y, z0 + z, c);
       }
-    art && art(r, W, H_, face);
-    const map = new THREE.CanvasTexture(cv);
-    map.magFilter = THREE.NearestFilter;
-    return new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
-  });
-  return mesh(p, new THREE.BoxGeometry(w, h, d), mats, x, y, z);
+  return v;
 }
-function paintedPerson() {
-  const m = rig({
-    hip: 0.8,
-    thigh: 0.38,
-    shin: 0.42,
-    torso: 0.58,
-    shoulder: 0.33,
-    hipX: 0.12,
-    upper: 0.29,
-    fore: 0.27,
-  });
-  const dk = (c, f = 0.68) => shade(c, f),
-    lt = (c) => shade(c, 1.25);
+const dk = (c, f = 0.72) => shade(c, f);
+const lt = (c, f = 1.25) => shade(c, f);
+
+/* um desenho = medidas em cubos. As peças contam x de 0 a w-1, z de 0 (costas) a d-1 (frente) */
+function voxVar(o) {
+  const [tw, th, td] = o.torso,
+    [hw, hh, hd] = o.head,
+    [lw, ld] = o.leg,
+    [aw, ad] = o.arm,
+    m = rig({
+      hip: (o.thigh + o.shin) * V,
+      thigh: o.thigh * V,
+      shin: o.shin * V,
+      torso: th * V,
+      shoulder: ((tw + aw) / 2) * V,
+      hipX: (lw / 2 + 0.25) * V,
+      upper: o.upper * V,
+      fore: o.fore * V,
+    }),
+    parts = [],
+    part = (vox, parent, x, y, z) => parts.push({ vox, parent, off: [x * V, y * V, z * V] });
+
   for (const l of m.legs) {
-    painted(l.p, [0.2, 0.42, 0.22], [0, -0.19, 0], C4.jeans, (r, W, H_, f) => {
-      if (f == 'pz') (r(dk(C4.jeans), 1, 2, W - 2), r(lt(C4.jeans), 2, H_ - 6, 4, 2));
-      if (f == 'px' || f == 'nx') r(dk(C4.jeans), W >> 1, 0, 1, H_);
-    });
-    painted(l.kn, [0.19, 0.3, 0.21], [0, -0.14, 0], C4.jeans, (r, W, H_, f) => {
-      if (f == 'pz') (r(lt(C4.jeans), 2, 1, W - 5), r(dk(C4.jeans), 1, H_ - 3, W - 2));
-    });
-    painted(l.kn, [0.23, 0.18, 0.3], [0, -0.33, 0.03], C4.boot, (r, W, H_, f) => {
-      if (f == 'py') return;
-      r(C4.sole, 0, H_ - 2, W, 2);
-      r(lt(C4.boot), 0, 0, W, 1);
-      if (f == 'pz') for (let j = 2; j < H_ - 3; j += 2) r(C4.roll, W / 2 - 2, j, 4, 1);
-    });
+    const a = rbox(new Vox(), 0, 0, 0, lw, o.thigh + 1, ld, C4.jeans);
+    for (let y = 2; y < o.thigh; y++) a.set(l.d < 0 ? 0 : lw - 1, y, ld >> 1, dk(C4.jeans, 0.8));
+    part(a, l.p, -lw / 2, -o.thigh, -ld / 2);
+    const bh = o.boot,
+      b = rbox(new Vox(), 0, bh, 0, lw, o.shin - bh, ld, C4.jeans);
+    rbox(b, 0, 0, 0, lw, bh, ld + 2, C4.boot);
+    for (let x = 0; x < lw; x++)
+      for (let z = 0; z < ld + 2; z++) b.has(x, 0, z) && b.set(x, 0, z, C4.sole);
+    for (const x of [0, lw - 1]) b.del(x, bh - 1, ld + 1); // bico arredondado
+    for (let x = 1; x < lw - 1; x++) b.set(x, bh - 1, ld + 1, lt(C4.boot, 1.5));
+    for (let x = 0; x < lw; x++) b.set(x, bh, ld - 1, dk(C4.jeans, 0.82)); // barra da calça
+    part(b, l.kn, -lw / 2, -o.shin, -ld / 2);
   }
-  const s = m.spine;
-  painted(s, [0.5, 0.62, 0.28], [0, 0.29, 0], C4.jacket, (r, W, H_, f) => {
-    if (f == 'py' || f == 'ny') return;
-    r(dk(C4.jacket), 0, H_ - 4, W, 4);
-    if (f == 'pz') {
-      const c = W >> 1;
-      for (let j = 0; j < H_ - 4; j++) {
-        const open = j < 8 ? 6 - (j >> 2) : 4;
-        r(shade(C4.shirt, j < 6 ? 0.8 : 1), c - open, j, open * 2);
-        (r(lt(C4.jacket), c - open - 2, j, 2), r(lt(C4.jacket), c + open, j, 2));
-      }
-      r(C4.skin, c - 2, 0, 4, 2);
-      for (const a of [2, W - 8]) (r(dk(C4.jacket), a, 18, 6, 1), r(lt(C4.jacket), a, 19, 6, 1));
-      for (const a of [3, W - 5]) r(0x2c241a, a, 0, 2, 15); // alças
-      r(C4.sole, 0, H_ - 4, W, 2);
-      r(0xd8b45a, c - 2, H_ - 4, 4, 2);
+
+  // tronco: jaqueta aberta com a camisa no meio, gola, bolsos e cinto
+  const t = rbox(new Vox(), 0, 0, 0, tw, th, td, C4.jacket, o.round),
+    c = tw / 2,
+    front = td - 1;
+  for (let y = 0; y < th; y++)
+    for (let x = 0; x < tw; x++) {
+      for (let z = 0; z < td; z++)
+        if (y < 2 && t.has(x, y, z)) t.set(x, y, z, y ? C4.sole : C4.jeans);
+      const dist = Math.abs(x + 0.5 - c),
+        open = y > th - 5 ? 3 : 2;
+      if (y >= 2 && dist < open) t.set(x, y, front, C4.shirt);
+      else if (y >= 2 && dist < open + 1) t.set(x, y, front, lt(C4.jacket));
     }
-    if (f == 'nz') r(dk(C4.jacket, 0.8), 2, 5, W - 4, 1);
-  });
-  for (const r0 of m.arms) {
-    painted(r0.p, [0.16, 0.36, 0.18], [0, -0.12, 0], C4.jacket, (r, W, H_, f) => {
-      if (f != 'py') r(dk(C4.jacket), 0, H_ - 2, W, 1);
-    });
-    painted(r0.el, [0.15, 0.28, 0.17], [0, -0.12, 0], C4.jacket, (r, W, H_, f) => {
-      if (f != 'py') (r(lt(C4.jacket), 0, H_ - 3, W, 1), r(dk(C4.jacket), 0, H_ - 2, W, 2));
-    });
-    painted(r0.hd, [0.13, 0.15, 0.15], [0, -0.05, 0], C4.skin, (r, W, H_, f) => {
-      if (f == 'pz' || f == 'px' || f == 'nx')
-        for (let i = 2; i < W; i += 2) r(dk(C4.skin, 0.82), i, H_ - 3, 1, 3);
-    });
+  for (const x of [c - 1, c]) t.set(x, 1, front, 0xd8b45a);
+  for (const d of [-1, 1])
+    for (let i = 3; i < c - 1; i++) {
+      const x = d < 0 ? c - 1 - i : c + i;
+      (t.set(x, 6, front, dk(C4.jacket)), t.set(x, 5, front, lt(C4.jacket, 1.12)));
+    }
+  for (let x = 0; x < tw; x++)
+    if (Math.abs(x + 0.5 - c) >= 2 && t.has(x, 2, front)) t.set(x, 2, front, dk(C4.jacket, 0.82));
+  for (const d of [-1, 1])
+    for (let i = 0; i < 3; i++) {
+      const x = d < 0 ? c - 3 - i : c + 2 + i;
+      (t.set(x, th - 1 - i, td, lt(C4.jacket)), t.set(x, th - 2 - i, td, lt(C4.jacket)));
+    }
+  for (const x of [c - 5, c + 4])
+    for (let y = 4; y < th; y++) if (t.has(x, y, front)) t.set(x, y, td, 0x2c241a); // alças
+  rbox(t, c - 2, th, (td >> 1) - 2, 4, 1, 4, C4.skin);
+  part(t, m.spine, -tw / 2, 0, -td / 2);
+
+  for (const r of m.arms) {
+    const u = rbox(new Vox(), 0, 0, 0, aw, o.upper + 1, ad, C4.jacket, 2);
+    part(u, r.p, -aw / 2, -o.upper, -ad / 2);
+    const f = rbox(new Vox(), 0, 0, 0, aw, o.fore, ad, C4.jacket);
+    for (let x = 0; x < aw; x++)
+      for (let z = 0; z < ad; z++) (f.set(x, 0, z, dk(C4.jacket)), f.set(x, 1, z, lt(C4.jacket)));
+    part(f, r.el, -aw / 2, -o.fore, -ad / 2);
+    const n = o.hand,
+      hnd = rbox(new Vox(), 0, 0, 0, n, n + 1, n, C4.skin, 1.5),
+      inner = r.d < 0 ? n : -1;
+    (hnd.set(inner, 2, n - 1, C4.skin), hnd.set(inner, 3, n - 1, C4.skin)); // polegar
+    part(hnd, r.hd, -n / 2, -n - 1, -n / 2);
   }
-  const h = m.head,
-    hairTex = (r, W, H_) => {
-      for (let i = 0; i < W; i += 2)
-        r(shade(C4.hair, i % 4 ? 1.35 : 0.75), i, (noise(i, W, H_) * H_ * 0.6) | 0, 1, H_ >> 1);
-    };
-  painted(h, [0.42, 0.44, 0.4], [0, 0.26, 0], C4.skin, (r, W, H_, f) => {
-    if (f == 'py') return;
-    if (f == 'nz') return r(C4.hair, 0, 0, W, 16);
-    if (f == 'px' || f == 'nx') {
-      const front = f == 'px' ? 0 : W - 1,
-        at = (i, n) => (f == 'px' ? i : W - i - n);
-      (r(C4.hair, 0, 0, W, 5), r(C4.hair, at(9, W - 9), 0, W - 9, 13));
-      (r(C4.hair, at(0, 11), 15, 11, H_ - 15), r(C4.hair, at(9, 3), 10, 3, 6), front);
-      return;
+
+  // cabeça
+  const h = rbox(new Vox(), 0, 0, 0, hw, hh, hd, C4.skin, o.headRound),
+    mid = hw / 2,
+    f = hd - 1,
+    pair = (k) => [mid - 1 - k, mid + k];
+  const skinAt = (x, y, col) => h.has(x, y, f) && h.set(x, y, f, col);
+  // barba: pega o queixo e sobe pelas costeletas; a boca fica de fora
+  for (const [x, y, z] of [...h.m.values()]) {
+    const side = x < 2 || x > hw - 3;
+    if (z >= hd / 2 - 1 && (y <= o.mouth || (side && y < o.eye))) h.set(x, y, z, C4.hair);
+  }
+  for (const x of [0, hw - 1])
+    // costeleta liga o cabelo na barba
+    for (let y = o.mouth; y < hh - 2; y++)
+      for (let z = (hd >> 1) + 1; z < (hd >> 1) + 3; z++) h.has(x, y, z) && h.set(x, y, z, C4.hair);
+  for (let x = mid - o.stache; x < mid + o.stache; x++) h.set(x, o.mouth + 1, f, C4.hair);
+  for (let x = mid - o.stache; x < mid + o.stache; x++) h.set(x, o.mouth + 1, hd, C4.hair);
+  for (let x = mid - 1; x < mid + 1; x++) skinAt(x, o.mouth, C4.mouth);
+  for (let x = mid - o.stache + 1; x < mid + o.stache - 1; x++)
+    for (let y = 0; y < o.mouth - 1; y++) h.set(x, y, hd, C4.hair); // volume do queixo
+  // olhos, sobrancelhas, nariz
+  const [ew, eh] = o.eyeSize;
+  for (let i = 0; i < ew; i++)
+    for (const x of pair(o.eyeGap + i)) {
+      for (let j = 0; j < eh; j++) skinAt(x, o.eye + j, C4.eye);
+      skinAt(x, o.eye - 1, dk(C4.skin, 0.86));
     }
-    if (f != 'pz') return;
-    // rosto: 20 x 21 pontos
-    r(C4.hair, 0, 0, W, 3);
-    (r(C4.hair, 0, 3, 2, 8), r(C4.hair, W - 2, 3, 2, 8));
-    for (const a of [4, 12]) {
-      r(C4.hair, a, 7, 4, 1);
-      r(0xf2e8da, a, 9, 4, 2);
-      r(C4.eye, a + 1, 9, 2, 2);
-      r(dk(C4.skin, 0.8), a, 11, 4, 1);
-    }
-    r(dk(C4.skin, 0.84), 11, 9, 1, 5);
-    r(dk(C4.skin, 0.84), 9, 13, 3, 1);
-    r(C4.hair, 0, 12, 2, H_ - 12);
-    r(C4.hair, W - 2, 12, 2, H_ - 12);
-    r(C4.hair, 2, 15, W - 4, H_ - 15);
-    r(C4.hair, 6, 14, 8, 1);
-    r(C4.mouth, 8, 17, 4, 1);
-    for (let i = 2; i < W - 2; i += 3) r(shade(C4.hair, 1.35), i, H_ - 3, 1, 2);
-  });
-  painted(h, [0.45, 0.11, 0.44], [0, 0.505, -0.01], C4.hair, hairTex);
-  painted(h, [0.44, 0.3, 0.1], [0, 0.34, -0.19], C4.hair, hairTex);
-  painted(h, [0.3, 0.08, 0.1], [-0.07, 0.485, 0.185], C4.hair, hairTex).rotation.z = 0.14;
-  painted(h, [0.16, 0.07, 0.1], [0.14, 0.505, 0.18], C4.hair, hairTex).rotation.z = -0.22;
-  painted(s, [0.38, 0.4, 0.18], [0, 0.28, -0.23], C4.pack, (r, W, H_, f) => {
-    if (f != 'nz') return;
-    (r(dk(C4.pack), 2, 7, W - 4, 1), r(dk(C4.pack, 0.85), 3, 9, W - 6, H_ - 12));
-    r(0xd8b45a, W / 2 - 1, 9, 2, 2);
-  });
-  painted(s, [0.46, 0.13, 0.14], [0, 0.545, -0.22], C4.roll, (r, W, H_) => {
-    for (const a of [4, W - 6]) r(0x2c241a, a, 0, 2, H_);
-  });
+  if (o.glint)
+    for (const x of [mid - 1 - o.eyeGap, mid + o.eyeGap + ew - 1])
+      skinAt(x, o.eye + eh - 1, 0xffffff);
+  for (let i = -(o.glint ? 0 : 1); i < ew; i++)
+    for (const x of pair(o.eyeGap + i)) h.set(x, o.eye + eh + 1, hd, C4.hair);
+  for (const x of pair(0)) {
+    (h.set(x, o.mouth + 2, hd, dk(C4.skin, 0.9)), skinAt(x, o.mouth + 3, lt(C4.skin, 1.08)));
+  }
+  for (const x of [-1, hw])
+    for (let y = o.eye - 2; y < o.eye + 1; y++)
+      for (let z = (hd >> 1) - 1; z < (hd >> 1) + 1; z++) h.set(x, y, z, dk(C4.skin, 0.88));
+  o.hair(h, hw, hh, hd);
+  part(h, m.head, -hw / 2, 1, -hd / 2);
+
+  // mochila com bolso e saco de dormir
+  const pw = tw - 4,
+    ph = Math.round(th * 0.65),
+    p = rbox(new Vox(), 0, 0, 0, pw, ph, 5, C4.pack, 2);
+  rbox(p, 2, 1, -2, pw - 4, ph >> 1, 2, dk(C4.pack, 0.82));
+  for (let x = 2; x < pw - 2; x++) p.set(x, ph >> 1, -2, dk(C4.pack, 0.6));
+  rbox(p, -1, ph, 0, pw + 2, 4, 4, C4.roll, 2);
+  for (const x of [1, pw - 2])
+    for (let y = 0; y < 5; y++)
+      for (let z = 0; z < 4; z++) p.has(x, ph + y, z) && p.set(x, ph + y, z, 0x2c241a);
+  part(p, m.spine, -pw / 2, th - ph - 4, -td / 2 - 5);
+
+  const bones = boneList(m),
+    baker = new Baker();
+  for (const q of parts) baker.add(q.vox, V, q.off, bones.indexOf(q.parent), { jitter: 0.025 });
+  const b = baker.build({ skinned: true });
+  skinMesh(m, b.geometry, b.material, bones);
   return m;
 }
 
-/* ---------- 4. facetado: sem cubo, formas afinadas com poucas faces ---------- */
-function facet(p, rt, rb, h, [x, y, z], c, { n = 7, sx = 1, sz = 1 } = {}) {
-  const q = mesh(p, new THREE.CylinderGeometry(rt, rb, h, n), flat(c), x, y, z);
-  q.scale.set(sx, 1, sz);
-  return q;
+/* ---------- cabelos ---------- */
+const H_ = C4.hair;
+/* base: tampa, nuca e lados */
+function cap(h, w, hh, d, top = 2) {
+  rbox(h, -1, hh - 2, -1, w + 2, top + 2, d + 1, H_, 3);
+  for (let x = 0; x < w; x++)
+    for (let y = 4; y < hh; y++) (h.set(x, y, 0, H_), x > 0 && x < w - 1 && h.set(x, y, -1, H_));
+  for (const x of [-1, w])
+    for (let y = hh >> 1; y < hh; y++) for (let z = 0; z < (d >> 1) - 1; z++) h.set(x, y, z, H_);
 }
-function gem(p, r, [x, y, z], c, [sx, sy, sz] = [1, 1, 1], detail = 1) {
-  const q = mesh(p, new THREE.IcosahedronGeometry(r, detail), flat(c), x, y, z);
-  q.scale.set(sx, sy, sz);
-  return q;
-}
-function faceted() {
-  const m = rig({
-    hip: 0.84,
-    thigh: 0.4,
-    shin: 0.44,
-    torso: 0.55,
-    shoulder: 0.28,
-    hipX: 0.11,
-    upper: 0.28,
-    fore: 0.26,
-  });
-  for (const l of m.legs) {
-    facet(l.p, 0.115, 0.082, 0.44, [0, -0.19, 0], C4.jeans);
-    facet(l.kn, 0.085, 0.065, 0.36, [0, -0.17, 0], C4.jeans);
-    facet(l.kn, 0.09, 0.1, 0.13, [0, -0.35, 0], C4.boot);
-    gem(l.kn, 0.1, [0, -0.39, 0.075], C4.boot, [1, 0.65, 1.55]);
-    bit(l.kn, [0.19, 0.035, 0.3], [0, -0.43, 0.045], C4.sole, 0.012);
-  }
-  const s = m.spine;
-  facet(m.hips, 0.165, 0.15, 0.15, [0, -0.02, 0], C4.jeans, { n: 8, sz: 0.7 });
-  facet(s, 0.17, 0.165, 0.07, [0, 0.07, 0], C4.sole, { n: 8, sz: 0.72 });
-  facet(s, 0.255, 0.17, 0.44, [0, 0.31, 0], C4.jacket, { n: 8, sz: 0.62 });
-  facet(s, 0.15, 0.255, 0.08, [0, 0.57, 0], C4.jacket, { n: 8, sz: 0.62 });
-  bit(s, [0.1, 0.48, 0.03], [0, 0.33, 0.128], C4.shirt).rotation.x = 0.13;
-  for (const d of [-1, 1])
-    bit(s, [0.075, 0.18, 0.03], [d * 0.085, 0.5, 0.155], 0xa8663a).rotation.z = d * 0.5;
-  for (const r of m.arms) {
-    gem(r.p, 0.095, [0, 0, 0], C4.jacket);
-    facet(r.p, 0.085, 0.065, 0.3, [0, -0.14, 0], C4.jacket);
-    facet(r.el, 0.065, 0.052, 0.25, [0, -0.12, 0], C4.jacket);
-    facet(r.hd, 0.055, 0.055, 0.03, [0, 0, 0], 0x6e3d22);
-    gem(r.hd, 0.07, [0, -0.07, 0], C4.skin, [0.75, 1.15, 0.95]);
-    gem(r.hd, 0.028, [-r.d * 0.035, -0.06, 0.055], C4.skin, [1, 1.5, 1]);
-  }
-  facet(m.neck, 0.07, 0.085, 0.11, [0, 0.01, 0], C4.skin);
-  const h = m.head;
-  gem(h, 0.185, [0, 0.22, 0], C4.skin, [0.95, 1.12, 0.98], 2);
-  gem(h, 0.14, [0, 0.125, 0.065], C4.hair, [1.12, 0.78, 0.95]);
-  bit(h, [0.12, 0.035, 0.04], [0, 0.17, 0.19], C4.hair, 0.012);
-  bit(h, [0.065, 0.018, 0.02], [0, 0.138, 0.2], C4.mouth, 0.004);
-  facet(h, 0.012, 0.036, 0.09, [0, 0.225, 0.185], 0xc08a64, { n: 4 });
-  for (const d of [-1, 1]) {
-    bit(h, [0.034, 0.028, 0.02], [d * 0.063, 0.255, 0.177], C4.eye, 0.006);
-    bit(h, [0.075, 0.022, 0.03], [d * 0.065, 0.296, 0.177], C4.hair, 0.007).rotation.z = d * 0.07;
-    gem(h, 0.04, [d * 0.175, 0.23, -0.005], C4.skin, [0.55, 1.1, 0.85]);
-  }
-  gem(h, 0.195, [0, 0.345, -0.025], C4.hair, [1.02, 0.68, 1.02]);
-  gem(h, 0.14, [0, 0.24, -0.09], C4.hair, [1.2, 1.15, 0.85]);
-  gem(h, 0.09, [-0.06, 0.4, 0.11], C4.hair, [1.35, 0.6, 0.9]);
-  gem(h, 0.07, [0.09, 0.4, 0.09], C4.hair, [1.1, 0.65, 0.9]);
-  bit(s, [0.34, 0.4, 0.17], [0, 0.3, -0.23], C4.pack, 0.075, 0.88);
-  facet(s, 0.07, 0.07, 0.42, [0, 0.55, -0.22], C4.roll).rotation.z = Math.PI / 2;
-  bit(s, [0.25, 0.17, 0.06], [0, 0.22, -0.34], 0x58623a, 0.025);
-  for (const d of [-1, 1])
-    bit(s, [0.045, 0.42, 0.025], [d * 0.125, 0.37, 0.14], 0x3a3022).rotation.x = 0.1;
-  return m;
-}
-const VARS = { v1: toy, v2: chibi, v3: paintedPerson, v4: faceted };
+const hairs = {
+  // franja reta e lisa
+  short: (h, w, hh, d) => {
+    cap(h, w, hh, d, 1);
+    for (let x = 0; x < w; x++) h.set(x, hh - 2, d - 1, H_);
+  },
+  // topete grande jogado pro lado
+  big: (h, w, hh, d) => {
+    cap(h, w, hh, d, 3);
+    rbox(h, 1, hh, d - 6, w - 5, 4, 8, H_, 3);
+    rbox(h, 3, hh + 2, d - 5, w - 10, 3, 6, H_, 2);
+    for (let x = 0; x < w; x++)
+      for (let y = hh - 3 + (x > w / 2 ? 1 : 0); y < hh; y++) h.set(x, y, d - 1, H_);
+  },
+  // mechas
+  locks: (h, w, hh, d) => {
+    cap(h, w, hh, d, 2);
+    for (let x = -1; x <= w; x++)
+      for (let z = -1; z < d; z++) {
+        const n = noise(x >> 1, 7, z >> 1);
+        if (n > 0.45) h.set(x, hh + 2, z, n > 0.75 ? lt(H_, 1.3) : H_);
+      }
+    for (let x = 0; x < w; x++) {
+      const drop = [2, 2, 3, 2, 1, 1, 2, 1, 1, 2, 2, 3, 2, 2][x % 14];
+      for (let y = hh - drop; y < hh; y++) h.set(x, y, d - 1, H_);
+    }
+  },
+  // penteado pra trás, com volume na frente
+  back: (h, w, hh, d) => {
+    cap(h, w, hh, d, 1);
+    rbox(h, 0, hh, d - 5, w, 3, 5, H_, 2);
+    for (let z = 0; z < d - 1; z += 2) for (let x = 1; x < w - 1; x++) h.set(x, hh, z, lt(H_, 1.2));
+  },
+};
+const DESIGNS = {
+  // 1. atarracado: tronco largo, cabeça média
+  v1: {
+    thigh: 9,
+    shin: 11,
+    boot: 4,
+    leg: [6, 6],
+    torso: [16, 17, 9],
+    round: 3,
+    arm: [5, 6],
+    upper: 8,
+    fore: 7,
+    hand: 4,
+    head: [14, 14, 12],
+    headRound: 3,
+    mouth: 3,
+    stache: 4,
+    eye: 7,
+    eyeGap: 2,
+    eyeSize: [2, 2],
+    hair: hairs.short,
+  },
+  // 2. cabeção
+  v2: {
+    thigh: 5,
+    shin: 8,
+    boot: 4,
+    leg: [5, 6],
+    torso: [12, 12, 8],
+    round: 3,
+    arm: [4, 5],
+    upper: 6,
+    fore: 5,
+    hand: 4,
+    head: [20, 18, 16],
+    headRound: 5,
+    mouth: 4,
+    stache: 5,
+    eye: 8,
+    eyeGap: 3,
+    eyeSize: [2, 3],
+    glint: true,
+    hair: hairs.big,
+  },
+  // 3. aventureiro: proporção dos zumbis
+  v3: {
+    thigh: 12,
+    shin: 12,
+    boot: 4,
+    leg: [6, 6],
+    torso: [16, 19, 8],
+    round: 2,
+    arm: [5, 5],
+    upper: 10,
+    fore: 9,
+    hand: 4,
+    head: [12, 13, 12],
+    headRound: 2,
+    mouth: 3,
+    stache: 3,
+    eye: 7,
+    eyeGap: 2,
+    eyeSize: [1, 2],
+    hair: hairs.locks,
+  },
+  // 4. esguio: mais alto, cabeça pequena
+  v4: {
+    thigh: 13,
+    shin: 14,
+    boot: 4,
+    leg: [4, 5],
+    torso: [14, 18, 7],
+    round: 2,
+    arm: [4, 4],
+    upper: 10,
+    fore: 9,
+    hand: 3,
+    head: [10, 12, 10],
+    headRound: 2,
+    mouth: 3,
+    stache: 3,
+    eye: 7,
+    eyeGap: 1,
+    eyeSize: [1, 2],
+    hair: hairs.back,
+  },
+};
+const VARS = Object.fromEntries(Object.entries(DESIGNS).map(([k, o]) => [k, () => voxVar(o)]));

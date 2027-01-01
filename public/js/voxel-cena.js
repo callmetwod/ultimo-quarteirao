@@ -169,7 +169,7 @@ const PACK = D.trilha.c;
 const current = (look, pack) => person({ ...look, pack: pack ? [PACK, 1.1] : null });
 const made = {};
 /* o seu boneco no estilo escolhido; os zumbis e o seu antigo eu seguem em voxel */
-const NAMES = { v1: '1 · Brinquedo', v2: '2 · Cabeção', v3: '3 · Pintado', v4: '4 · Facetado' };
+const NAMES = { v1: '1 · Parrudo', v2: '2 · Cabeção', v3: '3 · Aventureiro', v4: '4 · Esguio' };
 function doll(who, style, fast) {
   const mine = who == 'you' && VARS[style],
     k = mine ? style : `${who} ${fast}`;

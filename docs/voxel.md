@@ -27,20 +27,18 @@ interiores e portas em cubos, medir memória e tempo de carregamento no celular.
 
 ## Medido no celular do David (01/01/2027, tela limitada a 60 fps)
 
-| cena, em cubos | otimizado | sem otimizar |
-|---|---|---|
-| 9 quadras, 20 zumbis | 52 fps | não medido |
-| 9 quadras, 120 zumbis | 44 fps | 24 fps |
-| 25 quadras, 120 zumbis | 40 fps | 26 fps |
+| cena, em cubos         | otimizado | sem otimizar |
+| ---------------------- | --------- | ------------ |
+| 9 quadras, 20 zumbis   | 52 fps    | não medido   |
+| 9 quadras, 120 zumbis  | 44 fps    | 24 fps       |
+| 25 quadras, 120 zumbis | 40 fps    | 26 fps       |
 
-## Quatro estilos em teste (`js/voxel-var.js`)
+## Quatro desenhos em voxel (`js/voxel-var.js`)
 
-O mesmo personagem (barba, jaqueta, jeans, mochila), cada um com a sua proporção e o seu passo.
+**Regra do estúdio: os modelos são voxel** (cubos na mesma grade dos zumbis, 3,3 cm), com cor limpa.
+O mesmo personagem (barba, jaqueta, jeans, mochila) em quatro proporções: 1 parrudo, 2 cabeção,
+3 aventureiro, 4 esguio. Entre 1,4 e 1,9 mil triângulos, uma malha só por boneco.
 
-1. Brinquedo: peças chanfradas, cor chapada (~1,7 mil triângulos).
-2. Cabeção: o mesmo, com cabeça grande e corpo pequeno (~1,7 mil).
-3. Pintado: poucas caixas, detalhes pintados em pixel (~240; no jogo juntar as texturas numa só).
-4. Facetado: formas afinadas, sem cubo (~2,6 mil).
-
-O voxel miúdo "detalhado" foi descartado: virava risco e ruído no rosto, no tronco e nas pernas.
-Falta, depois da escolha: juntar numa malha só, ferramentas na mão, troca de roupa, zumbi e vizinha.
+Descartados: o voxel miúdo "detalhado" (virava risco e ruído) e os blocos chanfrados ou pintados,
+que não eram voxel.
+Falta, depois da escolha: ferramentas na mão, troca de roupa, zumbi e vizinha no mesmo desenho.
