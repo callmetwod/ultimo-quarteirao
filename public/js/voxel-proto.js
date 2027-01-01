@@ -185,7 +185,7 @@ class Vox {
   }
 }
 const VOXMAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
-function voxMesh(vox, V, parent, x = 0, y = 0, z = 0, opt) {
+function voxMesh(vox, size, parent, x = 0, y = 0, z = 0, opt) {
   const m = new THREE.Mesh(vox.geometry(size, opt), VOXMAT);
   m.position.set(x, y, z);
   m.castShadow = m.receiveShadow = true;
@@ -198,7 +198,7 @@ class Baker {
   constructor() {
     this.quads = [];
   }
-  add(vox, size, off = [0, 0, 0], bone = 0, { jitter = 0.07, noBottom = false } = {}) {
+  add(vox, size, off = [0, 0, 0], bone = 0, { jitter = 0.07, noBottom = false, ao = 0.12 } = {}) {
     const C_ = new THREE.Color();
     NEAR.forEach(([n, u, v]) => {
       if (noBottom && n[1] < 0) return;
@@ -245,7 +245,7 @@ class Baker {
                   const s1 = solid(a ? 1 : -1, 0),
                     s2 = solid(0, b ? 1 : -1),
                     k = s1 && s2 ? 3 : s1 + s2 + solid(a ? 1 : -1, b ? 1 : -1),
-                    f = tone * (1 - k * 0.12) * 255,
+                    f = tone * (1 - k * ao) * 255,
                     p = ((j * 2 + b) * W + i * 2 + a) * 3;
                   px[p] = Math.min(255, C_.r * f);
                   px[p + 1] = Math.min(255, C_.g * f);

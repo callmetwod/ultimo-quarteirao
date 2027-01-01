@@ -1,22 +1,11 @@
 'use strict';
-// Quatro desenhos em voxel do mesmo personagem: barba, jaqueta marrom, jeans e mochila.
-// Tudo é cubo na mesma grade dos zumbis (3,3 cm). Cada um tem a própria proporção,
-// então o passo aqui é o walkVar, não o gait() do jogo.
+// A "pegada sombria": corpo magro e comprido, cabeça pequena, olho afundado, rosto com relevo.
+// Tudo é cubo numa grade de 2,3 cm. Cada peça é uma pilha de fatias de largura inteira,
+// de baixo pra cima: [altura, largura, fundura, z, x]. O andar é o walkVar.
 
-const C4 = {
-  skin: 0xd09a72,
-  hair: 0x3a2418,
-  jacket: 0x8a4f2c,
-  shirt: 0x58724c,
-  jeans: 0x3d557c,
-  boot: 0x4a3022,
-  sole: 0x1d1813,
-  pack: 0x6f7a46,
-  roll: 0xb59a66,
-  eye: 0x1b120c,
-  mouth: 0x8a4a3c,
-};
-/* o esqueleto: medidas em metros, cada estilo passa as dele */
+const Q = 0.023; // o cubo
+
+/* o esqueleto: medidas em metros */
 function rig({ hip, thigh, shin, torso, shoulder, hipX, upper, fore }) {
   const g = new THREE.Group(),
     body = new THREE.Group();
@@ -32,315 +21,405 @@ function rig({ hip, thigh, shin, torso, shoulder, hipX, upper, fore }) {
     return { p, kn, d, shin };
   });
   const arms = [-1, 1].map((d) => {
-    const p = joint(spine, d * shoulder, torso - 0.07),
+    const p = joint(spine, d * shoulder, torso - 0.05),
       el = joint(p, 0, -upper),
       hd = joint(el, 0, -fore);
-    p.rotation.z = d * 0.09;
+    p.rotation.z = d * 0.08;
     return { p, el, hd, d };
   });
   S.add(g);
   return { g, body, spine, neck, head, hips, legs, arms, hip };
 }
 function walkVar(m, t) {
-  const a = t * 4.2;
-  m.hips.position.y = m.hip + Math.abs(Math.cos(a)) * 0.02;
+  const z = m.zombie,
+    a = t * (z ? 2.6 : 3.8);
+  m.hips.position.y = m.hip - 0.01 + Math.abs(Math.cos(a)) * 0.02;
   m.legs.forEach((l, i) => {
     const p = a + i * Math.PI;
-    l.p.rotation.x = Math.sin(p) * 0.38;
-    l.kn.rotation.x = Math.max(0, -Math.cos(p)) * 0.6;
+    l.p.rotation.x = Math.sin(p) * (z && i ? 0.18 : 0.34);
+    l.kn.rotation.x = Math.max(0, -Math.cos(p)) * 0.55 + (z ? 0.08 : 0);
   });
   m.arms.forEach((r, i) => {
-    r.p.rotation.x = Math.sin(a + (1 - i) * Math.PI) * 0.32;
-    r.el.rotation.x = -0.18;
+    r.p.rotation.x = z ? -1.15 + Math.sin(a + i) * 0.1 : Math.sin(a + (1 - i) * Math.PI) * 0.26;
+    r.el.rotation.x = z ? -0.22 : -0.14;
   });
+  m.spine.rotation.x = z ? 0.22 : 0.07;
+  m.head.rotation.x = z ? 0.05 : 0.04;
+  m.head.rotation.z = z ? Math.sin(a * 0.6) * 0.16 : 0;
 }
-/* bloco de cubos com as quinas arredondadas em degraus; round = raio em cubos */
-function rbox(v, x0, y0, z0, w, h, d, c, round = 0) {
-  for (let x = 0; x < w; x++)
-    for (let y = 0; y < h; y++)
-      for (let z = 0; z < d; z++) {
-        const e = [
-          [x, w],
-          [y, h],
-          [z, d],
-        ].map(([i, n]) => Math.max(0, round - 0.5 - Math.min(i, n - 1 - i)));
-        if (Math.hypot(...e) > round - 0.35 && round) continue;
-        v.set(x0 + x, y0 + y, z0 + z, c);
-      }
+
+const tone = (c, f) => shade(c, f);
+/* pano e pele: manchas compridas na vertical, pra ter dobra sem virar chiado */
+const mottle =
+  (c, k = 0.16, sx = 1, sy = 2) =>
+  (x, y, z) =>
+    tone(c, 1 + (noise(x >> sx, y >> sy, z >> sx) - 0.5) * k);
+function stack(v, y, segs, color) {
+  for (const [h, w, d, dz = 0, dx = 0] of segs) {
+    const x0 = -Math.floor(w / 2) + dx,
+      z0 = -Math.floor(d / 2) + dz;
+    for (let j = 0; j < h; j++, y++)
+      for (let i = 0; i < w; i++)
+        for (let k = 0; k < d; k++) {
+          const ex = Math.min(i, w - 1 - i),
+            ez = Math.min(k, d - 1 - k);
+          if (ex + ez < (w > 8 && d > 6 ? 2 : 1)) continue; // quinas
+          v.set(x0 + i, y, z0 + k, typeof color == 'function' ? color(x0 + i, y, z0 + k) : color);
+        }
+  }
   return v;
 }
-const dk = (c, f = 0.72) => shade(c, f);
-const lt = (c, f = 1.25) => shade(c, f);
+/* o cubo mais da frente (dir 1) ou de trás (-1) de uma coluna */
+function front(v, x, y, dir = 1) {
+  for (let k = 14; k >= -14; k--) if (v.has(x, y, k * dir)) return k * dir;
+  return null;
+}
+const paint = (v, x, y, c, dir = 1) => {
+  const k = front(v, x, y, dir);
+  if (k !== null) v.set(x, y, k, c);
+};
+const bump = (v, x, y, c, dir = 1) => {
+  const k = front(v, x, y, dir);
+  if (k !== null) v.set(x, y, k + dir, c);
+};
+const sink = (v, x, y, c) => {
+  const k = front(v, x, y);
+  if (k !== null) (v.del(x, y, k), v.set(x, y, k - 1, c));
+};
 
-/* um desenho = medidas em cubos. As peças contam x de 0 a w-1, z de 0 (costas) a d-1 (frente) */
-function voxVar(o) {
-  const [tw, th, td] = o.torso,
-    [hw, hh, hd] = o.head,
-    [lw, ld] = o.leg,
-    [aw, ad] = o.arm,
-    m = rig({
-      hip: (o.thigh + o.shin) * V,
-      thigh: o.thigh * V,
-      shin: o.shin * V,
-      torso: th * V,
-      shoulder: ((tw + aw) / 2) * V,
-      hipX: (lw / 2 + 0.25) * V,
-      upper: o.upper * V,
-      fore: o.fore * V,
+const HUMAN = {
+  skin: 0xc48a68,
+  hair: 0x2b1a12,
+  jacket: 0x6e3b22,
+  shirt: 0x3d4a36,
+  jeans: 0x2b3850,
+  boot: 0x2f2118,
+  pack: 0x4a5034,
+};
+const DEAD = { skin: 0x7d8a72, hair: 0x23231a, shirt: 0x6a2c26, jeans: 0x39352c, boot: 0x201b16 };
+const BLOOD = 0x571310,
+  BONE = 0xcfc3a0,
+  DARK = 0x140c0a;
+
+function darkPerson({ zombie = false, fast = true, skin } = {}) {
+  const c = { ...(zombie ? DEAD : HUMAN) };
+  if (skin) c.skin = skin;
+  const m = rig({
+      hip: 38 * Q,
+      thigh: 19 * Q,
+      shin: 19 * Q,
+      torso: 24 * Q,
+      shoulder: 10 * Q,
+      hipX: 3.6 * Q,
+      upper: 13 * Q,
+      fore: 12 * Q,
     }),
     parts = [],
-    part = (vox, parent, x, y, z) => parts.push({ vox, parent, off: [x * V, y * V, z * V] });
+    part = (vox, parent) => parts.push({ vox, parent });
+  const skinC = zombie
+      ? (x, y, z) => {
+          const n = noise(x >> 1, y >> 1, z >> 1);
+          return n > 0.9 ? 0x6d2b24 : tone(c.skin, n < 0.22 ? 0.72 : n > 0.68 ? 1.12 : 1);
+        }
+      : mottle(c.skin, 0.1, 1, 1),
+    jeans = mottle(c.jeans, 0.22),
+    top = mottle(zombie ? c.shirt : c.jacket, 0.22),
+    boot = mottle(c.boot, 0.2, 1, 0);
 
+  // pernas: coxa, joelho, canela e o coturno
   for (const l of m.legs) {
-    const a = rbox(new Vox(), 0, 0, 0, lw, o.thigh + 1, ld, C4.jeans);
-    for (let y = 2; y < o.thigh; y++) a.set(l.d < 0 ? 0 : lw - 1, y, ld >> 1, dk(C4.jeans, 0.8));
-    part(a, l.p, -lw / 2, -o.thigh, -ld / 2);
-    const bh = o.boot,
-      b = rbox(new Vox(), 0, bh, 0, lw, o.shin - bh, ld, C4.jeans);
-    rbox(b, 0, 0, 0, lw, bh, ld + 2, C4.boot);
-    for (let x = 0; x < lw; x++)
-      for (let z = 0; z < ld + 2; z++) b.has(x, 0, z) && b.set(x, 0, z, C4.sole);
-    for (const x of [0, lw - 1]) b.del(x, bh - 1, ld + 1); // bico arredondado
-    for (let x = 1; x < lw - 1; x++) b.set(x, bh - 1, ld + 1, lt(C4.boot, 1.5));
-    for (let x = 0; x < lw; x++) b.set(x, bh, ld - 1, dk(C4.jeans, 0.82)); // barra da calça
-    part(b, l.kn, -lw / 2, -o.shin, -ld / 2);
+    const a = stack(
+      new Vox(),
+      -19,
+      [
+        [4, 5, 5],
+        [6, 5, 6],
+        [5, 6, 6],
+        [4, 6, 7],
+      ],
+      jeans,
+    );
+    for (let y = -14; y < -3; y++) paint(a, l.d < 0 ? -2 : 1, y, tone(c.jeans, 0.7));
+    part(a, l.p);
+    const b = stack(new Vox(), -19, [[1, 7, 11, 2]], DARK);
+    stack(
+      b,
+      -18,
+      [
+        [2, 6, 10, 2],
+        [1, 6, 8, 1],
+        [3, 6, 7],
+      ],
+      boot,
+    );
+    stack(
+      b,
+      -12,
+      [
+        [2, 6, 7],
+        [4, 4, 5],
+        [4, 5, 5],
+        [2, 5, 6],
+      ],
+      jeans,
+    );
+    for (const y of [-16, -14, -13]) (paint(b, -1, y, 0x6b5a40), paint(b, 0, y, 0x6b5a40));
+    if (zombie && l.d < 0)
+      for (let y = -6; y < 0; y++)
+        for (let x = -2; x < 1 + (y % 2); x++)
+          paint(b, x, y, noise(x, y, 3) > 0.7 ? BLOOD : tone(c.skin, 0.9));
+    part(b, l.kn);
   }
 
-  // tronco: jaqueta aberta com a camisa no meio, gola, bolsos e cinto
-  const t = rbox(new Vox(), 0, 0, 0, tw, th, td, C4.jacket, o.round),
-    c = tw / 2,
-    front = td - 1;
-  for (let y = 0; y < th; y++)
-    for (let x = 0; x < tw; x++) {
-      for (let z = 0; z < td; z++)
-        if (y < 2 && t.has(x, y, z)) t.set(x, y, z, y ? C4.sole : C4.jeans);
-      const dist = Math.abs(x + 0.5 - c),
-        open = y > th - 5 ? 3 : 2;
-      if (y >= 2 && dist < open) t.set(x, y, front, C4.shirt);
-      else if (y >= 2 && dist < open + 1) t.set(x, y, front, lt(C4.jacket));
+  // tronco: cintura fina, peito, ombro caído
+  const t = new Vox();
+  stack(t, 0, [[3, 11, 7]], zombie ? jeans : DARK);
+  stack(
+    t,
+    3,
+    [
+      [4, 10, 6],
+      [4, 11, 7],
+      [4, 13, 8],
+      [5, 15, 8, 0],
+      [3, 17, 7],
+    ],
+    top,
+  );
+  stack(t, 23, [[1, 11, 6]], top);
+  if (!zombie) {
+    for (let y = 3; y < 24; y++) {
+      const open = y > 18 ? 3 : y > 9 ? 2 : 1;
+      for (let x = -open; x < open; x++) paint(t, x, y, tone(c.shirt, y % 5 ? 1 : 0.85));
+      if (y > 14)
+        (bump(t, -open - 1, y, tone(c.jacket, 1.35)), bump(t, open, y, tone(c.jacket, 1.35)));
+      else (paint(t, -open - 1, y, 0x8a7a5a), paint(t, open, y, tone(c.jacket, 0.6)));
     }
-  for (const x of [c - 1, c]) t.set(x, 1, front, 0xd8b45a);
-  for (const d of [-1, 1])
-    for (let i = 3; i < c - 1; i++) {
-      const x = d < 0 ? c - 1 - i : c + i;
-      (t.set(x, 6, front, dk(C4.jacket)), t.set(x, 5, front, lt(C4.jacket, 1.12)));
+    for (const x of [-5, -4, -3, 2, 3, 4]) {
+      paint(t, x, 8, tone(c.jacket, 0.55));
+      bump(t, x, 7, tone(c.jacket, 0.9));
+      paint(t, x, 18, tone(c.jacket, 0.6));
     }
-  for (let x = 0; x < tw; x++)
-    if (Math.abs(x + 0.5 - c) >= 2 && t.has(x, 2, front)) t.set(x, 2, front, dk(C4.jacket, 0.82));
-  for (const d of [-1, 1])
-    for (let i = 0; i < 3; i++) {
-      const x = d < 0 ? c - 3 - i : c + 2 + i;
-      (t.set(x, th - 1 - i, td, lt(C4.jacket)), t.set(x, th - 2 - i, td, lt(C4.jacket)));
-    }
-  for (const x of [c - 5, c + 4])
-    for (let y = 4; y < th; y++) if (t.has(x, y, front)) t.set(x, y, td, 0x2c241a); // alças
-  rbox(t, c - 2, th, (td >> 1) - 2, 4, 1, 4, C4.skin);
-  part(t, m.spine, -tw / 2, 0, -td / 2);
+    for (let x = -5; x < 5; x++) bump(t, x, 3, tone(c.jacket, 0.65)); // barra
+    for (const x of [-5, 4]) for (let y = 5; y < 22; y++) bump(t, x, y, 0x1f1a14); // alças
+    for (const x of [-1, 0]) paint(t, x, 1, 0x8a7440);
+  } else {
+    // camisa rasgada, costelas e barriga aberta
+    for (let y = 9; y < 17; y++)
+      for (let x = -6; x < -1; x++) {
+        if (noise(x, y, 11) < 0.14) continue;
+        sink(t, x, y, y % 2 ? BONE : BLOOD);
+      }
+    for (let y = 3; y < 8; y++)
+      for (let x = 1; x < 5; x++)
+        if (noise(x, y, 4) > 0.25) paint(t, x, y, noise(x, y, 5) > 0.6 ? BLOOD : tone(c.skin, 0.8));
+    for (let y = 8; y < 23; y++)
+      for (let x = -2; x < 5; x++) if (noise(x, y >> 1, 9) > 0.72) paint(t, x, y, BLOOD);
+    for (let x = -5; x < 6; x++) if (noise(x, 2, 2) > 0.4) bump(t, x, 3, tone(c.shirt, 0.6));
+    stack(t, 23, [[1, 7, 5]], skinC);
+  }
+  part(t, m.spine);
 
+  // braços e mãos de dedo separado
   for (const r of m.arms) {
-    const u = rbox(new Vox(), 0, 0, 0, aw, o.upper + 1, ad, C4.jacket, 2);
-    part(u, r.p, -aw / 2, -o.upper, -ad / 2);
-    const f = rbox(new Vox(), 0, 0, 0, aw, o.fore, ad, C4.jacket);
-    for (let x = 0; x < aw; x++)
-      for (let z = 0; z < ad; z++) (f.set(x, 0, z, dk(C4.jacket)), f.set(x, 1, z, lt(C4.jacket)));
-    part(f, r.el, -aw / 2, -o.fore, -ad / 2);
-    const n = o.hand,
-      hnd = rbox(new Vox(), 0, 0, 0, n, n + 1, n, C4.skin, 1.5),
-      inner = r.d < 0 ? n : -1;
-    (hnd.set(inner, 2, n - 1, C4.skin), hnd.set(inner, 3, n - 1, C4.skin)); // polegar
-    part(hnd, r.hd, -n / 2, -n - 1, -n / 2);
-  }
-
-  // cabeça
-  const h = rbox(new Vox(), 0, 0, 0, hw, hh, hd, C4.skin, o.headRound),
-    mid = hw / 2,
-    f = hd - 1,
-    pair = (k) => [mid - 1 - k, mid + k];
-  const skinAt = (x, y, col) => h.has(x, y, f) && h.set(x, y, f, col);
-  // barba: pega o queixo e sobe pelas costeletas; a boca fica de fora
-  for (const [x, y, z] of [...h.m.values()]) {
-    const side = x < 2 || x > hw - 3;
-    if (z >= hd / 2 - 1 && (y <= o.mouth || (side && y < o.eye))) h.set(x, y, z, C4.hair);
-  }
-  for (const x of [0, hw - 1])
-    // costeleta liga o cabelo na barba
-    for (let y = o.mouth; y < hh - 2; y++)
-      for (let z = (hd >> 1) + 1; z < (hd >> 1) + 3; z++) h.has(x, y, z) && h.set(x, y, z, C4.hair);
-  for (let x = mid - o.stache; x < mid + o.stache; x++) h.set(x, o.mouth + 1, f, C4.hair);
-  for (let x = mid - o.stache; x < mid + o.stache; x++) h.set(x, o.mouth + 1, hd, C4.hair);
-  for (let x = mid - 1; x < mid + 1; x++) skinAt(x, o.mouth, C4.mouth);
-  for (let x = mid - o.stache + 1; x < mid + o.stache - 1; x++)
-    for (let y = 0; y < o.mouth - 1; y++) h.set(x, y, hd, C4.hair); // volume do queixo
-  // olhos, sobrancelhas, nariz
-  const [ew, eh] = o.eyeSize;
-  for (let i = 0; i < ew; i++)
-    for (const x of pair(o.eyeGap + i)) {
-      for (let j = 0; j < eh; j++) skinAt(x, o.eye + j, C4.eye);
-      skinAt(x, o.eye - 1, dk(C4.skin, 0.86));
+    const bare = zombie && r.d > 0;
+    const u = stack(
+      new Vox(),
+      -13,
+      [
+        [4, 4, 4],
+        [4, 4, 5],
+        [4, 5, 5],
+        [2, 4, 5],
+      ],
+      top,
+    );
+    part(u, r.p);
+    const f = stack(
+      new Vox(),
+      -12,
+      [[2, 5, 5]],
+      bare ? skinC : tone(zombie ? c.shirt : c.jacket, 0.6),
+    );
+    stack(
+      f,
+      -10,
+      [
+        [3, 3, 3],
+        [3, 3, 4],
+        [3, 4, 4],
+        [1, 4, 4],
+      ],
+      bare ? skinC : top,
+    );
+    if (bare) {
+      for (let y = -9; y < -3; y++) paint(f, 0, y, y % 3 ? BLOOD : BONE);
+      stack(f, -1, [[1, 5, 5]], tone(c.shirt, 0.6));
     }
-  if (o.glint)
-    for (const x of [mid - 1 - o.eyeGap, mid + o.eyeGap + ew - 1])
-      skinAt(x, o.eye + eh - 1, 0xffffff);
-  for (let i = -(o.glint ? 0 : 1); i < ew; i++)
-    for (const x of pair(o.eyeGap + i)) h.set(x, o.eye + eh + 1, hd, C4.hair);
-  for (const x of pair(0)) {
-    (h.set(x, o.mouth + 2, hd, dk(C4.skin, 0.9)), skinAt(x, o.mouth + 3, lt(C4.skin, 1.08)));
+    part(f, r.el);
+    const h = new Vox();
+    for (let y = -4; y < 0; y++)
+      for (let z = -2; z < 2; z++) for (let x = -1; x < 1; x++) h.set(x, y, z, skinC(x, y, z));
+    const x = r.d < 0 ? 0 : -1; // dedos dobram pra dentro
+    [
+      [-2, 3],
+      [0, 4],
+      [1, 3],
+    ].forEach(([z, n], i) => {
+      for (let y = 1; y <= n; y++)
+        h.set(y == n ? x : r.d < 0 ? -1 : 0, -4 - y, z + (i == 2 ? 1 : 0), skinC(i, y, z));
+    });
+    for (let y = -4; y < -1; y++) h.set(r.d < 0 ? 0 : -1, y, 3, skinC(y, 3, 1));
+    if (zombie) for (const z of [-2, 0, 2]) h.set(r.d < 0 ? -1 : 0, -9, z, DARK);
+    part(h, r.hd);
   }
-  for (const x of [-1, hw])
-    for (let y = o.eye - 2; y < o.eye + 1; y++)
-      for (let z = (hd >> 1) - 1; z < (hd >> 1) + 1; z++) h.set(x, y, z, dk(C4.skin, 0.88));
-  o.hair(h, hw, hh, hd);
-  part(h, m.head, -hw / 2, 1, -hd / 2);
 
-  // mochila com bolso e saco de dormir
-  const pw = tw - 4,
-    ph = Math.round(th * 0.65),
-    p = rbox(new Vox(), 0, 0, 0, pw, ph, 5, C4.pack, 2);
-  rbox(p, 2, 1, -2, pw - 4, ph >> 1, 2, dk(C4.pack, 0.82));
-  for (let x = 2; x < pw - 2; x++) p.set(x, ph >> 1, -2, dk(C4.pack, 0.6));
-  rbox(p, -1, ph, 0, pw + 2, 4, 4, C4.roll, 2);
-  for (const x of [1, pw - 2])
-    for (let y = 0; y < 5; y++)
-      for (let z = 0; z < 4; z++) p.has(x, ph + y, z) && p.set(x, ph + y, z, 0x2c241a);
-  part(p, m.spine, -pw / 2, th - ph - 4, -td / 2 - 5);
+  // cabeça: pescoço, queixo, maxilar, maçãs, testa
+  const n = stack(new Vox(), 0, [[3, 5, 5]], skinC);
+  part(n, m.neck);
+  const h = new Vox();
+  stack(
+    h,
+    2,
+    [
+      [2, 4, 6, 1],
+      [2, 7, 7, 1],
+      [2, 8, 8],
+      [2, 9, 9],
+      [1, 8, 9],
+      [3, 10, 9],
+      [2, 8, 8],
+    ],
+    skinC,
+  );
+  // x vai de -4 a 3 no rosto: o meio fica entre -1 e 0
+  const dim = tone(c.skin, 0.62);
+  for (const d of [-1, 1]) {
+    const col = (i) => (d < 0 ? -1 - i : i); // i = distância do meio
+    // órbita funda, com o olho aparecendo
+    sink(h, col(1), 10, zombie ? 0xf2e9a0 : DARK);
+    sink(h, col(2), 10, zombie ? DARK : 0xd8cfc2);
+    for (const i of [1, 2]) paint(h, col(i), 9, dim);
+    // sobrancelha rente em cima do olho, mais baixa no meio: cara fechada
+    const brow = zombie ? tone(c.skin, 0.5) : c.hair;
+    paint(h, col(1), 11, brow);
+    for (const i of [2, 3]) paint(h, col(i), 12, brow);
+    bump(h, col(3), 8, tone(c.skin, 1.1)); // maçã do rosto
+    paint(h, col(3), 6, tone(c.skin, 0.72)); // bochecha funda
+    paint(h, col(2), 7, tone(c.skin, 0.82));
+    for (let y = 8; y < 10; y++)
+      for (let z = -1; z < 1; z++) h.set(d < 0 ? -6 : 5, y, z, tone(c.skin, 0.75)); // orelha
+  }
+  for (const x of [-1, 0])
+    if (zombie)
+      (paint(h, x, 8, DARK), paint(h, x, 9, tone(c.skin, 0.9))); // nariz apodrecido
+    else {
+      bump(h, x, 8, tone(c.skin, 1.06));
+      bump(h, x, 7, tone(c.skin, 0.92));
+      paint(h, x, 9, tone(c.skin, 1.06));
+      paint(h, x, 10, tone(c.skin, 1.04));
+    }
+  if (zombie) {
+    for (let x = -3; x < 3; x++) {
+      for (let y = 3; y < 6; y++) sink(h, x, y, DARK);
+      if (x % 2) bump(h, x, 5, BONE);
+      else bump(h, x, 3, tone(BONE, 0.8));
+    }
+    for (let y = 1; y < 5; y++) paint(h, 2, y, BLOOD);
+    for (let y = 7; y < 10; y++) (paint(h, 3, y, BLOOD), paint(h, 4, y, 0x8a3a30));
+    // cabelo ralo, com falhas
+    for (const [x, y, z] of [...h.m.values()])
+      if ((y >= 14 || (z < -2 && y >= 8)) && noise(x >> 1, y, z >> 1) > 0.45) {
+        h.set(x, y, z, c.hair);
+        if (y == 15 && noise(x, z, 7) > 0.6) h.set(x, 16, z, c.hair);
+      }
+  } else {
+    const beard = (x, y, z) => tone(c.hair, noise(x, y, z) > 0.8 ? 1.9 : 1 + noise(x, z, y) * 0.35);
+    for (const [x, y, z] of [...h.m.values()]) {
+      const side = x < -3 || x > 2;
+      if (z >= 0 && (y < 6 || (side && y < 10))) h.set(x, y, z, beard(x, y, z));
+    }
+    for (let x = -3; x < 3; x++) for (let y = 2; y < 5; y++) bump(h, x, y, beard(x, y, 5));
+    for (const x of [-2, -1, 0]) h.set(x, 1, 3, beard(x, 1, 3));
+    for (let x = -3; x < 3; x++) bump(h, x, 6, beard(x, 6, 6)); // bigode
+    for (let x = -2; x < 2; x++) paint(h, x, 5, 0x5a2c24); // boca reta
+    // cabelo desgrenhado
+    const hair = (x, y, z) => tone(c.hair, noise(x, y >> 1, z) > 0.7 ? 1.5 : 1);
+    stack(
+      h,
+      14,
+      [
+        [2, 10, 10, -1],
+        [1, 8, 8, -1],
+      ],
+      hair,
+    );
+    for (const [x, y, z] of [...h.m.values()]) if (z < -1 && y >= 6) h.set(x, y, z, hair(x, y, z));
+    for (let x = -5; x < 5; x++)
+      for (let z = -6; z < 3; z++) if (noise(x, 17, z >> 1) > 0.62) h.set(x, 17, z, hair(x, 17, z));
+    for (let x = -5; x < 5; x++)
+      for (let y = 5; y < 13; y++)
+        if (noise(x, y >> 2, 3) > 0.25 || y > 8) h.set(x, y, -6, hair(x, y, -6));
+    [0, 0, 1, 2, 2, 1, 0, 1].forEach((n, i) => {
+      for (let y = 0; y <= n; y++) bump(h, i - 4, 15 - y, hair(i, y, 5)); // mechas na testa
+    });
+  }
+  part(h, m.head);
+  // o brilho do olho do morto, que aparece até no escuro
+  if (zombie)
+    for (const x of [-2, 1]) {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(Q * 0.8, Q * 0.7, Q * 0.3), EYE);
+      eye.position.set((x + 0.5) * Q, 10.5 * Q, (front(h, x, 10) + 1) * Q);
+      m.head.add(eye);
+    }
+
+  if (!zombie) {
+    const p = stack(
+      new Vox(),
+      6,
+      [
+        [2, 10, 4, -6],
+        [10, 12, 5, -6],
+        [2, 10, 4, -6],
+      ],
+      mottle(c.pack, 0.2),
+    );
+    stack(p, 7, [[6, 8, 2, -9]], tone(c.pack, 0.75));
+    for (let x = -3; x < 3; x++) paint(p, x, 11, DARK, -1);
+    stack(p, 20, [[3, 14, 4, -6]], mottle(0x7a6a48, 0.2));
+    for (const x of [-4, 3])
+      for (let y = 20; y < 23; y++)
+        for (let z = -8; z < -4; z++) p.has(x, y, z) && p.set(x, y, z, DARK);
+    part(p, m.spine);
+  }
 
   const bones = boneList(m),
     baker = new Baker();
-  for (const q of parts) baker.add(q.vox, V, q.off, bones.indexOf(q.parent), { jitter: 0.025 });
-  const b = baker.build({ skinned: true });
-  skinMesh(m, b.geometry, b.material, bones);
+  for (const q of parts)
+    if (fast) baker.add(q.vox, Q, [0, 0, 0], bones.indexOf(q.parent), { jitter: 0.045, ao: 0.07 });
+    else voxMesh(q.vox, Q, q.parent, 0, 0, 0);
+  if (fast) {
+    const b = baker.build({ skinned: true });
+    skinMesh(m, b.geometry, b.material, bones);
+  }
+  m.zombie = zombie;
   return m;
 }
+const VARS = { tu: () => darkPerson(), zumbi: () => darkPerson({ zombie: true }) };
 
-/* ---------- cabelos ---------- */
-const H_ = C4.hair;
-/* base: tampa, nuca e lados */
-function cap(h, w, hh, d, top = 2) {
-  rbox(h, -1, hh - 2, -1, w + 2, top + 2, d + 1, H_, 3);
-  for (let x = 0; x < w; x++)
-    for (let y = 4; y < hh; y++) (h.set(x, y, 0, H_), x > 0 && x < w - 1 && h.set(x, y, -1, H_));
-  for (const x of [-1, w])
-    for (let y = hh >> 1; y < hh; y++) for (let z = 0; z < (d >> 1) - 1; z++) h.set(x, y, z, H_);
+/* luz do "estúdio": fundo preto, chão, luz dura de um lado e um recorte frio atrás */
+const STAGE = new THREE.Group();
+{
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(3.4, 48),
+    new THREE.MeshStandardMaterial({ color: 0x24221f, roughness: 1 }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  const rim = new THREE.DirectionalLight(0x8fa8d8, 0.9);
+  rim.position.set(-3, 3, -4);
+  const key = new THREE.DirectionalLight(0xffd9b0, 0.55);
+  key.position.set(1, 1.6, 4);
+  STAGE.add(floor, rim, key);
+  S.add(STAGE);
 }
-const hairs = {
-  // franja reta e lisa
-  short: (h, w, hh, d) => {
-    cap(h, w, hh, d, 1);
-    for (let x = 0; x < w; x++) h.set(x, hh - 2, d - 1, H_);
-  },
-  // topete grande jogado pro lado
-  big: (h, w, hh, d) => {
-    cap(h, w, hh, d, 3);
-    rbox(h, 1, hh, d - 6, w - 5, 4, 8, H_, 3);
-    rbox(h, 3, hh + 2, d - 5, w - 10, 3, 6, H_, 2);
-    for (let x = 0; x < w; x++)
-      for (let y = hh - 3 + (x > w / 2 ? 1 : 0); y < hh; y++) h.set(x, y, d - 1, H_);
-  },
-  // mechas
-  locks: (h, w, hh, d) => {
-    cap(h, w, hh, d, 2);
-    for (let x = -1; x <= w; x++)
-      for (let z = -1; z < d; z++) {
-        const n = noise(x >> 1, 7, z >> 1);
-        if (n > 0.45) h.set(x, hh + 2, z, n > 0.75 ? lt(H_, 1.3) : H_);
-      }
-    for (let x = 0; x < w; x++) {
-      const drop = [2, 2, 3, 2, 1, 1, 2, 1, 1, 2, 2, 3, 2, 2][x % 14];
-      for (let y = hh - drop; y < hh; y++) h.set(x, y, d - 1, H_);
-    }
-  },
-  // penteado pra trás, com volume na frente
-  back: (h, w, hh, d) => {
-    cap(h, w, hh, d, 1);
-    rbox(h, 0, hh, d - 5, w, 3, 5, H_, 2);
-    for (let z = 0; z < d - 1; z += 2) for (let x = 1; x < w - 1; x++) h.set(x, hh, z, lt(H_, 1.2));
-  },
-};
-const DESIGNS = {
-  // 1. atarracado: tronco largo, cabeça média
-  v1: {
-    thigh: 9,
-    shin: 11,
-    boot: 4,
-    leg: [6, 6],
-    torso: [16, 17, 9],
-    round: 3,
-    arm: [5, 6],
-    upper: 8,
-    fore: 7,
-    hand: 4,
-    head: [14, 14, 12],
-    headRound: 3,
-    mouth: 3,
-    stache: 4,
-    eye: 7,
-    eyeGap: 2,
-    eyeSize: [2, 2],
-    hair: hairs.short,
-  },
-  // 2. cabeção
-  v2: {
-    thigh: 5,
-    shin: 8,
-    boot: 4,
-    leg: [5, 6],
-    torso: [12, 12, 8],
-    round: 3,
-    arm: [4, 5],
-    upper: 6,
-    fore: 5,
-    hand: 4,
-    head: [20, 18, 16],
-    headRound: 5,
-    mouth: 4,
-    stache: 5,
-    eye: 8,
-    eyeGap: 3,
-    eyeSize: [2, 3],
-    glint: true,
-    hair: hairs.big,
-  },
-  // 3. aventureiro: proporção dos zumbis
-  v3: {
-    thigh: 12,
-    shin: 12,
-    boot: 4,
-    leg: [6, 6],
-    torso: [16, 19, 8],
-    round: 2,
-    arm: [5, 5],
-    upper: 10,
-    fore: 9,
-    hand: 4,
-    head: [12, 13, 12],
-    headRound: 2,
-    mouth: 3,
-    stache: 3,
-    eye: 7,
-    eyeGap: 2,
-    eyeSize: [1, 2],
-    hair: hairs.locks,
-  },
-  // 4. esguio: mais alto, cabeça pequena
-  v4: {
-    thigh: 13,
-    shin: 14,
-    boot: 4,
-    leg: [4, 5],
-    torso: [14, 18, 7],
-    round: 2,
-    arm: [4, 4],
-    upper: 10,
-    fore: 9,
-    hand: 3,
-    head: [10, 12, 10],
-    headRound: 2,
-    mouth: 3,
-    stache: 3,
-    eye: 7,
-    eyeGap: 1,
-    eyeSize: [1, 2],
-    hair: hairs.back,
-  },
-};
-const VARS = Object.fromEntries(Object.entries(DESIGNS).map(([k, o]) => [k, () => voxVar(o)]));
