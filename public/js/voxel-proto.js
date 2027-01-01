@@ -1,0 +1,414 @@
+'use strict';
+// Protótipo: personagens em voxel e três jeitos de fazer o mundo. Só na branch `voxel` (voxel.html).
+// Reaproveita o boneco, as juntas e o andar do jogo de verdade, pra comparar lado a lado.
+
+/* ---------- grade de cubos ---------- */
+const NEAR = [
+  // normal, dois eixos da face (u, v) com u × v = normal
+  [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ],
+  [
+    [-1, 0, 0],
+    [0, 0, 1],
+    [0, 1, 0],
+  ],
+  [
+    [0, 1, 0],
+    [0, 0, 1],
+    [1, 0, 0],
+  ],
+  [
+    [0, -1, 0],
+    [1, 0, 0],
+    [0, 0, 1],
+  ],
+  [
+    [0, 0, 1],
+    [1, 0, 0],
+    [0, 1, 0],
+  ],
+  [
+    [0, 0, -1],
+    [0, 1, 0],
+    [1, 0, 0],
+  ],
+];
+const key = (x, y, z) => ((x + 512) << 20) | ((y + 512) << 10) | (z + 512);
+const noise = (x, y, z) => {
+  const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
+  return s - Math.floor(s);
+};
+class Vox {
+  constructor() {
+    this.m = new Map();
+  }
+  set(x, y, z, c) {
+    this.m.set(key(x, y, z), [x, y, z, c]);
+  }
+  del(x, y, z) {
+    this.m.delete(key(x, y, z));
+  }
+  has(x, y, z) {
+    return this.m.has(key(x, y, z));
+  }
+  /* bloco cheio; round tira as quinas em pé e a de cima */
+  fill(x, y, z, w, h, d, c, round) {
+    for (let i = 0; i < w; i++)
+      for (let j = 0; j < h; j++)
+        for (let k = 0; k < d; k++) {
+          const ex = i == 0 || i == w - 1,
+            ez = k == 0 || k == d - 1;
+          if (round && ((ex && ez) || (j == h - 1 && (ex || ez)))) continue;
+          this.set(x + i, y + j, z + k, c);
+        }
+    return this;
+  }
+  /* malha só com as faces que aparecem. greedy junta faces vizinhas da mesma cor;
+     sem greedy, cada cubo ganha um tom e sombra nos cantos */
+  geometry(size, { greedy = false, jitter = 0.07, noBottom = false } = {}) {
+    const pos = [],
+      nor = [],
+      col = [],
+      idx = [],
+      C_ = new THREE.Color();
+    const quad = (p, u, v, n, c, shades) => {
+      const at = pos.length / 3;
+      C_.set(c);
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ].forEach(([a, b], i) => {
+        for (let e = 0; e < 3; e++) pos.push((p[e] + u[e] * a + v[e] * b) * size);
+        nor.push(...n);
+        const s = shades[i];
+        col.push(C_.r * s, C_.g * s, C_.b * s);
+      });
+      // a diagonal acompanha a sombra, pra não riscar a face
+      if (shades[0] + shades[2] >= shades[1] + shades[3])
+        idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
+      else idx.push(at + 1, at + 2, at + 3, at + 1, at + 3, at);
+    };
+    NEAR.forEach(([n, u, v]) => {
+      if (noBottom && n[1] < 0) return;
+      const axis = n[0] ? 0 : n[1] ? 1 : 2,
+        au = u[0] ? 0 : u[1] ? 1 : 2,
+        av = 3 - axis - au,
+        slices = new Map();
+      for (const q of this.m.values()) {
+        if (this.has(q[0] + n[0], q[1] + n[1], q[2] + n[2])) continue;
+        let s = slices.get(q[axis]);
+        if (!s) slices.set(q[axis], (s = new Map()));
+        s.set(key(q[0], q[1], q[2]), q);
+      }
+      for (const s of slices.values()) {
+        for (const q of [...s.values()].sort((a, b) => a[av] - b[av] || a[au] - b[au])) {
+          if (!s.has(key(q[0], q[1], q[2]))) continue;
+          const at = (i, j) => {
+            const r = [q[0], q[1], q[2]];
+            r[au] += i;
+            r[av] += j;
+            return s.get(key(r[0], r[1], r[2]));
+          };
+          let w = 1,
+            h = 1;
+          if (greedy) {
+            const same = (i, j) => {
+              const o = at(i, j);
+              return o && o[3] == q[3];
+            };
+            while (same(w, 0)) w++;
+            grow: for (;;) {
+              for (let i = 0; i < w; i++) if (!same(i, h)) break grow;
+              h++;
+            }
+          }
+          for (let i = 0; i < w; i++)
+            for (let j = 0; j < h; j++) {
+              const o = at(i, j);
+              s.delete(key(o[0], o[1], o[2]));
+            }
+          const p = [q[0], q[1], q[2]];
+          if (n[axis] > 0) p[axis]++;
+          const U = [0, 0, 0],
+            V_ = [0, 0, 0];
+          U[au] = w;
+          V_[av] = h;
+          let shades = [1, 1, 1, 1];
+          if (!greedy) {
+            const tone = 1 + (noise(q[0], q[1], q[2]) - 0.5) * jitter * 2;
+            const solid = (a, b) =>
+              this.has(
+                q[0] + n[0] + u[0] * a + v[0] * b,
+                q[1] + n[1] + u[1] * a + v[1] * b,
+                q[2] + n[2] + u[2] * a + v[2] * b,
+              );
+            shades = [
+              [-1, -1],
+              [1, -1],
+              [1, 1],
+              [-1, 1],
+            ].map(([a, b]) => {
+              const s1 = solid(a, 0),
+                s2 = solid(0, b),
+                k = s1 && s2 ? 3 : s1 + s2 + solid(a, b);
+              return tone * (1 - k * 0.13);
+            });
+          }
+          // U e V_ já apontam pro lado positivo: inverte quando a face olha pro outro
+          const flip = u[au] * v[av] < 0 != false;
+          quad(p, U, V_, n, q[3], flip ? [shades[0], shades[1], shades[2], shades[3]] : shades);
+        }
+      }
+    });
+    // garante que todo triângulo olha pra fora
+    const P_ = (i) => new THREE.Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = P_(idx[t]),
+        face = P_(idx[t + 1])
+          .sub(a)
+          .cross(P_(idx[t + 2]).sub(a));
+      const m = idx[t] * 3;
+      if (face.x * nor[m] + face.y * nor[m + 1] + face.z * nor[m + 2] < 0)
+        [idx[t + 1], idx[t + 2]] = [idx[t + 2], idx[t + 1]];
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    return g;
+  }
+}
+const VOXMAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+function voxMesh(vox, size, parent, x = 0, y = 0, z = 0, opt) {
+  const m = new THREE.Mesh(vox.geometry(size, opt), VOXMAT);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+/* ---------- personagens ---------- */
+const V = 0.4 / 12; // um cubo do boneco: 3,3 cm
+function voxPerson(o) {
+  const g = new THREE.Group(),
+    body = new THREE.Group();
+  g.add(body);
+  g.scale.setScalar(PERSON_SCALE);
+  const hips = joint(body, 0, HIP),
+    spine = joint(hips, 0, 0.06),
+    neck = joint(spine, 0, TORSO),
+    head = joint(neck);
+  const z = o.zombie,
+    top = o.jacket || o.shirt,
+    dk = (c, f = 0.72) => shade(c, f),
+    blood = 0x5a1512,
+    bone = 0xd8d0b0;
+
+  const legs = [-1, 1].map((d) => {
+    const th = joint(hips, d * 0.11),
+      kn = joint(th, 0, -LEG / 2);
+    const a = new Vox().fill(-3, 0, -3, 6, 13, 6, o.pants, true);
+    for (let y = 3; y < 7; y++)
+      (a.set(-1, y, 3, dk(o.pants, 0.82)), a.set(0, y, 3, dk(o.pants, 0.82)));
+    voxMesh(a, V, th, 0, -13 * V + V / 2, 0);
+    const b = new Vox().fill(-3, 4, -3, 6, 9, 6, o.pants, true);
+    b.fill(-3, 1, -3, 6, 4, 8, 0x3b2c1f, true).fill(-3, 0, -3, 6, 1, 9, 0x17130f);
+    b.fill(-2, 5, -3, 4, 1, 7, 0x4d3a28);
+    if (z && d < 0) {
+      for (let x = -2; x < 2; x++) for (let y = 8; y < 11; y++) b.set(x, y, 2, o.skin);
+      (b.set(0, 9, 2, blood), b.set(-1, 8, 2, blood));
+      (b.set(1, 10, 3, o.pants), b.set(-2, 7, 3, o.pants));
+    }
+    voxMesh(b, V, kn, 0, -LEG / 2, 0);
+    return { p: th, kn };
+  });
+
+  // tronco: quadril, cintura mais fina e ombro largo
+  const t = new Vox();
+  t.fill(-6, 0, -4, 12, 5, 8, o.shirt, true);
+  t.fill(-6, 5, -4, 12, 6, 8, o.shirt, true);
+  t.fill(-7, 11, -4, 14, 8, 8, o.shirt, true);
+  t.fill(-5, 19, -3, 10, 1, 6, o.shirt, true);
+  for (let x = -6; x < 6; x++)
+    for (const zz of [-4, 3]) if (t.has(x, 1, zz)) t.set(x, 1, zz, 0x2a2019);
+  (t.set(-1, 1, 4, 0xb59a5a), t.set(0, 1, 4, 0xb59a5a));
+  if (o.jacket) {
+    // a jaqueta é uma camada a mais, aberta no peito
+    for (let y = 2; y < 19; y++) {
+      const half = y < 11 ? 6 : 7;
+      for (let x = -half; x < half; x++) {
+        const open = x >= -2 && x < 2;
+        if (!open) t.set(x, y, 4, o.jacket);
+        if (Math.abs(x + 0.5) < half - 1) t.set(x, y, -5, o.jacket);
+      }
+      for (let zz = -3; zz < 3; zz++)
+        (t.set(-half - 1, y, zz, o.jacket), t.set(half, y, zz, o.jacket));
+      (t.set(-3, y, 4, dk(o.jacket, 1.25)), t.set(2, y, 4, dk(o.jacket, 1.25)));
+    }
+    for (const x of [-6, -5, -4, 3, 4, 5]) (t.set(x, 8, 4, dk(o.jacket)), t.set(x, 5, 5, o.jacket));
+    for (const x of [-4, -3, 2, 3])
+      (t.set(x, 18, 5, dk(o.jacket, 1.2)), t.set(x, 19, 3, dk(o.jacket, 1.2)));
+  }
+  if (z) {
+    for (const [x, y] of [
+      [2, 12],
+      [3, 12],
+      [2, 13],
+      [3, 13],
+      [4, 13],
+      [3, 14],
+      [2, 15],
+      [3, 11],
+      [1, 12],
+    ])
+      if (t.has(x, y, 3)) t.set(x, y, o.jacket && t.has(x, y, 4) ? 4 : 3, blood);
+    // rasgo no lado com as costelas aparecendo
+    for (let x = -6; x < -2; x++)
+      for (let y = 6; y < 12; y++) {
+        t.del(x, y, 4);
+        if ((x == -6 || x == -3) && (y == 6 || y == 11)) continue;
+        t.del(x, y, 3);
+        t.set(x, y, 2, y % 2 ? bone : blood);
+      }
+    (t.del(4, 2, 3),
+      t.del(5, 2, 3),
+      t.del(5, 3, 3),
+      t.set(4, 2, 2, o.skin),
+      t.set(5, 2, 2, o.skin));
+  }
+  voxMesh(t, V, spine, 0, -0.05, 0);
+
+  const h = new Vox();
+  h.fill(-6, 0, -6, 12, 12, 12, o.skin, true);
+  for (const x of [-6, 5]) for (let zz = -6; zz < 6; zz++) h.del(x, 0, zz); // queixo
+  for (let x = -5; x < 5; x++) h.del(x, 0, 5);
+  const ear = dk(o.skin, 0.8);
+  for (const x of [-7, 6]) (h.set(x, 4, -1, ear), h.set(x, 5, -1, ear), h.set(x, 5, 0, ear));
+  // olhos fundos, sobrancelha saltada, nariz
+  for (const d of [-1, 1]) {
+    const x0 = d < 0 ? -5 : 2;
+    for (let i = 0; i < 3; i++) {
+      h.del(x0 + i, 6, 5);
+      h.set(x0 + i, 6, 4, z ? 0x1d2414 : 0xf1ece0);
+      const y = z && i == (d < 0 ? 2 : 0) ? 7 : 8;
+      h.set(x0 + i, y, 6, o.brow || dk(o.skin, 0.6));
+    }
+    if (!z) h.set(x0 + (d < 0 ? 1 : 1), 6, 4, 0x3a2a1c);
+  }
+  for (let y = 4; y < 6; y++) (h.set(-1, y, 6, dk(o.skin, 0.92)), h.set(0, y, 6, dk(o.skin, 0.92)));
+  if (z) {
+    for (let x = -3; x < 3; x++)
+      for (let y = 1; y < 4; y++) {
+        h.del(x, y, 5);
+        h.set(x, y, 4, 0x2c0e0b);
+      }
+    for (const x of [-3, -1, 1, 2]) h.set(x, 3, 5, bone);
+    for (const x of [-2, 0, 2]) h.set(x, 1, 5, dk(bone, 0.85));
+    (h.set(3, 0, 4, blood), h.set(3, 1, 5, blood), h.set(3, 2, 5, blood), h.set(2, 0, 4, blood));
+    for (const [x, y, zz] of [
+      [-6, 4, 3],
+      [-6, 5, 3],
+      [-6, 5, 4],
+      [-5, 4, 5],
+    ])
+      h.set(x, y, zz, blood);
+  } else for (let x = -2; x < 2; x++) h.set(x, 2, 5, 0x5a3328);
+  if (o.beard) {
+    for (let x = -6; x < 6; x++)
+      for (let y = 0; y < 5; y++)
+        for (let zz = -1; zz < 6; zz++) {
+          const side = x <= -5 || x >= 4,
+            chin = y < 2;
+          if (h.has(x, y, zz) && (side || chin) && (zz == 5 || Math.abs(x + 0.5) > 4 || y == 0))
+            h.set(x, y, zz, o.beard);
+        }
+    for (let x = -3; x < 3; x++) {
+      h.set(x, 3, 6, o.beard); // bigode
+      if (x > -3 && x < 2) (h.set(x, 0, 5, o.beard), h.set(x, -1, 4, o.beard));
+    }
+    (h.set(-3, 2, 5, o.beard), h.set(2, 2, 5, o.beard));
+  }
+  if (o.hair) {
+    const c = o.hair;
+    h.fill(-6, 11, -6, 12, 2, 12, c, true);
+    for (let x = -6; x < 6; x++) {
+      for (let y = 3; y < 11; y++) h.set(x, y, -7, c);
+      for (let zz = -6; zz < 4; zz++) if (noise(x, 13, zz) > 0.45) h.set(x, 13, zz, c);
+      for (let y = 10; y < 12; y++) if (y == 11 || noise(x, y, 6) > 0.5) h.set(x, y, 6, c);
+    }
+    for (const x of [-7, 6])
+      for (let zz = -6; zz < 3; zz++) for (let y = zz < -2 ? 5 : 8; y < 12; y++) h.set(x, y, zz, c);
+    if (z)
+      for (const [x, zz] of [
+        [2, 1],
+        [3, 1],
+        [3, 2],
+        [2, 2],
+      ])
+        (h.del(x, 13, zz), h.set(x, 12, zz, blood));
+  }
+  voxMesh(h, V, head, 0, 0.03, 0);
+  if (z)
+    for (const d of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(V * 1.4, V * 0.8, V * 0.4), EYE);
+      eye.position.set(d * 3.5 * V, 0.03 + 6.5 * V, 5.2 * V);
+      head.add(eye);
+    }
+
+  const arms = [-1, 1].map((d) => {
+    const sh = joint(spine, d * 0.31, TORSO * 0.86),
+      el = joint(sh, 0, -ARM / 2),
+      hd = joint(el, 0, -ARM / 2 + 0.05);
+    const u = new Vox().fill(0, 0, 0, 5, 12, 5, top, true);
+    voxMesh(u, V, sh, -2.5 * V, -ARM / 2, -2.5 * V);
+    const bare = z && d > 0;
+    const f = new Vox().fill(0, 0, 0, 4, 10, 5, bare ? o.skin : o.sleeves ? top : o.skin, true);
+    if (bare)
+      for (let y = 3; y < 8; y++) (f.set(1, y, 4, blood), f.set(2, y, 4, y == 5 ? bone : blood));
+    else if (o.sleeves) f.fill(0, 0, 0, 4, 1, 5, dk(top));
+    voxMesh(f, V, el, -2 * V, -ARM / 2, -2.5 * V);
+    const p = new Vox().fill(0, 1, 0, 4, 3, 4, o.skin, true);
+    for (const x of [0, 2, 3]) (p.set(x, 0, 2, o.skin), p.set(x, 0, 3, dk(o.skin, 0.85)));
+    p.set(d < 0 ? 4 : -1, 2, 3, o.skin);
+    voxMesh(p, V, hd, -2 * V, -0.1, -2 * V);
+    return { p: sh, el, hd };
+  });
+
+  if (o.pack) {
+    const c = o.pack,
+      p = new Vox();
+    p.fill(-6, 0, -6, 12, 15, 6, c, true);
+    p.fill(-4, 1, -8, 8, 7, 2, dk(c, 0.8), true);
+    for (let x = -4; x < 4; x++) p.set(x, 8, -8, dk(c, 0.55));
+    for (let x = -5; x < 5; x++) for (let zz = -7; zz < 0; zz++) p.set(x, 13, zz, dk(c, 1.2));
+    p.fill(-5, 15, -5, 10, 3, 4, 0x8a7a52, true); // saco de dormir enrolado
+    for (const x of [-3, 2])
+      for (let y = 14; y < 18; y++) (p.set(x, y, -6, 0x2c241a), p.set(x, 17, -3, 0x2c241a));
+    voxMesh(p, V, spine, 0, 0.04, -4 * V - (o.jacket ? V : 0));
+    const s = new Vox();
+    for (const x of [-5, -4, 3, 4]) for (let y = 3; y < 19; y++) s.set(x, y, 0, 0x2c241a);
+    voxMesh(s, V, spine, 0, -0.05, (o.jacket ? 5 : 4) * V);
+  }
+  S.add(g);
+  return { g, body, spine, neck, head, legs, arms, hips };
+}
+
+/* o marcador do seu antigo personagem */
+function mark(m) {
+  const v = new Vox();
+  for (let y = -4; y <= 4; y++) {
+    const r = Math.round((4 - Math.abs(y)) / 1.6);
+    for (let x = -r; x <= r; x++)
+      for (let z = -r; z <= r; z++) if (Math.abs(x) + Math.abs(z) <= r) v.set(x, y, z, 0xf4b62c);
+  }
+  const q = new THREE.Mesh(v.geometry(0.035), new THREE.MeshBasicMaterial({ color: 0xf4b62c }));
+  q.position.y = 2.2;
+  m.g.add(q);
+  return q;
+}
