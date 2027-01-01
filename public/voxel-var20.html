@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>O mesmo personagem em 20 construções</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(ellipse at 50% 45%, #3a3d3c 0%, #1e2021 65%, #121314 100%);
+        font:
+          600 15px system-ui,
+          sans-serif;
+        color: #d8d4c6;
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+      }
+      #b {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        justify-content: center;
+      }
+      button {
+        font: inherit;
+        width: 38px;
+        padding: 8px 0;
+        border: 1px solid #444;
+        border-radius: 8px;
+        background: #1d1f22;
+        color: inherit;
+      }
+      button.on {
+        background: #a8976f;
+        color: #111;
+      }
+      #n {
+        position: fixed;
+        left: 12px;
+        top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="n"></div>
+    <div id="b"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="js/voxel-ref.js"></script>
+    <script src="js/voxel-mec32.js"></script>
+    <script src="js/voxel-var20.js"></script>
+    <script>
+      const R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      R.setPixelRatio(Math.min(devicePixelRatio, 2));
+      R.shadowMap.enabled = true;
+      R.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(R.domElement);
+      const S = new THREE.Scene(),
+        C = new THREE.PerspectiveCamera(20, 1, 10, 1000);
+      const hemi = new THREE.HemisphereLight(0xb9c2c6, 0x3a3028, 0.95);
+      S.add(hemi);
+      // luz principal de lado e um contorno frio por trás
+      const sol = new THREE.DirectionalLight(0xffe6c8, 0.95);
+      sol.position.set(60, 100, 80);
+      sol.castShadow = true;
+      sol.shadow.mapSize.set(2048, 2048);
+      sol.shadow.bias = -0.001;
+      Object.assign(sol.shadow.camera, {
+        left: -45,
+        right: 45,
+        top: 80,
+        bottom: -30,
+        near: 10,
+        far: 400,
+      });
+      S.add(sol);
+      const borda = new THREE.DirectionalLight(0x86a6c4, 0.75);
+      borda.position.set(-90, 60, -60);
+      S.add(borda);
+      const frente = new THREE.DirectionalLight(0xe8e4da, 0.34);
+      frente.position.set(-10, 30, 100);
+      S.add(frente);
+      const chao = new THREE.Mesh(
+        new THREE.PlaneGeometry(400, 400),
+        new THREE.ShadowMaterial({ opacity: 0.5 }),
+      );
+      chao.rotation.x = -Math.PI / 2;
+      chao.receiveShadow = true;
+      S.add(chao);
+      const feitos = {};
+      let atual = null,
+        i = 0,
+        giro = 0.42,
+        ultimo = null;
+      function mostra(n) {
+        i = n;
+        const v = VARIACOES[n];
+        if (atual) S.remove(atual);
+        if (!feitos[n]) {
+          feitos[n] = montar(v);
+          feitos[n].children.forEach((m) => (m.receiveShadow = false)); // sem listras de sombra
+        }
+        atual = feitos[n];
+        atual.scale.y = v.alto || 1;
+        S.add(atual);
+        const k = v.escuro ? 0.65 : 1;
+        hemi.intensity = 0.95 * k;
+        sol.intensity = 0.95 * k;
+        frente.intensity = 0.34 * k;
+        document.getElementById('n').textContent = `${n + 1} · ${v.nome}`;
+        document.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j == n));
+        desenha();
+        return atual.userData.tri;
+      }
+      function desenha() {
+        R.setSize(innerWidth, innerHeight);
+        C.aspect = innerWidth / innerHeight;
+        C.updateProjectionMatrix();
+        const dist = Math.max(192, 112 / C.aspect);
+        C.position.set(0, 47, dist);
+        C.lookAt(0, 31, 0);
+        atual.rotation.y = giro;
+        R.render(S, C);
+      }
+      VARIACOES.forEach((v, n) => {
+        const b = document.createElement('button');
+        b.textContent = n + 1;
+        b.onclick = () => mostra(n);
+        document.getElementById('b').appendChild(b);
+      });
+      addEventListener('pointerdown', (e) => (ultimo = e.clientX));
+      addEventListener('pointerup', () => (ultimo = null));
+      addEventListener('pointermove', (e) => {
+        if (ultimo !== null)
+          ((giro += (e.clientX - ultimo) * 0.012), (ultimo = e.clientX), desenha());
+      });
+      addEventListener('resize', desenha);
+      mostra(0);
+    </script>
+  </body>
+</html>

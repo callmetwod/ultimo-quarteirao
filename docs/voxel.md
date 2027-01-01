@@ -65,3 +65,10 @@ do teste: o que faltava era modelagem medida em referência, não mais voxels. A
 Depois de ver a mecânica copiada (corpo bom, rosto quadrado), o David pediu modelos próprios para ir guiando.
 `voxelizar()` descreve cada um em formas redondas e gera em três níveis (0,7 / 1 / 1,35): rosto oval com
 queixo afinando, sem sombra dura no rosto. Estimativa de 1 a 3 mil triângulos assados. Esperando a escolha.
+
+### Um personagem em 20 construções (`voxel-var20.html`)
+
+Os dez bonecos foram recusados: eram personagens diferentes, quando o pedido era variar o mesmo, e tinham
+cara de brinquedo. Referência nova: SurrounDead (que é low poly da Synty, não voxel). O que foi trazido dele:
+proporção de adulto (~7 cabeças), olho sem branco, cor apagada, luz lateral, sem base. As variações mudam
+tamanho e formato do cubo, detalhe, porte e pintura; 17 e 18 são blocos lisos (não são voxel), 19 é misto.
