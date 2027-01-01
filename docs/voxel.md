@@ -72,3 +72,9 @@ Os dez bonecos foram recusados: eram personagens diferentes, quando o pedido era
 cara de brinquedo. Referência nova: SurrounDead (que é low poly da Synty, não voxel). O que foi trazido dele:
 proporção de adulto (~7 cabeças), olho sem branco, cor apagada, luz lateral, sem base. As variações mudam
 tamanho e formato do cubo, detalhe, porte e pintura; 17 e 18 são blocos lisos (não são voxel), 19 é misto.
+
+### Você e o zumbi (itens 21 e 22 do `voxel-var20.html`)
+
+O David escolheu a mistura do 7 (micro voxel, cubo de 0,62) com o 20 (sombrio surrado), com sujeira mais
+leve. O zumbi usa o mesmo esqueleto: corcunda, cabeça caída, um braço esticado, um pé sem bota. Parados,
+ainda sem animação e fora do jogo.

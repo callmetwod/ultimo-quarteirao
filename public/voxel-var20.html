@@ -111,7 +111,7 @@
         atual = feitos[n];
         atual.scale.y = v.alto || 1;
         S.add(atual);
-        const k = v.escuro ? 0.65 : 1;
+        const k = v.luz || (v.escuro ? 0.65 : 1);
         hemi.intensity = 0.95 * k;
         sol.intensity = 0.95 * k;
         frente.intensity = 0.34 * k;
