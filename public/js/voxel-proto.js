@@ -496,21 +496,14 @@ function voxPerson(o, { fast = true } = {}) {
     for (const zz of [-4, 3]) if (t.has(x, 1, zz)) t.set(x, 1, zz, 0x2a2019);
   (t.set(-1, 1, 4, 0xb59a5a), t.set(0, 1, 4, 0xb59a5a));
   if (o.jacket) {
-    // a jaqueta é uma camada a mais, aberta no peito
-    for (let y = 2; y < 19; y++) {
-      const half = y < 11 ? 6 : 7;
-      for (let x = -half; x < half; x++) {
-        const open = x >= -2 && x < 2;
-        if (!open) t.set(x, y, 4, o.jacket);
-        if (Math.abs(x + 0.5) < half - 1) t.set(x, y, -5, o.jacket);
-      }
-      for (let zz = -3; zz < 3; zz++)
-        (t.set(-half - 1, y, zz, o.jacket), t.set(half, y, zz, o.jacket));
-      (t.set(-3, y, 4, dk(o.jacket, 1.25)), t.set(2, y, 4, dk(o.jacket, 1.25)));
+    // pintada no próprio tronco (casca por cima atravessava o braço); a abertura fica um cubo pra dentro
+    for (const [x, y, zz] of [...t.m.values()]) if (y > 1) t.set(x, y, zz, o.jacket);
+    for (let y = 2; y < 20; y++) {
+      for (let x = -2; x < 2; x++) (t.del(x, y, 3), t.set(x, y, 2, o.shirt));
+      (t.set(-3, y, 3, dk(o.jacket, 1.22)), t.set(2, y, 3, dk(o.jacket, 1.22)));
     }
-    for (const x of [-6, -5, -4, 3, 4, 5]) (t.set(x, 8, 4, dk(o.jacket)), t.set(x, 5, 5, o.jacket));
-    for (const x of [-4, -3, 2, 3])
-      (t.set(x, 18, 5, dk(o.jacket, 1.2)), t.set(x, 19, 3, dk(o.jacket, 1.2)));
+    for (const x of [-6, -5, -4, 3, 4, 5])
+      (t.set(x, 7, 3, dk(o.jacket)), t.set(x, 2, 3, dk(o.jacket, 0.85)));
   }
   if (z) {
     for (const [x, y] of [
@@ -540,9 +533,17 @@ function voxPerson(o, { fast = true } = {}) {
       t.set(5, 2, 2, o.skin));
   }
   part(t, spine, 0, -0.05, 0);
+  parts[parts.length - 1].jitter = 0.035;
 
   const h = new Vox();
   h.fill(-6, 0, -6, 12, 12, 12, o.skin, true);
+  if (!z)
+    // queixo mais estreito e alto da cabeça arredondado, pra não ficar um dado
+    for (const [x, y, zz] of [...h.m.values()]) {
+      const ax = Math.abs(x + 0.5),
+        az = Math.abs(zz + 0.5);
+      if ((y < 3 && ax > 3.5 + y) || (y == 11 && (ax > 4 || az > 4))) h.del(x, y, zz);
+    }
   for (const x of [-6, 5]) for (let zz = -6; zz < 6; zz++) h.del(x, 0, zz); // queixo
   for (let x = -5; x < 5; x++) h.del(x, 0, 5);
   const ear = dk(o.skin, 0.8);
@@ -559,15 +560,12 @@ function voxPerson(o, { fast = true } = {}) {
   }
   if (!z)
     for (const d of [-1, 1]) {
-      // a mesma cavidade do zumbi, mais alta, com um olho vivo lá dentro
+      // a mesma cavidade do zumbi
       const x0 = d < 0 ? -5 : 2;
       for (let i = 0; i < 3; i++) {
-        const iris = i == (d < 0 ? 2 : 0);
-        for (const y of [6, 7]) {
-          h.del(x0 + i, y, 5);
-          h.set(x0 + i, y, 4, iris ? 0x17100a : 0xfffaf0);
-        }
-        h.set(x0 + i, 8, 6, o.brow);
+        h.del(x0 + i, 6, 5);
+        h.set(x0 + i, 6, 4, dk(o.skin, 0.62));
+        h.set(x0 + i, 7, 6, o.brow);
       }
     }
   for (let y = 4; y < 6; y++) (h.set(-1, y, 6, dk(o.skin, 0.92)), h.set(0, y, 6, dk(o.skin, 0.92)));
@@ -587,20 +585,20 @@ function voxPerson(o, { fast = true } = {}) {
       [-5, 4, 5],
     ])
       h.set(x, y, zz, blood);
-  } else for (let x = -2; x < 2; x++) (h.del(x, 2, 5), h.set(x, 2, 4, 0x4a241c));
+  } else for (let x = -2; x < 2; x++) h.set(x, 2, 5, 0x74402f);
   if (o.beard) {
     // barba rente, numa camada só: queixo, costeleta e bigode
     for (const [x, y, zz] of [...h.m.values()])
       if (y < 5 && zz >= -1 && (y < 2 || Math.abs(x + 0.5) > 4)) h.set(x, y, zz, o.beard);
     for (let x = -3; x < 3; x++) h.set(x, 3, 5, o.beard);
     (h.set(-3, 2, 5, o.beard), h.set(2, 2, 5, o.beard));
-    for (let x = -2; x < 2; x++) (h.del(x, 2, 5), h.set(x, 2, 4, 0x2c0e0b));
+    for (let x = -2; x < 2; x++) h.set(x, 2, 5, 0x74402f);
   }
   if (o.hair) {
     const c = o.hair;
     h.fill(-6, 11, -6, 12, 2, 12, c, true);
     for (let x = -6; x < 6; x++) {
-      for (let y = 3; y < 11; y++) h.set(x, y, -7, c);
+      for (let y = 3; y < 11; y++) h.set(x, y, x < -5 || x > 4 ? -6 : -7, c);
       for (let zz = -6; zz < 4; zz++) if (noise(x, 13, zz) > 0.45) h.set(x, 13, zz, c);
       for (let y = 10; y < 12; y++) if (y == 11 || noise(x, y, 6) > 0.5) h.set(x, y, 6, c);
     }
@@ -617,6 +615,15 @@ function voxPerson(o, { fast = true } = {}) {
   }
   part(h, head, 0, 0.03, 0);
   if (!z) parts[parts.length - 1].jitter = 0.025;
+  if (!z) {
+    const eyes = new Vox();
+    for (const cx of [-14, 14])
+      for (let i = -3; i < 3; i++)
+        for (let y = 24; y < 27; y++)
+          eyes.set(cx + i, y, 20, i == -1 || i == 0 ? 0x1c120a : 0xe8e0d0);
+    part(eyes, head, 0, 0.03, 0);
+    Object.assign(parts[parts.length - 1], { size: V / 4, jitter: 0 });
+  }
   if (z) {
     const a = new THREE.BoxGeometry(V * 1.4, V * 0.8, V * 0.4).translate(-3.5 * V, 0, 0),
       b = new THREE.BoxGeometry(V * 1.4, V * 0.8, V * 0.4).translate(3.5 * V, 0, 0),
@@ -642,10 +649,12 @@ function voxPerson(o, { fast = true } = {}) {
       for (let y = 3; y < 8; y++) (f.set(1, y, 4, blood), f.set(2, y, 4, y == 5 ? bone : blood));
     else if (o.sleeves) f.fill(0, 0, 0, 4, 1, 5, dk(top));
     part(f, el, -2 * V, -ARM / 2, -2.5 * V);
-    const p = new Vox().fill(0, 1, 0, 4, 3, 4, o.skin, true);
-    for (const x of [0, 2, 3]) (p.set(x, 0, 2, o.skin), p.set(x, 0, 3, dk(o.skin, 0.85)));
-    p.set(d < 0 ? 4 : -1, 2, 3, o.skin);
-    part(p, hd, -2 * V, -0.1, -2 * V);
+    const p = new Vox().fill(0, 0, 0, 3, 5, 4, o.skin);
+    for (let x = 0; x < 3; x++) (p.del(x, 0, 0), p.del(x, 0, 3)); // ponta arredondada
+    const inner = d < 0 ? 2 : 0;
+    (p.set(inner, 2, 4, o.skin), p.set(inner, 3, 4, o.skin));
+    part(p, hd, -1.5 * V, -0.17, -2 * V);
+    parts[parts.length - 1].jitter = 0.02;
     return { p: sh, el, hd };
   });
 
@@ -659,10 +668,10 @@ function voxPerson(o, { fast = true } = {}) {
     p.fill(-5, 15, -5, 10, 3, 4, 0x8a7a52, true); // saco de dormir enrolado
     for (const x of [-3, 2])
       for (let y = 14; y < 18; y++) (p.set(x, y, -6, 0x2c241a), p.set(x, 17, -3, 0x2c241a));
-    part(p, spine, 0, 0.04, -4 * V - (o.jacket ? V : 0));
+    part(p, spine, 0, 0.04, -4 * V);
     const s = new Vox();
-    for (const x of [-5, -4, 3, 4]) for (let y = 3; y < 19; y++) s.set(x, y, 0, 0x2c241a);
-    part(s, spine, 0, -0.05, (o.jacket ? 5 : 4) * V);
+    for (const x of [-5, 4]) for (let y = 3; y < 19; y++) s.set(x, y, 0, 0x2c241a);
+    part(s, spine, 0, -0.05, 4 * V);
   }
   S.add(g);
   const m = { g, body, spine, neck, head, legs, arms, hips };
@@ -670,8 +679,9 @@ function voxPerson(o, { fast = true } = {}) {
     baker = new Baker();
   for (const q of parts) {
     const vox = q.vox;
-    if (fast) baker.add(vox, V, [q.x, q.y, q.z], bones.indexOf(q.parent), { jitter: q.jitter });
-    else voxMesh(vox, V, q.parent, q.x, q.y, q.z);
+    if (fast)
+      baker.add(vox, q.size || V, [q.x, q.y, q.z], bones.indexOf(q.parent), { jitter: q.jitter });
+    else voxMesh(vox, q.size || V, q.parent, q.x, q.y, q.z);
   }
   if (fast) {
     const b = baker.build({ skinned: true });
