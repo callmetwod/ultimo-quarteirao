@@ -166,7 +166,7 @@ const ZLOOK = {
   bare: 1,
 };
 const PACK = D.trilha.c;
-let picked = 'limpo';
+let picked = 'barba';
 const current = (look, pack) => person({ ...look, pack: pack ? [PACK, 1.1] : null });
 const made = {};
 /* o seu boneco nas três versões; o antigo eu usa a mesma */
@@ -219,7 +219,7 @@ function horde(n, style, fast) {
 /* ---------- cena, câmera e botões ---------- */
 const state = {
   tab: 'boneco',
-  style: 'limpo',
+  style: 'barba',
   world: 'cubos',
   side: 3,
   z: 20,
