@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mecânica, mesma resolução do jogo</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(ellipse at 50% 60%, #464646 0%, #2b2b2b 60%, #222 100%);
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="js/voxel-ref.js"></script>
+    <script src="js/voxel-mec32.js"></script>
+    <script>
+      const R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      R.setPixelRatio(Math.min(devicePixelRatio, 2));
+      R.shadowMap.enabled = true;
+      R.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(R.domElement);
+      const S = new THREE.Scene(),
+        C = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000);
+      S.add(new THREE.HemisphereLight(0xeef0f4, 0x5a524b, 0.82));
+      const sol = new THREE.DirectionalLight(0xfff0e0, 0.45);
+      sol.position.set(-60, 110, 120);
+      sol.castShadow = true;
+      sol.shadow.mapSize.set(2048, 2048);
+      sol.shadow.bias = -0.0008;
+      sol.shadow.radius = 4;
+      Object.assign(sol.shadow.camera, {
+        left: -90,
+        right: 90,
+        top: 80,
+        bottom: -40,
+        near: 10,
+        far: 400,
+      });
+      S.add(sol);
+      const frente = new THREE.DirectionalLight(0xffffff, 0.2);
+      frente.position.set(30, 10, 100);
+      S.add(frente);
+      const chao = new THREE.Mesh(
+        new THREE.PlaneGeometry(600, 600),
+        new THREE.ShadowMaterial({ opacity: 0.35 }),
+      );
+      chao.rotation.x = -Math.PI / 2;
+      chao.position.y = -3.05;
+      chao.receiveShadow = true;
+      S.add(chao);
+      const grade = mecanica32(),
+        base = grade.malha(1),
+        // mesmas cinco vistas e posições da referência (em px da imagem de 2576 x 1449)
+        vistas = [
+          [282, 0],
+          [765, 0.62],
+          [1287, Math.PI / 2],
+          [1765, 2.45],
+          [2295, Math.PI],
+        ].map(([px, ang]) => {
+          const m = base.clone();
+          m.position.x = (px - 1288) / 19;
+          m.rotation.y = ang;
+          S.add(m);
+          return [m, ang];
+        });
+      let giro = 0,
+        ultimo = null;
+      addEventListener('pointerdown', (e) => (ultimo = e.clientX));
+      addEventListener('pointerup', () => (ultimo = null));
+      addEventListener('pointermove', (e) => {
+        if (ultimo !== null)
+          ((giro += (e.clientX - ultimo) * 0.012), (ultimo = e.clientX), desenha());
+      });
+      function desenha() {
+        const w = innerWidth,
+          h = innerHeight,
+          // no celular em pé mostra só uma, pra girar
+          uma = w < h,
+          larg = uma ? 30 : 2576 / 19,
+          alt = larg * (h / w),
+          meio = uma ? 22 : (1228 - 724.5) / 19;
+        R.setSize(w, h);
+        Object.assign(C, { left: -larg / 2, right: larg / 2, top: alt / 2, bottom: -alt / 2 });
+        C.updateProjectionMatrix();
+        C.position.set(0, meio + 70, 500);
+        C.lookAt(0, meio, 0);
+        vistas.forEach(([m, ang], i) => {
+          m.visible = !uma || i == 0;
+          if (uma) m.position.x = 0;
+          m.rotation.y = ang + giro;
+        });
+        R.render(S, C);
+      }
+      addEventListener('resize', desenha);
+      desenha();
+      window.TRI = { solto: base.geometry.index.count / 3, assado: triAssado(grade) };
+    </script>
+  </body>
+</html>

@@ -53,3 +53,9 @@ sombra suave, seguindo as referências que o David mandou em 01/01/2027. É só 
 O David achou os três bonecos infantis e pediu foco só na mecânica. Ela foi refeita com ~130 cubos de altura,
 modelada em coordenadas de pixel da própria referência, em três versões (fiel, adulta, dura). ~75 mil
 triângulos com o pedestal: serve pra estudo e close, ainda não pro jogo. Descartada pelo David no mesmo dia (voxel demais): o boneco continua sendo o `voxPerson`.
+
+### Mecânica na resolução do jogo (`voxel-mec32.html`)
+
+~48 cubos de altura (o mesmo do `voxPerson`), medida na frente e no perfil da referência "32³" do David, nas
+mesmas cinco vistas. Assada em textura daria ~1,7 mil triângulos (estimativa pela junção de faces). Conclusão
+do teste: o que faltava era modelagem medida em referência, não mais voxels. Ainda não anima nem está no jogo.
