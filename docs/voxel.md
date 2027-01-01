@@ -38,3 +38,12 @@ interiores e portas em cubos, medir memória e tempo de carregamento no celular.
 **O voxel com barba (`voxPerson`)**, o dos botões "De hoje / Sem barba / Com barba". O David voltou pra ele
 depois de ver o detalhado, os quatro desenhos e a pegada sombria: todos descartados (ficam no histórico).
 Na jaqueta: tronco reto, cinto dando a volta e alças pintadas no peito.
+
+## Estudo no nível das referências (`voxel-ref.html`)
+
+Três bonecos lado a lado (David, mecânica, zumbi) em voxel fino, ~64 cubos de altura, com oclusão por vértice e
+sombra suave, seguindo as referências que o David mandou em 01/01/2027. É só estudo: não está no jogo.
+
+- Custo: ~53 mil triângulos os três (com pedestal), perto de 10x o `voxPerson` (~1,7 mil cada).
+- Falta, se for aprovado: separar nas juntas pra animar, assar a textura (`Baker`) pra cortar triângulos e ter
+  uma versão simples pra horda e pra longe.

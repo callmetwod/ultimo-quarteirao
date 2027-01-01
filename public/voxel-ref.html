@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Estudo de modelo em voxel</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(ellipse at 50% 75%, #6a6c6e 0%, #3a3d42 45%, #24262b 100%);
+        font:
+          600 14px system-ui,
+          sans-serif;
+        color: #e9e2cf;
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+      }
+      .n {
+        position: fixed;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        letter-spacing: 0.08em;
+      }
+      #info {
+        position: fixed;
+        left: 10px;
+        top: 8px;
+        opacity: 0.6;
+        font-weight: 400;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="info"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="js/voxel-ref.js"></script>
+    <script>
+      const R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      R.setPixelRatio(Math.min(devicePixelRatio, 2));
+      R.shadowMap.enabled = true;
+      R.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(R.domElement);
+      const S = new THREE.Scene(),
+        C = new THREE.PerspectiveCamera(22, 1, 1, 900);
+      S.add(new THREE.HemisphereLight(0xdfe6f2, 0x4a4038, 0.72));
+      const sol = new THREE.DirectionalLight(0xffe9cc, 0.72);
+      sol.position.set(-70, 130, 110);
+      sol.castShadow = true;
+      sol.shadow.mapSize.set(2048, 2048);
+      sol.shadow.radius = 3;
+      sol.shadow.bias = -0.0006;
+      Object.assign(sol.shadow.camera, {
+        left: -90,
+        right: 90,
+        top: 110,
+        bottom: -60,
+        near: 10,
+        far: 400,
+      });
+      S.add(sol);
+      const chao = new THREE.Mesh(
+        new THREE.PlaneGeometry(600, 600),
+        new THREE.ShadowMaterial({ opacity: 0.32 }),
+      );
+      chao.rotation.x = -Math.PI / 2;
+      chao.position.y = -5.05;
+      chao.receiveShadow = true;
+      S.add(chao);
+      const figuras = ELENCO.map((o, i) => {
+        const m = boneco(o).malha(1);
+        m.position.x = (i - 1) * 42;
+        S.add(m);
+        const n = document.createElement('div');
+        n.className = 'n';
+        n.textContent = o.nome;
+        document.body.appendChild(n);
+        return { m, n };
+      });
+      let giro = 0.28,
+        ultimo = null;
+      addEventListener('pointerdown', (e) => (ultimo = e.clientX));
+      addEventListener('pointerup', () => (ultimo = null));
+      addEventListener('pointermove', (e) => {
+        if (ultimo !== null)
+          ((giro += (e.clientX - ultimo) * 0.012), (ultimo = e.clientX), desenha());
+      });
+      function desenha() {
+        const w = innerWidth,
+          h = innerHeight,
+          a = w / h;
+        R.setSize(w, h);
+        C.aspect = a;
+        C.updateProjectionMatrix();
+        const t = Math.tan((C.fov * Math.PI) / 360),
+          d = Math.max(64 / (t * a), 52 / t);
+        C.position.set(0, 27 + d * 0.22, d);
+        C.lookAt(0, 27, 0);
+        C.updateMatrixWorld();
+        for (const f of figuras) {
+          f.m.rotation.y = giro;
+          const p = new THREE.Vector3(f.m.position.x, -9, 16).project(C);
+          f.n.style.left = ((p.x + 1) / 2) * w + 'px';
+          f.n.style.top = ((1 - p.y) / 2) * h + 'px';
+        }
+        R.render(S, C);
+        document.getElementById('info').textContent =
+          `${R.info.render.triangles.toLocaleString('pt-BR')} triângulos · arraste pra girar`;
+      }
+      addEventListener('resize', desenha);
+      desenha();
+    </script>
+  </body>
+</html>
