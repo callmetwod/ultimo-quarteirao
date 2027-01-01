@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dez bonecos em voxel</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(ellipse at 50% 60%, #4a4a4c 0%, #2c2c2e 60%, #222224 100%);
+        font:
+          600 15px system-ui,
+          sans-serif;
+        color: #e9e2cf;
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+      }
+      #b {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+      }
+      button {
+        font: inherit;
+        min-width: 44px;
+        padding: 10px;
+        border: 1px solid #555;
+        border-radius: 9px;
+        background: #24262b;
+        color: inherit;
+      }
+      button.on {
+        background: #c9b184;
+        color: #111;
+      }
+      #n {
+        position: fixed;
+        left: 12px;
+        top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="n"></div>
+    <div id="b"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="js/voxel-ref.js"></script>
+    <script src="js/voxel-mec32.js"></script>
+    <script src="js/voxel-elenco.js"></script>
+    <script>
+      const R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      R.setPixelRatio(Math.min(devicePixelRatio, 2));
+      R.shadowMap.enabled = true;
+      R.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(R.domElement);
+      const S = new THREE.Scene(),
+        C = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000);
+      S.add(new THREE.HemisphereLight(0xeef0f4, 0x5a524b, 0.82));
+      const sol = new THREE.DirectionalLight(0xfff0e0, 0.46);
+      sol.position.set(-60, 110, 100);
+      sol.castShadow = true;
+      sol.shadow.mapSize.set(2048, 2048);
+      sol.shadow.bias = -0.0008;
+      Object.assign(sol.shadow.camera, {
+        left: -40,
+        right: 40,
+        top: 70,
+        bottom: -30,
+        near: 10,
+        far: 400,
+      });
+      S.add(sol);
+      const frente = new THREE.DirectionalLight(0xfff4e8, 0.34);
+      frente.position.set(20, 15, 100);
+      S.add(frente);
+      const chao = new THREE.Mesh(
+        new THREE.PlaneGeometry(300, 300),
+        new THREE.ShadowMaterial({ opacity: 0.35 }),
+      );
+      chao.rotation.x = -Math.PI / 2;
+      chao.position.y = -3.05;
+      chao.receiveShadow = true;
+      S.add(chao);
+      const feitos = {};
+      let atual = null,
+        i = 0,
+        giro = 0.28,
+        ultimo = null;
+      function mostra(n) {
+        i = n;
+        const o = ELENCO10[n];
+        if (atual) S.remove(atual);
+        if (!feitos[n]) {
+          const g = voxelizar(o, o.s),
+            m = g.malha(1 / o.s);
+          m.userData.tri = triAssado(g);
+          m.receiveShadow = false; // sem sombra dura do boné em cima do rosto
+          feitos[n] = m;
+        }
+        atual = feitos[n];
+        S.add(atual);
+        document.getElementById('n').textContent = `${n + 1} · ${o.nome}`;
+        document.querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k == n));
+        desenha();
+        return atual.userData.tri;
+      }
+      function desenha() {
+        const w = innerWidth,
+          h = innerHeight,
+          a = w / h,
+          alt = Math.max(62, 34 / a),
+          meio = 22;
+        R.setSize(w, h);
+        Object.assign(C, {
+          left: (-alt * a) / 2,
+          right: (alt * a) / 2,
+          top: alt / 2,
+          bottom: -alt / 2,
+        });
+        C.updateProjectionMatrix();
+        C.position.set(0, meio + 70, 400);
+        C.lookAt(0, meio, 0);
+        atual.rotation.y = giro;
+        R.render(S, C);
+      }
+      ELENCO10.forEach((o, n) => {
+        const b = document.createElement('button');
+        b.textContent = n + 1;
+        b.onclick = () => mostra(n);
+        document.getElementById('b').appendChild(b);
+      });
+      addEventListener('pointerdown', (e) => (ultimo = e.clientX));
+      addEventListener('pointerup', () => (ultimo = null));
+      addEventListener('pointermove', (e) => {
+        if (ultimo !== null)
+          ((giro += (e.clientX - ultimo) * 0.012), (ultimo = e.clientX), desenha());
+      });
+      addEventListener('resize', desenha);
+      mostra(0);
+    </script>
+  </body>
+</html>

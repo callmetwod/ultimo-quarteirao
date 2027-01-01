@@ -59,3 +59,9 @@ triângulos com o pedestal: serve pra estudo e close, ainda não pro jogo. Desca
 ~48 cubos de altura (o mesmo do `voxPerson`), medida na frente e no perfil da referência "32³" do David, nas
 mesmas cinco vistas. Assada em textura daria ~1,7 mil triângulos (estimativa pela junção de faces). Conclusão
 do teste: o que faltava era modelagem medida em referência, não mais voxels. Ainda não anima nem está no jogo.
+
+### Dez bonecos originais (`voxel-elenco.html`)
+
+Depois de ver a mecânica copiada (corpo bom, rosto quadrado), o David pediu modelos próprios para ir guiando.
+`voxelizar()` descreve cada um em formas redondas e gera em três níveis (0,7 / 1 / 1,35): rosto oval com
+queixo afinando, sem sombra dura no rosto. Estimativa de 1 a 3 mil triângulos assados. Esperando a escolha.
