@@ -33,8 +33,14 @@ interiores e portas em cubos, medir memória e tempo de carregamento no celular.
 | 9 quadras, 120 zumbis | 44 fps | 24 fps |
 | 25 quadras, 120 zumbis | 40 fps | 26 fps |
 
-## Personagem detalhado (`js/voxel-det.js`)
+## Quatro estilos em teste (`js/voxel-var.js`)
 
-Proporção de gente, cubo de 1,7 cm, peças em "tubos" e bolas, cabelo em mechas.
-6,8 mil triângulos (o voxel anterior: 1,7 mil). Só o jogador; zumbis seguem no estilo de 3,3 cm.
-Falta: ferramentas na mão, troca de roupa e mochila, vizinhos e zumbis nesse estilo.
+O mesmo personagem (barba, jaqueta, jeans, mochila), cada um com a sua proporção e o seu passo.
+
+1. Brinquedo: peças chanfradas, cor chapada (~1,7 mil triângulos).
+2. Cabeção: o mesmo, com cabeça grande e corpo pequeno (~1,7 mil).
+3. Pintado: poucas caixas, detalhes pintados em pixel (~240; no jogo juntar as texturas numa só).
+4. Facetado: formas afinadas, sem cubo (~2,6 mil).
+
+O voxel miúdo "detalhado" foi descartado: virava risco e ruído no rosto, no tronco e nas pernas.
+Falta, depois da escolha: juntar numa malha só, ferramentas na mão, troca de roupa, zumbi e vizinha.
