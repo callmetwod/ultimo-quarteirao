@@ -124,9 +124,9 @@
         R.setSize(innerWidth, innerHeight);
         C.aspect = innerWidth / innerHeight;
         C.updateProjectionMatrix();
-        const dist = Math.max(192, 112 / C.aspect);
+        const dist = Math.max(206, 120 / C.aspect);
         C.position.set(0, 47, dist);
-        C.lookAt(0, 31, 0);
+        C.lookAt(0, 33, 0);
         atual.rotation.y = giro;
         R.render(S, C);
       }
