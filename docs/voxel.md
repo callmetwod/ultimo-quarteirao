@@ -52,4 +52,4 @@ sombra suave, seguindo as referências que o David mandou em 01/01/2027. É só 
 
 O David achou os três bonecos infantis e pediu foco só na mecânica. Ela foi refeita com ~130 cubos de altura,
 modelada em coordenadas de pixel da própria referência, em três versões (fiel, adulta, dura). ~75 mil
-triângulos com o pedestal: serve pra estudo e close, ainda não pro jogo. Esperando o David escolher.
+triângulos com o pedestal: serve pra estudo e close, ainda não pro jogo. Descartada pelo David no mesmo dia (voxel demais): o boneco continua sendo o `voxPerson`.
