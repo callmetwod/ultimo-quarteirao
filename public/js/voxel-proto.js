@@ -185,7 +185,7 @@ class Vox {
   }
 }
 const VOXMAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
-function voxMesh(vox, size, parent, x = 0, y = 0, z = 0, opt) {
+function voxMesh(vox, V, parent, x = 0, y = 0, z = 0, opt) {
   const m = new THREE.Mesh(vox.geometry(size, opt), VOXMAT);
   m.position.set(x, y, z);
   m.castShadow = m.receiveShadow = true;
@@ -447,30 +447,10 @@ function skinPlain(m) {
   return m;
 }
 
-/* cubo com metade do tamanho e as quinas arredondadas */
-function finer(v) {
-  const out = new Vox();
-  for (const [x, y, z, c] of v.m.values())
-    for (let i = 0; i < 2; i++)
-      for (let j = 0; j < 2; j++)
-        for (let k = 0; k < 2; k++) out.set(x * 2 + i, y * 2 + j, z * 2 + k, c);
-  const cut = [];
-  for (const [x, y, z] of out.m.values()) {
-    const open = [
-      !out.has(x - 1, y, z) || !out.has(x + 1, y, z),
-      !out.has(x, y - 1, z) || !out.has(x, y + 1, z),
-      !out.has(x, y, z - 1) || !out.has(x, y, z + 1),
-    ].filter(Boolean).length;
-    if (open > 1) cut.push([x, y, z]);
-  }
-  cut.forEach(([x, y, z]) => out.del(x, y, z));
-  return out;
-}
-
 /* ---------- personagens ---------- */
 const V = 0.4 / 12; // um cubo do boneco: 3,3 cm
-/* style: fiel (rosto do jogo), fino (cubo menor), cabeca (cabeção). fast: uma malha só com textura */
-function voxPerson(o, { style = 'fiel', fast = true } = {}) {
+/* fast: uma malha só com textura */
+function voxPerson(o, { fast = true } = {}) {
   const parts = [],
     part = (vox, parent, x, y, z) => parts.push({ vox, parent, x, y, z });
   const g = new THREE.Group(),
@@ -579,15 +559,16 @@ function voxPerson(o, { style = 'fiel', fast = true } = {}) {
   }
   if (!z)
     for (const d of [-1, 1]) {
-      // olho grande e claro com a pupila, como o do boneco de hoje
+      // a mesma cavidade do zumbi, mais alta, com um olho vivo lá dentro
       const x0 = d < 0 ? -5 : 2;
       for (let i = 0; i < 3; i++) {
-        h.set(x0 + i, 6, 5, 0xf1ece0);
-        h.set(x0 + i, 7, 5, 0xf1ece0);
+        const iris = i == (d < 0 ? 2 : 0);
+        for (const y of [6, 7]) {
+          h.del(x0 + i, y, 5);
+          h.set(x0 + i, y, 4, iris ? 0x17100a : 0xfffaf0);
+        }
         h.set(x0 + i, 8, 6, o.brow);
       }
-      for (const i of d < 0 ? [1, 2] : [0, 1])
-        (h.set(x0 + i, 6, 5, 0x3a2a1c), h.set(x0 + i, 7, 5, 0x3a2a1c));
     }
   for (let y = 4; y < 6; y++) (h.set(-1, y, 6, dk(o.skin, 0.92)), h.set(0, y, 6, dk(o.skin, 0.92)));
   if (z) {
@@ -606,24 +587,22 @@ function voxPerson(o, { style = 'fiel', fast = true } = {}) {
       [-5, 4, 5],
     ])
       h.set(x, y, zz, blood);
-  } else for (let x = -2; x < 2; x++) h.set(x, 2, 5, 0x5a3328);
+  } else for (let x = -2; x < 2; x++) (h.del(x, 2, 5), h.set(x, 2, 4, 0x4a241c));
   if (o.beard) {
     // barba rente, numa camada só: queixo, costeleta e bigode
     for (const [x, y, zz] of [...h.m.values()])
       if (y < 5 && zz >= -1 && (y < 2 || Math.abs(x + 0.5) > 4)) h.set(x, y, zz, o.beard);
     for (let x = -3; x < 3; x++) h.set(x, 3, 5, o.beard);
     (h.set(-3, 2, 5, o.beard), h.set(2, 2, 5, o.beard));
-    for (let x = -2; x < 2; x++) h.set(x, 2, 5, z ? 0x2c0e0b : 0x5a3328);
+    for (let x = -2; x < 2; x++) (h.del(x, 2, 5), h.set(x, 2, 4, 0x2c0e0b));
   }
   if (o.hair) {
     const c = o.hair;
     h.fill(-6, 11, -6, 12, 2, 12, c, true);
     for (let x = -6; x < 6; x++) {
       for (let y = 3; y < 11; y++) h.set(x, y, -7, c);
-      for (let zz = -6; zz < 4; zz++)
-        if (z ? noise(x, 13, zz) > 0.45 : x > -6 && x < 5 && zz < 3) h.set(x, 13, zz, c);
-      for (let y = 10; y < 12; y++)
-        if (y == 11 || (z ? noise(x, y, 6) > 0.5 : x < -2 || x > 3)) h.set(x, y, 6, c);
+      for (let zz = -6; zz < 4; zz++) if (noise(x, 13, zz) > 0.45) h.set(x, 13, zz, c);
+      for (let y = 10; y < 12; y++) if (y == 11 || noise(x, y, 6) > 0.5) h.set(x, y, 6, c);
     }
     for (const x of [-7, 6])
       for (let zz = -6; zz < 3; zz++) for (let y = zz < -2 ? 5 : 8; y < 12; y++) h.set(x, y, zz, c);
@@ -637,6 +616,7 @@ function voxPerson(o, { style = 'fiel', fast = true } = {}) {
         (h.del(x, 13, zz), h.set(x, 12, zz, blood));
   }
   part(h, head, 0, 0.03, 0);
+  if (!z) parts[parts.length - 1].jitter = 0.025;
   if (z) {
     const a = new THREE.BoxGeometry(V * 1.4, V * 0.8, V * 0.4).translate(-3.5 * V, 0, 0),
       b = new THREE.BoxGeometry(V * 1.4, V * 0.8, V * 0.4).translate(3.5 * V, 0, 0),
@@ -686,19 +666,17 @@ function voxPerson(o, { style = 'fiel', fast = true } = {}) {
   }
   S.add(g);
   const m = { g, body, spine, neck, head, legs, arms, hips };
-  const size = style == 'fino' ? V / 2 : V,
-    bones = boneList(m),
+  const bones = boneList(m),
     baker = new Baker();
   for (const q of parts) {
-    const vox = style == 'fino' ? finer(q.vox) : q.vox;
-    if (fast) baker.add(vox, size, [q.x, q.y, q.z], bones.indexOf(q.parent));
-    else voxMesh(vox, size, q.parent, q.x, q.y, q.z);
+    const vox = q.vox;
+    if (fast) baker.add(vox, V, [q.x, q.y, q.z], bones.indexOf(q.parent), { jitter: q.jitter });
+    else voxMesh(vox, V, q.parent, q.x, q.y, q.z);
   }
   if (fast) {
     const b = baker.build({ skinned: true });
     skinMesh(m, b.geometry, b.material, bones);
   }
-  if (style == 'cabeca') head.scale.setScalar(1.3);
   return m;
 }
 

@@ -165,19 +165,27 @@ const ZLOOK = {
   ribs: true,
   bare: 1,
 };
-const OLD = { ...LOOK, zombie: true, skin: 0x8f9480 };
 const PACK = D.trilha.c;
+let picked = 'limpo';
 const current = (look, pack) => person({ ...look, pack: pack ? [PACK, 1.1] : null });
 const made = {};
+/* o seu boneco nas três versões; o antigo eu usa a mesma */
+const LOOKS = {
+  limpo: { ...LOOK, beard: null },
+  barba: LOOK,
+  camisa: { ...playerLook({ torso: null, legs: 'jeans' }), beard: null },
+};
 function doll(who, style, fast) {
-  const k = `${who} ${style} ${fast}`;
+  const k = `${who} ${style} ${fast} ${style == 'atual' ? picked : ''}`;
   if (made[k]) return made[k];
-  const look = { you: LOOK, zombie: ZLOOK, old: OLD }[who],
+  const mine = LOOKS[style] || LOOKS[picked],
+    look =
+      who == 'zombie' ? ZLOOK : who == 'old' ? { ...mine, zombie: true, skin: 0x8f9480 } : mine,
     pack = who != 'zombie';
   const m =
     style == 'atual'
       ? current(look, pack)
-      : voxPerson({ ...look, pack: pack ? PACK : null }, { style, fast });
+      : voxPerson({ ...look, pack: pack ? PACK : null }, { fast });
   if (who == 'old') mark(m);
   m.g.visible = false;
   return (made[k] = m);
@@ -197,7 +205,7 @@ function horde(n, style, fast) {
   farDoll = farDoll || skinPlain(current(ZLOOK, false));
   farDoll.g.visible = false;
   for (let i = 0; i < n; i++) {
-    const a = fast ? twin(near) : voxPerson(ZLOOK, { style, fast });
+    const a = fast ? twin(near) : voxPerson(ZLOOK, { fast });
     a.g.visible = true;
     HORDE.near.push(a);
     if (fast) {
@@ -211,7 +219,7 @@ function horde(n, style, fast) {
 /* ---------- cena, câmera e botões ---------- */
 const state = {
   tab: 'boneco',
-  style: 'fiel',
+  style: 'limpo',
   world: 'cubos',
   side: 3,
   z: 20,
@@ -306,6 +314,7 @@ function frame(ms) {
   world(state.tab == 'boneco' ? 'misto' : state.world, heavy ? state.side : 1, fast);
   horde(heavy ? state.z : 0, state.style, fast);
   if (state.tab == 'boneco') {
+    if (state.style != 'atual') picked = state.style;
     const pick = doll('you', state.style, true),
       now = doll('you', 'atual', true),
       two = state.style != 'atual';

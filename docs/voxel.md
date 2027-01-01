@@ -2,7 +2,7 @@
 
 Abrir `public/voxel.html`. Não está no jogo.
 
-- **Teu boneco:** o de hoje × três versões (fiel, cubo fino, cabeção), nas mesmas juntas do jogo.
+- **Teu boneco:** o de hoje × três versões (sem barba, com barba, camiseta), com o rosto esculpido como o do zumbi, nas mesmas juntas do jogo.
 - **Cena:** mundo liso, em cubos de 10 cm ou misto.
 - **Teste pesado:** 1, 9 ou 25 quadras e até 120 zumbis, com e sem otimização.
 
@@ -24,3 +24,11 @@ interiores e portas em cubos, medir memória e tempo de carregamento no celular.
 
 - Textura com faces juntas: https://0fps.net/2013/07
 - Junção de faces e atlas (Veloren): https://docs.veloren.net/src/veloren_voxygen/mesh/greedy.rs.html
+
+## Medido no celular do David (01/01/2027, tela limitada a 60 fps)
+
+| cena, em cubos | otimizado | sem otimizar |
+|---|---|---|
+| 9 quadras, 20 zumbis | 52 fps | não medido |
+| 9 quadras, 120 zumbis | 44 fps | 24 fps |
+| 25 quadras, 120 zumbis | 40 fps | 26 fps |
