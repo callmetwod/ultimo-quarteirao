@@ -79,10 +79,12 @@ if (TESTING) {
   }
   function oldSelf() {
     street();
-    spawnZ(false, 0x66705c);
+    spawnZ(false);
     const q = zombies[zombies.length - 1],
       items = ['trilha', 'machado', 'kit'].map(mk);
-    Object.assign(q, { x: 1, z: 12, hp: 160, ghost: { name: 'Você', day: 4, items } });
+    const wear = { torso: 'moletom', legs: 'jeans', back: 'trilha' };
+    Object.assign(q, { x: 1, z: 12, hp: 160, ghost: { name: 'Você', day: 4, items, wear } });
+    dressGhost(q);
   }
   function kit() {
     P.wear.back = P.wear.back || mk('trilha');

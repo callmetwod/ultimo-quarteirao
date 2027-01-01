@@ -88,6 +88,7 @@ function person(o) {
       for (const y of [0.2, 0.27, 0.34]) b(spine, 0.13, 0.028, 0.012, 0xcfc6b0, -0.1, y, 0.13);
     }
   }
+  let pack = null;
   if (o.pack) {
     const q = packModel(o.pack[0], spine);
     q.scale.setScalar(o.pack[1]);
@@ -95,6 +96,9 @@ function person(o) {
     q.position.set(0, 0.34 - 0.29 * o.pack[1], -0.125 - 0.13 * o.pack[1] - (o.pack[2] || 0));
     q.rotation.y = Math.PI;
     for (const d of [-1, 1]) b(spine, 0.05, 0.52, 0.02, 0x2c241a, d * 0.14, 0.34, 0.15);
+    q.userData.keep = !!o.zombie; // no zumbi ela sai das costas quando ele cai
+    if (o.zombie) bake(q);
+    pack = q;
   }
 
   b(neck, 0.12, 0.07, 0.12, o.skin, 0, 0.01, 0);
@@ -199,7 +203,7 @@ function person(o) {
     bake(a.hd);
   }
   S.add(g);
-  return { g, body, spine, neck, head, legs, arms, lids, brows, hips };
+  return { g, body, spine, neck, head, legs, arms, lids, brows, hips, pack };
 }
 const EYE = new THREE.MeshBasicMaterial({ color: 0xffe27a });
 
@@ -331,6 +335,21 @@ function carriedModel(id) {
   g.add(tool);
   return g;
 }
+/* o rosto e a roupa de quem você joga (o seu antigo eu, zumbi, usa os mesmos) */
+function playerLook({ torso, legs, hands }) {
+  return {
+    skin: 0xb98463,
+    shirt: torso == 'moletom' ? D.moletom.c : 0x66705c,
+    jacket: torso == 'jaqueta' ? 0x6b432c : null,
+    pants: legs ? D[legs].c : 0xb98463,
+    hair: 0x3b2618,
+    brow: 0x2a1b10,
+    beard: 0x3b2618,
+    gloves: hands ? D[hands].c : null,
+    sleeves: !!torso,
+  };
+}
+const packSize = (id) => (id == 'trilha' ? 1.1 : 0.85);
 function refreshLook() {
   // sem mochila e sem bandoleira a arma não fica nas costas
   const loose = P.wear.sling;
@@ -346,16 +365,8 @@ function refreshLook() {
   const slung = P.wear.sling && D[P.wear.sling.id],
     wedged = !!(b && slung && !slung.strap);
   pm = person({
-    skin: 0xb98463,
-    shirt: t && t.id == 'moletom' ? D[t.id].c : 0x66705c,
-    jacket: t && t.id == 'jaqueta' ? 0x6b432c : null,
-    pants: l ? D[l.id].c : 0xb98463,
-    hair: 0x3b2618,
-    brow: 0x2a1b10,
-    beard: 0x3b2618,
-    gloves: P.wear.hands ? D[P.wear.hands.id].c : null,
-    sleeves: !!t,
-    pack: b ? [D[b.id].c, b.id == 'trilha' ? 1.1 : 0.85, wedged ? 0.08 : 0] : null,
+    ...playerLook({ torso: t && t.id, legs: l && l.id, hands: P.wear.hands && P.wear.hands.id }),
+    pack: b ? [D[b.id].c, packSize(b.id), wedged ? 0.08 : 0] : null,
     blink: true,
   });
   if (old) {

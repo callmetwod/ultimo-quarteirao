@@ -30,9 +30,33 @@ function leaveGhost() {
     z: +P.z.toFixed(1),
     day,
     name: playerName() || 'Você',
-    shirt: P.wear.torso && P.wear.torso.id == 'moletom' ? D.moletom.c : 0x66705c,
+    wear: Object.fromEntries(
+      ['torso', 'legs', 'hands', 'back'].map((k) => [k, P.wear[k] && P.wear[k].id]),
+    ),
     items,
   });
+}
+/* o zumbi que era você: mesmo cabelo, barba e roupa, a mochila se tinha uma, e a marca em cima */
+const GHOST_MARK = new THREE.MeshBasicMaterial({ color: 0xf4b62c });
+function dressGhost(q) {
+  const g = q.ghost,
+    // mortes guardadas antes disso não têm a roupa: sobra a mochila, que está entre os itens
+    wear = g.wear || {
+      legs: 'jeans',
+      back: (g.items.find((i) => D[i.id].wear == 'back') || {}).id,
+    },
+    back = wear.back;
+  dispose(q.m);
+  q.m = person({
+    ...playerLook(wear),
+    zombie: true,
+    skin: 0x8f9480,
+    pack: back ? [D[back].c, packSize(back)] : null,
+  });
+  q.mark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), GHOST_MARK);
+  q.mark.position.y = 2.2;
+  q.mark.scale.y = 1.6;
+  q.m.g.add(q.mark);
 }
 /* "perto do Mercado", "a 40 m a oeste"... */
 function ghostWhere(g) {
@@ -44,17 +68,21 @@ function ghostWhere(g) {
 function spawnGhost() {
   const g = readGhost();
   if (!g || zombies.some((q) => q.ghost)) return;
-  spawnZ(false, g.shirt);
+  spawnZ(false);
   const q = zombies[zombies.length - 1];
   // se caiu colado em onde o jogo começa, ele já saiu andando um pouco
   const [x, z] = Math.hypot(g.x - P.x, g.z - P.z) < 14 ? freeSpot(18) : [g.x, g.z];
   Object.assign(q, { x, z, hp: 160, ghost: g });
+  dressGhost(q);
   q.m.g.position.set(x, 0, z);
 }
 /* chamado quando ele cai de vez */
 function ghostFell(q) {
   const g = q.ghost;
   writeGhost(null);
+  // a mochila e a marca saem dele: os itens passam a estar no chão
+  q.m.g.remove(q.mark);
+  if (q.m.pack) q.m.pack.visible = false;
   for (const it of g.items) dropItem(it, q.x, q.z);
   say(
     'Era ' +

@@ -127,7 +127,7 @@ public/
     install.js   convite pra instalar
     visits.js    contador de acessos
     painel.js    painel de acessos (painel.html)
-    ghost.js     o personagem que morreu volta como zumbi
+    ghost.js     o personagem que morreu volta como zumbi, com o mesmo rosto, roupa e mochila
     marks.js     rastros dos vídeos no mapa, por data
     radio.js     rádio, legendas e vozes
   icons/
