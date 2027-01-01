@@ -193,9 +193,286 @@ function voxMesh(vox, size, parent, x = 0, y = 0, z = 0, opt) {
   return m;
 }
 
+/* ---------- otimizado: junta as faces sem olhar a cor; cubos, sombra e tom vão numa textura ---------- */
+class Baker {
+  constructor() {
+    this.quads = [];
+  }
+  add(vox, size, off = [0, 0, 0], bone = 0, { jitter = 0.07, noBottom = false } = {}) {
+    const C_ = new THREE.Color();
+    NEAR.forEach(([n, u, v]) => {
+      if (noBottom && n[1] < 0) return;
+      const axis = n[0] ? 0 : n[1] ? 1 : 2,
+        au = u[0] ? 0 : u[1] ? 1 : 2,
+        av = 3 - axis - au,
+        slices = new Map();
+      for (const q of vox.m.values()) {
+        if (vox.has(q[0] + n[0], q[1] + n[1], q[2] + n[2])) continue;
+        let s = slices.get(q[axis]);
+        if (!s) slices.set(q[axis], (s = new Map()));
+        s.set(key(q[0], q[1], q[2]), q);
+      }
+      for (const s of slices.values()) {
+        for (const q of [...s.values()].sort((a, b) => a[av] - b[av] || a[au] - b[au])) {
+          if (!s.has(key(q[0], q[1], q[2]))) continue;
+          const at = (i, j) => {
+            const r = [q[0], q[1], q[2]];
+            r[au] += i;
+            r[av] += j;
+            return s.get(key(r[0], r[1], r[2]));
+          };
+          let w = 1,
+            h = 1;
+          while (w < 200 && at(w, 0)) w++;
+          grow: for (; h < 200; h++) for (let i = 0; i < w; i++) if (!at(i, h)) break grow;
+          // 2x2 pontos por face de cubo, cada um com a sombra do seu canto
+          const W = w * 2,
+            px = new Uint8Array(W * h * 2 * 3);
+          for (let i = 0; i < w; i++)
+            for (let j = 0; j < h; j++) {
+              const o = at(i, j),
+                tone = 1 + (noise(o[0], o[1], o[2]) - 0.5) * jitter * 2;
+              s.delete(key(o[0], o[1], o[2]));
+              C_.set(o[3]);
+              const solid = (a, b) =>
+                vox.has(
+                  o[0] + n[0] + u[0] * a + v[0] * b,
+                  o[1] + n[1] + u[1] * a + v[1] * b,
+                  o[2] + n[2] + u[2] * a + v[2] * b,
+                );
+              for (let a = 0; a < 2; a++)
+                for (let b = 0; b < 2; b++) {
+                  const s1 = solid(a ? 1 : -1, 0),
+                    s2 = solid(0, b ? 1 : -1),
+                    k = s1 && s2 ? 3 : s1 + s2 + solid(a ? 1 : -1, b ? 1 : -1),
+                    f = tone * (1 - k * 0.12) * 255,
+                    p = ((j * 2 + b) * W + i * 2 + a) * 3;
+                  px[p] = Math.min(255, C_.r * f);
+                  px[p + 1] = Math.min(255, C_.g * f);
+                  px[p + 2] = Math.min(255, C_.b * f);
+                }
+            }
+          const p = [q[0], q[1], q[2]];
+          if (n[axis] > 0) p[axis]++;
+          const U = [0, 0, 0],
+            V_ = [0, 0, 0];
+          U[au] = w;
+          V_[av] = h;
+          const pts = [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+          ].map(([a, b]) => [0, 1, 2].map((e) => (p[e] + U[e] * a + V_[e] * b) * size + off[e]));
+          this.quads.push({ pts, n, bone, W, H: h * 2, px });
+        }
+      }
+    });
+    return this;
+  }
+  build({ skinned = false } = {}) {
+    // arruma os retângulos em prateleiras dentro de uma textura só
+    const order = [...this.quads].sort((a, b) => b.H - a.H);
+    const area = order.reduce((s, q) => s + (q.W + 2) * (q.H + 2), 0),
+      widest = Math.max(...order.map((q) => q.W + 2)),
+      TW = THREE.MathUtils.ceilPowerOfTwo(Math.max(widest, Math.sqrt(area)));
+    let x = 0,
+      y = 0,
+      row = 0;
+    for (const q of order) {
+      if (x + q.W + 2 > TW) ((x = 0), (y += row), (row = 0));
+      ((q.x = x + 1), (q.y = y + 1));
+      x += q.W + 2;
+      row = Math.max(row, q.H + 2);
+    }
+    const TH = THREE.MathUtils.ceilPowerOfTwo(y + row),
+      data = new Uint8Array(TW * TH * 4),
+      pos = [],
+      nor = [],
+      uv = [],
+      idx = [],
+      skin = [],
+      weight = [];
+    for (const q of this.quads) {
+      // com 1 ponto de borda repetido, pra não vazar cor do vizinho
+      for (let j = -1; j <= q.H; j++)
+        for (let i = -1; i <= q.W; i++) {
+          const a = clamp(i, 0, q.W - 1),
+            b = clamp(j, 0, q.H - 1),
+            from = (b * q.W + a) * 3,
+            to = ((q.y + j) * TW + q.x + i) * 4;
+          data.set(q.px.subarray(from, from + 3), to);
+          data[to + 3] = 255;
+        }
+      const at = pos.length / 3;
+      q.pts.forEach((p, i) => {
+        pos.push(...p);
+        nor.push(...q.n);
+        uv.push((q.x + (i == 1 || i == 2 ? q.W : 0)) / TW, (q.y + (i > 1 ? q.H : 0)) / TH);
+        if (skinned) (skin.push(q.bone, 0, 0, 0), weight.push(1, 0, 0, 0));
+      });
+      idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
+    }
+    const map = new THREE.DataTexture(data, TW, TH, THREE.RGBAFormat);
+    map.magFilter = map.minFilter = THREE.NearestFilter;
+    map.needsUpdate = true;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    if (skinned) {
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skin, 4));
+      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+    }
+    g.setIndex(idx);
+    g.computeBoundingSphere();
+    const material = new THREE.MeshStandardMaterial({ map, roughness: 0.95, skinning: skinned });
+    return { geometry: g, material };
+  }
+}
+
+/* o boneco inteiro numa malha só: cada vértice segue uma junta (um desenho em vez de quinze) */
+function skinMesh(m, geometry, material, bones) {
+  const s = new THREE.SkinnedMesh(geometry, material);
+  s.castShadow = s.receiveShadow = true;
+  s.frustumCulled = false;
+  m.g.add(s);
+  const id = new THREE.Matrix4();
+  s.bind(
+    new THREE.Skeleton(
+      bones,
+      bones.map(() => id.clone()),
+    ),
+    id,
+  );
+  m.skin = { mesh: s, bones };
+  return s;
+}
+const boneList = (m) => [
+  m.hips,
+  m.spine,
+  m.neck,
+  m.head,
+  ...m.legs.flatMap((l) => [l.p, l.kn]),
+  ...m.arms.flatMap((a) => [a.p, a.el, a.hd]),
+];
+/* outro igual, dividindo a mesma malha e textura */
+function twin(m) {
+  const g = m.g.clone(true),
+    map = new Map(),
+    old = [],
+    neu = [];
+  m.g.traverse((o) => old.push(o));
+  g.traverse((o) => neu.push(o));
+  old.forEach((o, i) => map.set(o, neu[i]));
+  const q = {
+    g,
+    body: map.get(m.body),
+    spine: map.get(m.spine),
+    neck: map.get(m.neck),
+    head: map.get(m.head),
+    hips: map.get(m.hips),
+    legs: m.legs.map((l) => ({ p: map.get(l.p), kn: map.get(l.kn) })),
+    arms: m.arms.map((a) => ({ p: map.get(a.p), el: map.get(a.el), hd: map.get(a.hd) })),
+  };
+  if (m.skin) {
+    const dead = map.get(m.skin.mesh);
+    dead.parent.remove(dead);
+    skinMesh(q, m.skin.mesh.geometry, m.skin.mesh.material, boneList(q));
+  }
+  S.add(g);
+  return q;
+}
+/* o boneco de hoje também numa malha só: é o "simples de longe" */
+function skinPlain(m) {
+  const bones = boneList(m),
+    pos = [],
+    nor = [],
+    col = [],
+    skin = [],
+    weight = [],
+    idx = [],
+    eyes = [];
+  m.g.updateMatrixWorld(true);
+  const gone = [];
+  m.g.traverse((o) => {
+    if (!o.isMesh || !o.visible) {
+      if (o.isMesh) gone.push(o);
+      return;
+    }
+    if (o.material === EYE) return eyes.push(o);
+    let bone = o.parent;
+    while (bone && !bones.includes(bone)) bone = bone.parent;
+    if (!bone) return;
+    const rel = bone.matrixWorld.clone().invert().multiply(o.matrixWorld),
+      g = o.geometry.clone().applyMatrix4(rel),
+      at = pos.length / 3,
+      P_ = g.attributes.position,
+      N = g.attributes.normal,
+      C_ = g.attributes.color,
+      k = o.material.color;
+    for (let i = 0; i < P_.count; i++) {
+      pos.push(P_.getX(i), P_.getY(i), P_.getZ(i));
+      nor.push(N.getX(i), N.getY(i), N.getZ(i));
+      if (C_ && o.material.vertexColors) {
+        const f = C_.array instanceof Uint8Array ? 1 / 255 : 1;
+        col.push(C_.getX(i) * f, C_.getY(i) * f, C_.getZ(i) * f);
+      } else col.push(k.r, k.g, k.b);
+      skin.push(bones.indexOf(bone), 0, 0, 0);
+      weight.push(1, 0, 0, 0);
+    }
+    const n = g.index ? g.index.count : P_.count;
+    for (let i = 0; i < n; i++) idx.push(at + (g.index ? g.index.getX(i) : i));
+    gone.push(o);
+  });
+  gone.forEach((o) => o.parent.remove(o));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skin, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+  g.setIndex(idx);
+  skinMesh(
+    m,
+    g,
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      flatShading: true,
+      roughness: 0.95,
+      skinning: true,
+    }),
+    bones,
+  );
+  return m;
+}
+
+/* cubo com metade do tamanho e as quinas arredondadas */
+function finer(v) {
+  const out = new Vox();
+  for (const [x, y, z, c] of v.m.values())
+    for (let i = 0; i < 2; i++)
+      for (let j = 0; j < 2; j++)
+        for (let k = 0; k < 2; k++) out.set(x * 2 + i, y * 2 + j, z * 2 + k, c);
+  const cut = [];
+  for (const [x, y, z] of out.m.values()) {
+    const open = [
+      !out.has(x - 1, y, z) || !out.has(x + 1, y, z),
+      !out.has(x, y - 1, z) || !out.has(x, y + 1, z),
+      !out.has(x, y, z - 1) || !out.has(x, y, z + 1),
+    ].filter(Boolean).length;
+    if (open > 1) cut.push([x, y, z]);
+  }
+  cut.forEach(([x, y, z]) => out.del(x, y, z));
+  return out;
+}
+
 /* ---------- personagens ---------- */
 const V = 0.4 / 12; // um cubo do boneco: 3,3 cm
-function voxPerson(o) {
+/* style: fiel (rosto do jogo), fino (cubo menor), cabeca (cabeção). fast: uma malha só com textura */
+function voxPerson(o, { style = 'fiel', fast = true } = {}) {
+  const parts = [],
+    part = (vox, parent, x, y, z) => parts.push({ vox, parent, x, y, z });
   const g = new THREE.Group(),
     body = new THREE.Group();
   g.add(body);
@@ -216,7 +493,7 @@ function voxPerson(o) {
     const a = new Vox().fill(-3, 0, -3, 6, 13, 6, o.pants, true);
     for (let y = 3; y < 7; y++)
       (a.set(-1, y, 3, dk(o.pants, 0.82)), a.set(0, y, 3, dk(o.pants, 0.82)));
-    voxMesh(a, V, th, 0, -13 * V + V / 2, 0);
+    part(a, th, 0, -13 * V + V / 2, 0);
     const b = new Vox().fill(-3, 4, -3, 6, 9, 6, o.pants, true);
     b.fill(-3, 1, -3, 6, 4, 8, 0x3b2c1f, true).fill(-3, 0, -3, 6, 1, 9, 0x17130f);
     b.fill(-2, 5, -3, 4, 1, 7, 0x4d3a28);
@@ -225,7 +502,7 @@ function voxPerson(o) {
       (b.set(0, 9, 2, blood), b.set(-1, 8, 2, blood));
       (b.set(1, 10, 3, o.pants), b.set(-2, 7, 3, o.pants));
     }
-    voxMesh(b, V, kn, 0, -LEG / 2, 0);
+    part(b, kn, 0, -LEG / 2, 0);
     return { p: th, kn };
   });
 
@@ -282,7 +559,7 @@ function voxPerson(o) {
       t.set(4, 2, 2, o.skin),
       t.set(5, 2, 2, o.skin));
   }
-  voxMesh(t, V, spine, 0, -0.05, 0);
+  part(t, spine, 0, -0.05, 0);
 
   const h = new Vox();
   h.fill(-6, 0, -6, 12, 12, 12, o.skin, true);
@@ -291,16 +568,27 @@ function voxPerson(o) {
   const ear = dk(o.skin, 0.8);
   for (const x of [-7, 6]) (h.set(x, 4, -1, ear), h.set(x, 5, -1, ear), h.set(x, 5, 0, ear));
   // olhos fundos, sobrancelha saltada, nariz
-  for (const d of [-1, 1]) {
+  for (const d of z ? [-1, 1] : []) {
     const x0 = d < 0 ? -5 : 2;
     for (let i = 0; i < 3; i++) {
       h.del(x0 + i, 6, 5);
-      h.set(x0 + i, 6, 4, z ? 0x1d2414 : 0xf1ece0);
-      const y = z && i == (d < 0 ? 2 : 0) ? 7 : 8;
+      h.set(x0 + i, 6, 4, 0x1d2414);
+      const y = i == (d < 0 ? 2 : 0) ? 7 : 8;
       h.set(x0 + i, y, 6, o.brow || dk(o.skin, 0.6));
     }
-    if (!z) h.set(x0 + (d < 0 ? 1 : 1), 6, 4, 0x3a2a1c);
   }
+  if (!z)
+    for (const d of [-1, 1]) {
+      // olho grande e claro com a pupila, como o do boneco de hoje
+      const x0 = d < 0 ? -5 : 2;
+      for (let i = 0; i < 3; i++) {
+        h.set(x0 + i, 6, 5, 0xf1ece0);
+        h.set(x0 + i, 7, 5, 0xf1ece0);
+        h.set(x0 + i, 8, 6, o.brow);
+      }
+      for (const i of d < 0 ? [1, 2] : [0, 1])
+        (h.set(x0 + i, 6, 5, 0x3a2a1c), h.set(x0 + i, 7, 5, 0x3a2a1c));
+    }
   for (let y = 4; y < 6; y++) (h.set(-1, y, 6, dk(o.skin, 0.92)), h.set(0, y, 6, dk(o.skin, 0.92)));
   if (z) {
     for (let x = -3; x < 3; x++)
@@ -320,27 +608,22 @@ function voxPerson(o) {
       h.set(x, y, zz, blood);
   } else for (let x = -2; x < 2; x++) h.set(x, 2, 5, 0x5a3328);
   if (o.beard) {
-    for (let x = -6; x < 6; x++)
-      for (let y = 0; y < 5; y++)
-        for (let zz = -1; zz < 6; zz++) {
-          const side = x <= -5 || x >= 4,
-            chin = y < 2;
-          if (h.has(x, y, zz) && (side || chin) && (zz == 5 || Math.abs(x + 0.5) > 4 || y == 0))
-            h.set(x, y, zz, o.beard);
-        }
-    for (let x = -3; x < 3; x++) {
-      h.set(x, 3, 6, o.beard); // bigode
-      if (x > -3 && x < 2) (h.set(x, 0, 5, o.beard), h.set(x, -1, 4, o.beard));
-    }
+    // barba rente, numa camada só: queixo, costeleta e bigode
+    for (const [x, y, zz] of [...h.m.values()])
+      if (y < 5 && zz >= -1 && (y < 2 || Math.abs(x + 0.5) > 4)) h.set(x, y, zz, o.beard);
+    for (let x = -3; x < 3; x++) h.set(x, 3, 5, o.beard);
     (h.set(-3, 2, 5, o.beard), h.set(2, 2, 5, o.beard));
+    for (let x = -2; x < 2; x++) h.set(x, 2, 5, z ? 0x2c0e0b : 0x5a3328);
   }
   if (o.hair) {
     const c = o.hair;
     h.fill(-6, 11, -6, 12, 2, 12, c, true);
     for (let x = -6; x < 6; x++) {
       for (let y = 3; y < 11; y++) h.set(x, y, -7, c);
-      for (let zz = -6; zz < 4; zz++) if (noise(x, 13, zz) > 0.45) h.set(x, 13, zz, c);
-      for (let y = 10; y < 12; y++) if (y == 11 || noise(x, y, 6) > 0.5) h.set(x, y, 6, c);
+      for (let zz = -6; zz < 4; zz++)
+        if (z ? noise(x, 13, zz) > 0.45 : x > -6 && x < 5 && zz < 3) h.set(x, 13, zz, c);
+      for (let y = 10; y < 12; y++)
+        if (y == 11 || (z ? noise(x, y, 6) > 0.5 : x < -2 || x > 3)) h.set(x, y, 6, c);
     }
     for (const x of [-7, 6])
       for (let zz = -6; zz < 3; zz++) for (let y = zz < -2 ? 5 : 8; y < 12; y++) h.set(x, y, zz, c);
@@ -353,30 +636,36 @@ function voxPerson(o) {
       ])
         (h.del(x, 13, zz), h.set(x, 12, zz, blood));
   }
-  voxMesh(h, V, head, 0, 0.03, 0);
-  if (z)
-    for (const d of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(V * 1.4, V * 0.8, V * 0.4), EYE);
-      eye.position.set(d * 3.5 * V, 0.03 + 6.5 * V, 5.2 * V);
-      head.add(eye);
-    }
+  part(h, head, 0, 0.03, 0);
+  if (z) {
+    const a = new THREE.BoxGeometry(V * 1.4, V * 0.8, V * 0.4).translate(-3.5 * V, 0, 0),
+      b = new THREE.BoxGeometry(V * 1.4, V * 0.8, V * 0.4).translate(3.5 * V, 0, 0),
+      g = new THREE.BufferGeometry();
+    const p = [...a.attributes.position.array, ...b.attributes.position.array],
+      i = [...a.index.array, ...[...b.index.array].map((v) => v + a.attributes.position.count)];
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setIndex(i);
+    const eyes = new THREE.Mesh(g, EYE);
+    eyes.position.set(0, 0.03 + 6.5 * V, 5.2 * V);
+    head.add(eyes);
+  }
 
   const arms = [-1, 1].map((d) => {
     const sh = joint(spine, d * 0.31, TORSO * 0.86),
       el = joint(sh, 0, -ARM / 2),
       hd = joint(el, 0, -ARM / 2 + 0.05);
     const u = new Vox().fill(0, 0, 0, 5, 12, 5, top, true);
-    voxMesh(u, V, sh, -2.5 * V, -ARM / 2, -2.5 * V);
+    part(u, sh, -2.5 * V, -ARM / 2, -2.5 * V);
     const bare = z && d > 0;
     const f = new Vox().fill(0, 0, 0, 4, 10, 5, bare ? o.skin : o.sleeves ? top : o.skin, true);
     if (bare)
       for (let y = 3; y < 8; y++) (f.set(1, y, 4, blood), f.set(2, y, 4, y == 5 ? bone : blood));
     else if (o.sleeves) f.fill(0, 0, 0, 4, 1, 5, dk(top));
-    voxMesh(f, V, el, -2 * V, -ARM / 2, -2.5 * V);
+    part(f, el, -2 * V, -ARM / 2, -2.5 * V);
     const p = new Vox().fill(0, 1, 0, 4, 3, 4, o.skin, true);
     for (const x of [0, 2, 3]) (p.set(x, 0, 2, o.skin), p.set(x, 0, 3, dk(o.skin, 0.85)));
     p.set(d < 0 ? 4 : -1, 2, 3, o.skin);
-    voxMesh(p, V, hd, -2 * V, -0.1, -2 * V);
+    part(p, hd, -2 * V, -0.1, -2 * V);
     return { p: sh, el, hd };
   });
 
@@ -390,13 +679,27 @@ function voxPerson(o) {
     p.fill(-5, 15, -5, 10, 3, 4, 0x8a7a52, true); // saco de dormir enrolado
     for (const x of [-3, 2])
       for (let y = 14; y < 18; y++) (p.set(x, y, -6, 0x2c241a), p.set(x, 17, -3, 0x2c241a));
-    voxMesh(p, V, spine, 0, 0.04, -4 * V - (o.jacket ? V : 0));
+    part(p, spine, 0, 0.04, -4 * V - (o.jacket ? V : 0));
     const s = new Vox();
     for (const x of [-5, -4, 3, 4]) for (let y = 3; y < 19; y++) s.set(x, y, 0, 0x2c241a);
-    voxMesh(s, V, spine, 0, -0.05, (o.jacket ? 5 : 4) * V);
+    part(s, spine, 0, -0.05, (o.jacket ? 5 : 4) * V);
   }
   S.add(g);
-  return { g, body, spine, neck, head, legs, arms, hips };
+  const m = { g, body, spine, neck, head, legs, arms, hips };
+  const size = style == 'fino' ? V / 2 : V,
+    bones = boneList(m),
+    baker = new Baker();
+  for (const q of parts) {
+    const vox = style == 'fino' ? finer(q.vox) : q.vox;
+    if (fast) baker.add(vox, size, [q.x, q.y, q.z], bones.indexOf(q.parent));
+    else voxMesh(vox, size, q.parent, q.x, q.y, q.z);
+  }
+  if (fast) {
+    const b = baker.build({ skinned: true });
+    skinMesh(m, b.geometry, b.material, bones);
+  }
+  if (style == 'cabeca') head.scale.setScalar(1.3);
+  return m;
 }
 
 /* o marcador do seu antigo personagem */

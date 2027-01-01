@@ -1,8 +1,8 @@
 'use strict';
-// A cena do protótipo de voxel: quem aparece, o mundo em três jeitos, câmera e números
+// O protótipo: escolher o seu boneco, ver a cena e forçar o celular com muitas quadras e zumbis
 
 /* ---------- mundo ---------- */
-/* a mesma rua descrita uma vez só: [x, y, z, largura, altura, fundo, cor, tipo] em metros */
+/* a mesma quadra descrita uma vez só: [x, y, z, largura, altura, fundo, cor, tipo] em metros */
 const STREET = [];
 const put = (x, y, z, w, h, d, c, kind = 'base') => STREET.push([x, y, z, w, h, d, c, kind]);
 {
@@ -95,16 +95,24 @@ function smooth(list, group) {
   group.add(g);
   return g;
 }
-const WORLDS = {},
+function cubes(vox, group, fast) {
+  if (!fast) return voxMesh(vox, U, group, 0, 0, 0, { greedy: true, noBottom: true });
+  const b = new Baker().add(vox, U, [0, 0, 0], 0, { jitter: 0.04, noBottom: true }).build();
+  const m = new THREE.Mesh(b.geometry, b.material);
+  m.castShadow = m.receiveShadow = true;
+  group.add(m);
+  return m;
+}
+const BLOCKS = {},
   INFO = {};
-function world(id) {
-  if (WORLDS[id]) return WORLDS[id];
-  const g = (WORLDS[id] = new THREE.Group());
-  S.add(g);
+function block(id, fast) {
+  const k = id + fast;
+  if (BLOCKS[k]) return BLOCKS[k];
+  const g = (BLOCKS[k] = new THREE.Group());
   if (id == 'liso') smooth(STREET, g);
   else if (id == 'cubos') {
     const v = voxelize(STREET);
-    voxMesh(v, U, g, 0, 0, 0, { greedy: true, noBottom: true });
+    cubes(v, g, fast);
     INFO.cubes = v.m.size;
   } else {
     // misto: chão e paredes lisos; o que chama o olho vira cubo
@@ -112,12 +120,8 @@ function world(id) {
       STREET.filter((b) => b[7] == 'base'),
       g,
     );
-    voxMesh(voxelize(STREET.filter((b) => b[7] != 'base')), U, g, 0, 0, 0, {
-      greedy: true,
-      noBottom: true,
-    });
-    // tijolos soltos e lascas em cubos por cima do muro liso
-    const t = new Vox();
+    const v = voxelize(STREET.filter((b) => b[7] != 'base'));
+    const t = v;
     for (let i = 0; i < 150; i++) {
       const right = i % 4 == 0,
         x = right ? 2 + ((noise(i, 2, 2) * 14) | 0) : -70 + ((noise(i, 2, 2) * 40) | 0),
@@ -125,9 +129,27 @@ function world(id) {
       t.fill(x, y, -10, 2, 1, 1, [0x8a4430, 0xb96a4a, 0xb98a72][i % 3]);
     }
     for (let x = -70; x < -28; x++) if (noise(x, 5, 5) > 0.6) t.set(x, 18, -12, 0x5f7a35);
-    voxMesh(t, U, g, 0, 0, 0, { greedy: true });
+    cubes(v, g, fast);
   }
   return g;
+}
+/* n x n quadras dividindo a mesma malha: o que fica fora da tela nem é desenhado */
+const WORLD = new THREE.Group();
+S.add(WORLD);
+let built = '';
+function world(id, side, fast) {
+  const k = `${id} ${side} ${fast}`;
+  if (k == built) return;
+  built = k;
+  WORLD.clear();
+  const one = block(id, fast),
+    half = (side - 1) / 2;
+  for (let i = 0; i < side; i++)
+    for (let j = 0; j < side; j++) {
+      const c = one.clone();
+      c.position.set((i - half) * 14, 0, (j - half) * 10);
+      WORLD.add(c);
+    }
 }
 
 /* ---------- quem aparece ---------- */
@@ -145,59 +167,91 @@ const ZLOOK = {
 };
 const OLD = { ...LOOK, zombie: true, skin: 0x8f9480 };
 const PACK = D.trilha.c;
-const now_ = (look, pack) => person({ ...look, pack: pack ? [PACK, 1.1] : null });
-const vox_ = (look, pack) => voxPerson({ ...look, pack: pack ? PACK : null });
-const CAST = [
-  { name: 'Você', look: LOOK, pack: true },
-  { name: 'Zumbi', look: ZLOOK },
-  { name: 'Seu antigo eu', look: OLD, pack: true, mark: true },
-].map((c) => {
-  const a = now_(c.look, c.pack),
-    b = vox_(c.look, c.pack);
-  if (c.mark) {
-    mark(a);
-    mark(b);
+const current = (look, pack) => person({ ...look, pack: pack ? [PACK, 1.1] : null });
+const made = {};
+function doll(who, style, fast) {
+  const k = `${who} ${style} ${fast}`;
+  if (made[k]) return made[k];
+  const look = { you: LOOK, zombie: ZLOOK, old: OLD }[who],
+    pack = who != 'zombie';
+  const m =
+    style == 'atual'
+      ? current(look, pack)
+      : voxPerson({ ...look, pack: pack ? PACK : null }, { style, fast });
+  if (who == 'old') mark(m);
+  m.g.visible = false;
+  return (made[k] = m);
+}
+/* a horda: cópias que dividem a malha; os de longe usam o boneco simples */
+const HORDE = { near: [], far: [], key: '' };
+let farDoll = null;
+function horde(n, style, fast) {
+  const k = `${n} ${style} ${fast}`;
+  if (k == HORDE.key) return;
+  HORDE.key = k;
+  for (const m of [...HORDE.near, ...HORDE.far]) S.remove(m.g);
+  HORDE.near = [];
+  HORDE.far = [];
+  if (!n) return;
+  const near = doll('zombie', style, fast);
+  farDoll = farDoll || skinPlain(current(ZLOOK, false));
+  farDoll.g.visible = false;
+  for (let i = 0; i < n; i++) {
+    const a = fast ? twin(near) : voxPerson(ZLOOK, { style, fast });
+    a.g.visible = true;
+    HORDE.near.push(a);
+    if (fast) {
+      const b = twin(farDoll);
+      b.g.visible = false;
+      HORDE.far.push(b);
+    }
   }
-  return { ...c, a, b };
-});
+}
 
 /* ---------- cena, câmera e botões ---------- */
-const state = { world: 'misto', who: 'b', cam: 'cena', pick: 0, spin: 0.25, walk: true };
+const state = {
+  tab: 'boneco',
+  style: 'fiel',
+  world: 'cubos',
+  side: 3,
+  z: 20,
+  fast: 1,
+  spin: 0.25,
+};
 const ui = (id) => document.getElementById(id);
-function choose(group, value) {
-  for (const b of ui(group).querySelectorAll('button'))
-    b.setAttribute('aria-pressed', b.dataset.v == value);
-}
+const ROWS = {
+  tabRow: 'tab',
+  styleRow: 'style',
+  worldRow: 'world',
+  sideRow: 'side',
+  zRow: 'z',
+  fastRow: 'fast',
+};
+const NUM = ['side', 'z', 'fast'];
 function sync() {
-  for (const id of ['liso', 'cubos', 'misto']) {
-    if (id == state.world) world(id).visible = true;
-    else if (WORLDS[id]) WORLDS[id].visible = false;
-  }
-  const pair = state.cam == 'comparar';
-  CAST.forEach((c, i) => {
-    c.a.g.visible = pair ? i == state.pick : state.who == 'a';
-    c.b.g.visible = pair ? i == state.pick : state.who == 'b';
-  });
-  ui('whoRow').hidden = pair;
-  ui('pickRow').hidden = !pair;
-  ui('tags').hidden = !pair;
-  choose('worldRow', state.world);
-  choose('whoRow', state.who);
-  choose('camRow', state.cam);
-  choose('pickRow', state.pick);
+  for (const [row, prop] of Object.entries(ROWS))
+    for (const b of ui(row).querySelectorAll('button'))
+      b.setAttribute('aria-pressed', b.dataset.v == String(state[prop]));
+  const heavy = state.tab == 'pesado',
+    pick = state.tab == 'boneco';
+  ui('styleRow').hidden = !pick;
+  ui('worldRow').hidden = pick;
+  ui('sideRow').hidden = ui('zRow').hidden = ui('fastRow').hidden = !heavy;
+  ui('tags').hidden = !pick || state.style == 'atual';
+  ui('note').textContent = pick
+    ? 'Arraste pra girar. Qual é você?'
+    : heavy
+      ? 'Aumente até o fps cair. A tela trava em 60.'
+      : 'A cena com o boneco escolhido.';
 }
-for (const [row, prop] of [
-  ['worldRow', 'world'],
-  ['whoRow', 'who'],
-  ['camRow', 'cam'],
-  ['pickRow', 'pick'],
-])
+for (const [row, prop] of Object.entries(ROWS))
   ui(row).addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    state[prop] = prop == 'pick' ? +b.dataset.v : b.dataset.v;
-    if (prop == 'cam') state.spin = state.cam == 'comparar' ? 0.3 : 0.25;
-    sync();
+    state[prop] = NUM.includes(prop) ? +b.dataset.v : b.dataset.v;
+    if (prop == 'tab') state.spin = 0.25;
+    ui('stats').textContent = 'montando…';
+    setTimeout(sync, 30);
   });
 let last = null;
 R.domElement.style.touchAction = 'none';
@@ -209,7 +263,6 @@ addEventListener('pointermove', (e) => {
   last = e.clientX;
 });
 
-sun.position.set(5, 9, 7);
 sun.intensity = 0.95;
 sun.shadow.bias = -0.0008;
 sun.shadow.normalBias = 0.03;
@@ -222,87 +275,100 @@ S.fog.far = 48;
 function place(m, x, z, yaw) {
   m.g.position.set(x, 0, z);
   m.g.rotation.y = yaw;
+  m.g.visible = true;
 }
-function pose(c, m, t, moving) {
-  const v = c.look.zombie ? 0.55 : 1.2,
-    k = moving ? 1 : 0;
-  gait(m, stepPhase(v, t * v), { v, k });
-  const s = Math.sin(t * (c.look.zombie ? 2.2 : 4));
-  if (c.look.zombie) {
+function pose(zombie, m, t) {
+  const v = zombie ? 0.55 : 1.2;
+  gait(m, stepPhase(v, t * v), { v, k: 1 });
+  const s = Math.sin(t * (zombie ? 2.2 : 4));
+  if (zombie) {
     m.arms.forEach((a, i) => setArm(a, -1.25 + s * 0.1 * (i ? 1 : -1), -0.25));
     m.spine.rotation.x = 0.16;
     m.head.rotation.z = Math.sin(t * 1.3) * 0.18;
     m.head.rotation.x = 0.1;
   } else {
-    m.arms.forEach((a, i) => setArm(a, moving ? s * (i ? -0.45 : 0.45) : s * 0.02, -0.15));
+    m.arms.forEach((a, i) => setArm(a, s * (i ? -0.45 : 0.45), -0.15));
     m.spine.rotation.x = 0.04;
   }
 }
-function tris(root) {
-  let n = 0;
-  root.traverse(
-    (o) => o.isMesh && (n += (o.geometry.index || o.geometry.attributes.position).count / 3),
-  );
-  return n;
+function focus(x, z) {
+  sun.position.set(x + 5, 9, z + 7);
+  sun.target.position.set(x, 0, z);
 }
 let frames = 0,
-  since = 0,
-  fps = 0;
+  since = 0;
 function frame(ms) {
   const t = ms / 1000,
-    narrow = innerWidth < innerHeight;
-  if (state.cam == 'comparar') {
-    const c = CAST[state.pick];
-    [c.a, c.b].forEach((m, i) => {
-      place(m, i ? 0.62 : -0.62, 2.2, state.spin);
-      pose(c, m, t * 0.6, true);
+    narrow = innerWidth < innerHeight,
+    heavy = state.tab == 'pesado',
+    fast = !!state.fast || !heavy;
+  for (const m of Object.values(made)) m.g.visible = false;
+  world(state.tab == 'boneco' ? 'misto' : state.world, heavy ? state.side : 1, fast);
+  horde(heavy ? state.z : 0, state.style, fast);
+  if (state.tab == 'boneco') {
+    const pick = doll('you', state.style, true),
+      now = doll('you', 'atual', true),
+      two = state.style != 'atual';
+    if (two) (place(now, -0.55, 2.2, state.spin), pose(false, now, t * 0.5));
+    place(pick, two ? 0.55 : 0, 2.2, state.spin);
+    pose(false, pick, t * 0.5);
+    const d = narrow ? 3.4 : 3;
+    C.position.set(0, 1.7, 2.2 + d);
+    C.lookAt(0, narrow ? 0.75 : 0.95, 2.2);
+    focus(0, 2);
+  } else if (!heavy) {
+    const px = -2.6 + ((t % 14) / 14) * 4.6,
+      cast = [
+        ['you', px, -0.05, Math.PI / 2],
+        ['zombie', px - 1.7, 0.95, Math.PI / 2 - 0.3],
+        ['old', px - 3, -0.1, Math.PI / 2],
+      ];
+    cast.forEach(([who, x, z, yaw], i) => {
+      const m = doll(who, state.style, true);
+      place(m, x, z, yaw);
+      pose(who != 'you', m, t + i * 0.7);
     });
-    const d = narrow ? 4.1 : 3.3;
-    C.position.set(0, 1.55, 2.2 + d);
-    C.lookAt(0, narrow ? 0.85 : 0.95, 2.2);
-  } else {
-    // a cena: você vem andando pela calçada e os dois vêm atrás
-    const u = (t % 14) / 14,
-      px = -2.6 + u * 4.6;
-    const spots = [
-      [px, -0.05, Math.PI / 2],
-      [px - 1.7, 0.95, Math.PI / 2 - 0.3],
-      [px - 3, -0.1, Math.PI / 2],
-    ];
-    CAST.forEach((c, i) => {
-      for (const m of [c.a, c.b]) {
-        place(m, ...spots[i]);
-        pose(c, m, t + i * 0.7, true);
-      }
-    });
-    const game = state.cam == 'jogo',
-      d = game ? 9.5 : narrow ? 6.4 : 4.6,
-      y = game ? 6.6 : 2.2,
-      a = state.spin,
+    const d = narrow ? 6.4 : 4.6,
       tx = px - 1.4;
-    C.position.set(tx + Math.sin(a) * d, y, Math.cos(a) * d);
-    C.lookAt(tx, game ? 0.4 : 0.9, -0.1);
+    C.position.set(tx + Math.sin(state.spin) * d, 2.2, Math.cos(state.spin) * d);
+    C.lookAt(tx, 0.9, -0.1);
+    focus(tx, 0);
+  } else {
+    // teste pesado: câmera do jogo, você no meio e a horda em volta
+    const you = doll('you', state.style, fast),
+      px = Math.sin(t * 0.15) * 3,
+      cx = px + Math.sin(state.spin) * 9,
+      cz = 0.5 + Math.cos(state.spin) * 9;
+    place(you, px, 0.5, (Math.cos(t * 0.15) > 0 ? 1 : -1) * (Math.PI / 2));
+    pose(false, you, t);
+    HORDE.near.forEach((a, i) => {
+      const r = 2 + Math.sqrt(i) * 1.5,
+        ang = i * 2.4 + t * 0.04,
+        x = px + Math.cos(ang) * r,
+        z = 0.5 + Math.sin(ang) * r * 0.6,
+        yaw = Math.atan2(px - x, 0.5 - z),
+        simple = fast && Math.hypot(x - cx, z - cz) > 12.5,
+        m = simple ? HORDE.far[i] : a;
+      a.g.visible = !simple;
+      if (HORDE.far[i]) HORDE.far[i].g.visible = simple;
+      place(m, x, z, yaw);
+      pose(true, m, t + i);
+    });
+    C.position.set(cx, 6.6, cz);
+    C.lookAt(px, 0.4, 0.5);
+    focus(px, 0.5);
   }
   R.render(S, C);
   frames++;
   if (ms - since > 600) {
-    fps = Math.round((frames * 1000) / (ms - since));
+    const n = (v) => v.toLocaleString('pt-BR'),
+      fps = Math.round((frames * 1000) / (ms - since));
     frames = 0;
     since = ms;
-    const n = (v) => v.toLocaleString('pt-BR');
-    const chars = CAST.flatMap((c) => [c.a.g, c.b.g]).filter((g) => g.visible);
-    let text = `cenário: ${n(tris(WORLDS[state.world]))} triângulos\nbonecos na tela: ${n(chars.reduce((a, g) => a + tris(g), 0))} · ${fps} fps`;
-    if (state.world == 'cubos')
-      text += `\n${n(INFO.cubes)} cubos no cenário: sem otimizar, ${n(INFO.cubes * 12)} triângulos`;
-    ui('stats').textContent = text;
+    ui('stats').textContent =
+      `${fps} fps · ${n(R.info.render.triangles)} triângulos · ${n(R.info.render.calls)} desenhos`;
   }
-  ui('note').textContent = NOTES[state.world];
   requestAnimationFrame(frame);
 }
-const NOTES = {
-  liso: 'Mundo liso: o jeito de hoje. O mais leve.',
-  cubos: 'Tudo em cubos, juntando faces iguais. Mais estilo, mais pesado.',
-  misto: 'Chão e parede lisos, detalhe em cubos. É o que eu recomendo.',
-};
 sync();
 requestAnimationFrame(frame);

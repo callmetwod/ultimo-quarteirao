@@ -94,23 +94,31 @@
   </head>
   <body>
     <div id="stats">carregando…</div>
-    <div id="tags" hidden><span>ATUAL</span><span>VOXEL</span></div>
+    <div id="tags" hidden><span>DE HOJE</span><span>VOXEL</span></div>
     <div id="panel">
       <div id="note"></div>
+      <div class="row" id="styleRow">
+        <button data-v="atual">De hoje</button><button data-v="fiel">Fiel</button
+        ><button data-v="fino">Cubo fino</button><button data-v="cabeca">Cabeção</button>
+      </div>
       <div class="row" id="worldRow">
         <button data-v="liso">Mundo liso</button><button data-v="cubos">Em cubos</button
         ><button data-v="misto">Misto</button>
       </div>
-      <div class="row" id="whoRow">
-        <button data-v="a">Bonecos atuais</button><button data-v="b">Bonecos voxel</button>
+      <div class="row" id="sideRow">
+        <button data-v="1">1 quadra</button><button data-v="3">9 quadras</button
+        ><button data-v="5">25 quadras</button>
       </div>
-      <div class="row" id="pickRow" hidden>
-        <button data-v="0">Você</button><button data-v="1">Zumbi</button
-        ><button data-v="2">Antigo eu</button>
+      <div class="row" id="zRow">
+        <button data-v="0">0 zumbis</button><button data-v="20">20</button
+        ><button data-v="60">60</button><button data-v="120">120</button>
       </div>
-      <div class="row" id="camRow">
-        <button data-v="cena">Cena</button><button data-v="jogo">Câmera do jogo</button
-        ><button data-v="comparar">Comparar</button>
+      <div class="row" id="fastRow">
+        <button data-v="1">Otimizado</button><button data-v="0">Sem otimizar</button>
+      </div>
+      <div class="row" id="tabRow">
+        <button data-v="boneco">Teu boneco</button><button data-v="cena">Cena</button
+        ><button data-v="pesado">Teste pesado</button>
       </div>
     </div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
